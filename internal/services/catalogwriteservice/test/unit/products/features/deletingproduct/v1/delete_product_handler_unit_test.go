@@ -11,9 +11,9 @@ import (
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/gormdbcontext"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
 	deletingproductv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/deletingproduct/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittest"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
 
 	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-mediatr"
@@ -23,7 +23,7 @@ import (
 )
 
 type deleteProductHandlerUnitTests struct {
-	*unittest.UnitTestSharedFixture
+	*unittestfixtures.UnitTestSharedFixture
 	handler cqrs.RequestHandlerWithRegisterer[*deletingproductv1.DeleteProduct, *mediatr.Unit]
 }
 
@@ -31,7 +31,7 @@ func TestDeleteProductHandlerUnit(t *testing.T) {
 	suite.Run(
 		t,
 		&deleteProductHandlerUnitTests{
-			UnitTestSharedFixture: unittest.NewUnitTestSharedFixture(t),
+			UnitTestSharedFixture: unittestfixtures.NewUnitTestSharedFixture(t),
 		},
 	)
 }
@@ -40,7 +40,7 @@ func (c *deleteProductHandlerUnitTests) SetupTest() {
 	// call base SetupTest hook before running child hook
 	c.UnitTestSharedFixture.SetupTest()
 	c.handler = deletingproductv1.NewDeleteProductHandler(
-		fxparams.ProductHandlerParams{
+		productfxparams.ProductHandlerParams{
 			Log:               c.Log,
 			CatalogsDBContext: c.CatalogDBContext,
 			RabbitmqProducer:  c.Bus,

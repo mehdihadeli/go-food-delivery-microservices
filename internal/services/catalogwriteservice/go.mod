@@ -140,6 +140,7 @@ require (
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mattn/go-runewidth v0.0.31 // indirect
 	github.com/mcuadros/go-defaults v1.2.0 // indirect
+	github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts v0.0.0-00010101000000-000000000000
 	github.com/mfridman/interpolate v0.2.0 // indirect
 	github.com/mitchellh/mapstructure v1.5.0 // indirect
 	github.com/moby/docker-image-spec v1.3.1 // indirect
@@ -268,3 +269,5 @@ require (
 	moul.io/http2curl v1.0.1-0.20190925090545-5cd742060b0e // indirect
 	sigs.k8s.io/yaml v1.6.0 // indirect
 )
+
+replace github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts => ../../contracts/

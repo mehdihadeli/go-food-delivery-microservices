@@ -1,8 +1,9 @@
-package v1
+package searchingproductv1
 
 import (
 	"context"
 	"fmt"
+	dto "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtosv1"
 	"reflect"
 	"strings"
 
@@ -13,9 +14,7 @@ import (
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/reflection/typemapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
 	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	dto "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/searchingproduct/v1/dtos"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 
 	"github.com/iancoleman/strcase"
@@ -24,19 +23,19 @@ import (
 )
 
 type searchProductsHandler struct {
-	fxparams.ProductHandlerParams
+	productfxparams.ProductHandlerParams
 }
 
 func NewSearchProductsHandler(
-	params fxparams.ProductHandlerParams,
-) cqrs.RequestHandlerWithRegisterer[*SearchProducts, *dtos.SearchProductsResponseDto] {
+	params productfxparams.ProductHandlerParams,
+) cqrs.RequestHandlerWithRegisterer[*SearchProducts, *SearchProductsResponseDto] {
 	return &searchProductsHandler{
 		ProductHandlerParams: params,
 	}
 }
 
 func (c *searchProductsHandler) RegisterHandler() error {
-	return mediatr.RegisterRequestHandler[*SearchProducts, *dtos.SearchProductsResponseDto](
+	return mediatr.RegisterRequestHandler[*SearchProducts, *SearchProductsResponseDto](
 		c,
 	)
 }
@@ -44,10 +43,10 @@ func (c *searchProductsHandler) RegisterHandler() error {
 func (c *searchProductsHandler) Handle(
 	ctx context.Context,
 	query *SearchProducts,
-) (*dtos.SearchProductsResponseDto, error) {
+) (*SearchProductsResponseDto, error) {
 	dbQuery := c.prepareSearchDBQuery(query)
 
-	products, err := gormPostgres.Paginate[*datamodel.ProductDataModel, *models.Product](
+	products, err := gormPostgres.Paginate[*datamodel.ProductDataModel, *productmodels.Product](
 		ctx,
 		query.ListQuery,
 		dbQuery,
@@ -71,7 +70,7 @@ func (c *searchProductsHandler) Handle(
 
 	c.Log.Info("products fetched")
 
-	return &dtos.SearchProductsResponseDto{Products: listResultDto}, nil
+	return &SearchProductsResponseDto{Products: listResultDto}, nil
 }
 
 func (c *searchProductsHandler) prepareSearchDBQuery(

@@ -1,7 +1,7 @@
 //go:build unit
 // +build unit
 
-package v1
+package creatingproductv1
 
 import (
 	"fmt"
@@ -9,21 +9,21 @@ import (
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/cqrs"
 	createProductCommand "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittest"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
 
 	"github.com/brianvoe/gofakeit/v6"
 	"github.com/stretchr/testify/suite"
 )
 
 type createProductUnitTests struct {
-	*unittest.UnitTestSharedFixture
+	*unittestfixtures.UnitTestSharedFixture
 }
 
 func TestCreateProductUnit(t *testing.T) {
 	suite.Run(
 		t,
 		&createProductUnitTests{
-			UnitTestSharedFixture: unittest.NewUnitTestSharedFixture(t),
+			UnitTestSharedFixture: unittestfixtures.NewUnitTestSharedFixture(t),
 		},
 	)
 }

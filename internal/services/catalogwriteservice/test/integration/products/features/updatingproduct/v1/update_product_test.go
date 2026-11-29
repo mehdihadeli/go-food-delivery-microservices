@@ -10,13 +10,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/test/hypothesis"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/test/messaging"
 	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
 	v1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1/events/integrationevents"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integration"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
 
 	"github.com/mehdihadeli/go-mediatr"
 	uuid "github.com/satori/go.uuid"
@@ -25,11 +25,11 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-var integrationFixture *integration.IntegrationTestSharedFixture
+var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
 
 func TestUpdateProduct(t *testing.T) {
 	RegisterFailHandler(Fail)
-	integrationFixture = integration.NewIntegrationTestSharedFixture(t)
+	integrationFixture = integrationfixtures.NewIntegrationTestSharedFixture(t)
 	RunSpecs(t, "Updated Products Integration Tests")
 }
 
@@ -42,7 +42,7 @@ var _ = Describe("Update Product Feature", func() {
 		result          *mediatr.Unit
 		err             error
 		id              uuid.UUID
-		shouldPublish   hypothesis.Hypothesis[*integrationevents.ProductUpdatedV1]
+		shouldPublish   hypothesis.Hypothesis[*productsv1.ProductUpdatedV1]
 	)
 
 	_ = BeforeEach(func() {
@@ -79,13 +79,13 @@ var _ = Describe("Update Product Feature", func() {
 	Describe("Updating an existing product in the database", func() {
 		Context("Given product exists in the database", func() {
 			BeforeEach(func() {
-				command, err = v1.NewUpdateProduct(
+				command = v1.NewUpdateProduct(
 					existingProduct.Id,
 					"Updated Product ShortTypeName",
 					existingProduct.Description,
 					existingProduct.Price,
 				)
-				Expect(err).NotTo(HaveOccurred())
+				Expect(command).NotTo(BeNil())
 			})
 
 			// "When" step
@@ -110,7 +110,7 @@ var _ = Describe("Update Product Feature", func() {
 				It(
 					"Should update the existing product in the database",
 					func() {
-						updatedProduct, err := integrationFixture.CatalogsDBContext.FindProductByID(
+						updatedProduct, err := integrationFixture.ProductRepository.GetProductById(
 							ctx,
 							existingProduct.Id,
 						)
@@ -137,13 +137,13 @@ var _ = Describe("Update Product Feature", func() {
 			BeforeEach(func() {
 				// Generate a random ID that does not exist in the database
 				id = uuid.NewV4()
-				command, err = v1.NewUpdateProduct(
+				command = v1.NewUpdateProduct(
 					id,
 					"Updated Product ShortTypeName",
 					"Updated Product Description",
 					100,
 				)
-				Expect(err).NotTo(HaveOccurred())
+				Expect(command).NotTo(BeNil())
 			})
 
 			// "When" step
@@ -191,15 +191,15 @@ var _ = Describe("Update Product Feature", func() {
 		func() {
 			Context("Given product exists in the database", func() {
 				BeforeEach(func() {
-					command, err = v1.NewUpdateProduct(
+					command = v1.NewUpdateProduct(
 						existingProduct.Id,
 						"Updated Product ShortTypeName",
 						existingProduct.Description,
 						existingProduct.Price,
 					)
-					Expect(err).NotTo(HaveOccurred())
+					Expect(command).NotTo(BeNil())
 
-					shouldPublish = messaging.ShouldProduced[*integrationevents.ProductUpdatedV1](
+					shouldPublish = messaging.ShouldProduced[*productsv1.ProductUpdatedV1](
 						ctx,
 						integrationFixture.Bus,
 						nil,

@@ -50,7 +50,7 @@ func (s *DBContextTestSuite) Test_FindProductByID() {
 
 	id := s.items[0].Id
 
-	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *models.Product](
+	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
 		s.dbContext,
 		id,
@@ -100,7 +100,7 @@ func (s *DBContextTestSuite) Test_DeleteProductByID() {
 	)
 	s.Require().NoError(err)
 
-	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *models.Product](
+	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
 		s.dbContext,
 		id,
@@ -127,21 +127,21 @@ func (s *DBContextTestSuite) Test_DeleteProductByID() {
 func (s *DBContextTestSuite) Test_CreateProduct() {
 	s.Require().NotNil(s.dbContext)
 
-	item := &models.Product{
+	item := &productmodels.Product{
 		Id:          uuid.NewV4(),
 		Name:        gofakeit.Name(),
 		Description: gofakeit.AdjectiveDescriptive(),
 		Price:       gofakeit.Price(100, 1000),
 	}
 
-	res, err := gormdbcontext.AddModel[*datamodel.ProductDataModel, *models.Product](
+	res, err := gormdbcontext.AddModel[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
 		s.dbContext,
 		item,
 	)
 	s.Require().NoError(err)
 
-	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *models.Product](
+	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
 		s.dbContext,
 		item.Id,
@@ -158,7 +158,7 @@ func (s *DBContextTestSuite) Test_UpdateProduct() {
 
 	id := s.items[0].Id
 
-	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *models.Product](
+	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
 		s.dbContext,
 		id,
@@ -169,14 +169,14 @@ func (s *DBContextTestSuite) Test_UpdateProduct() {
 	item := p
 	item.Name = newName
 
-	res, err := gormdbcontext.UpdateModel[*datamodel.ProductDataModel, *models.Product](
+	res, err := gormdbcontext.UpdateModel[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
 		s.dbContext,
 		item,
 	)
 	s.Require().NoError(err)
 
-	p2, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *models.Product](
+	p2, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
 		s.dbContext,
 		id,
@@ -190,7 +190,7 @@ func (s *DBContextTestSuite) Test_UpdateProduct() {
 // TestSuite Hooks
 
 func (s *DBContextTestSuite) SetupTest() {
-	err := mappings.ConfigureProductsMappings()
+	err := productmappings.ConfigureProductsMappings()
 	s.Require().NoError(err)
 
 	var gormDBContext *CatalogsGormDBContext

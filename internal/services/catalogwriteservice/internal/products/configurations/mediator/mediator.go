@@ -1,4 +1,4 @@
-package mediator
+package productmediator
 
 import "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/cqrs"
 

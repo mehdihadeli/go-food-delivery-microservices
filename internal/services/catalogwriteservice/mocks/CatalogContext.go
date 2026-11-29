@@ -3,7 +3,7 @@
 package mocks
 
 import (
-	data "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/contracts"
+	data "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/productcontracts"
 
 	mock "github.com/stretchr/testify/mock"
 )

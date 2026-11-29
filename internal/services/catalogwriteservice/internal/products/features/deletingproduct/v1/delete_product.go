@@ -1,4 +1,4 @@
-package v1
+package deletingproductv1
 
 import (
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"

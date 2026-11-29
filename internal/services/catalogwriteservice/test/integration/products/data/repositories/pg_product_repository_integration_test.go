@@ -11,7 +11,7 @@ import (
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integration"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
 
 	"github.com/brianvoe/gofakeit/v6"
 	uuid "github.com/satori/go.uuid"
@@ -20,11 +20,11 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-var integrationFixture *integration.IntegrationTestSharedFixture
+var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
 
 func TestProductPostgresRepository(t *testing.T) {
 	RegisterFailHandler(Fail)
-	integrationFixture = integration.NewIntegrationTestSharedFixture(t)
+	integrationFixture = integrationfixtures.NewIntegrationTestSharedFixture(t)
 	RunSpecs(t, "ProductPostgresRepository Integration Tests")
 }
 
@@ -32,10 +32,10 @@ var _ = Describe("Product Repository Suite", func() {
 	// Define variables to hold repository and product data
 	var (
 		ctx             context.Context
-		product         *models.Product
-		createdProduct  *models.Product
-		updatedProduct  *models.Product
-		existingProduct *models.Product
+		product         *productmodels.Product
+		createdProduct  *productmodels.Product
+		updatedProduct  *productmodels.Product
+		existingProduct *productmodels.Product
 		err             error
 		id              uuid.UUID
 	)
@@ -73,7 +73,7 @@ var _ = Describe("Product Repository Suite", func() {
 	// "Scenario" step for testing creating a new product in the database
 	Describe("Creating a new product in the database", func() {
 		BeforeEach(func() {
-			product = &models.Product{
+			product = &productmodels.Product{
 				Name:        gofakeit.Name(),
 				Description: gofakeit.AdjectiveDescriptive(),
 				Id:          uuid.NewV4(),
@@ -108,7 +108,7 @@ var _ = Describe("Product Repository Suite", func() {
 				)
 				Expect(err).NotTo(HaveOccurred())
 				Expect(retrievedProduct).NotTo(BeNil())
-				Expect(retrievedProduct.ProductId).To(Equal(createdProduct.Id))
+				Expect(retrievedProduct.Id).To(Equal(createdProduct.Id))
 			})
 		})
 	})

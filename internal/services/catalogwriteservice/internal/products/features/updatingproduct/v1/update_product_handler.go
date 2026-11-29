@@ -1,31 +1,29 @@
-package v1
+package updatingproductv1
 
 import (
 	"context"
 	"fmt"
 	"net/http"
 
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/cqrs"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/gormdbcontext"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	dto "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1/events/integrationevents"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 
 	"github.com/mehdihadeli/go-mediatr"
 )
 
 type updateProductHandler struct {
-	fxparams.ProductHandlerParams
+	productfxparams.ProductHandlerParams
 	cqrs.HandlerRegisterer
 }
 
 func NewUpdateProductHandler(
-	params fxparams.ProductHandlerParams,
+	params productfxparams.ProductHandlerParams,
 ) cqrs.RequestHandlerWithRegisterer[*UpdateProduct, *mediatr.Unit] {
 	return &updateProductHandler{
 		ProductHandlerParams: params,
@@ -46,7 +44,7 @@ func (c *updateProductHandler) Handle(
 	ctx context.Context,
 	command *UpdateProduct,
 ) (*mediatr.Unit, error) {
-	product, err := gormdbcontext.FindModelByID[*datamodels.ProductDataModel, *models.Product](
+	product, err := gormdbcontext.FindModelByID[*datamodels.ProductDataModel, *productmodels.Product](
 		ctx,
 		c.CatalogsDBContext,
 		command.ProductID,
@@ -67,7 +65,7 @@ func (c *updateProductHandler) Handle(
 	product.Description = command.Description
 	product.UpdatedAt = command.UpdatedAt
 
-	updatedProduct, err := gormdbcontext.UpdateModel[*datamodels.ProductDataModel, *models.Product](
+	updatedProduct, err := gormdbcontext.UpdateModel[*datamodels.ProductDataModel, *productmodels.Product](
 		ctx,
 		c.CatalogsDBContext,
 		product,
@@ -79,15 +77,13 @@ func (c *updateProductHandler) Handle(
 		)
 	}
 
-	productDto, err := mapper.Map[*dto.ProductDto](updatedProduct)
-	if err != nil {
-		return nil, customErrors.NewApplicationErrorWrap(
-			err,
-			"error in the mapping ProductDto",
-		)
-	}
-
-	productUpdated := integrationevents.NewProductUpdatedV1(productDto)
+	productUpdated := productsv1.NewProductUpdatedV1(
+		updatedProduct.Id.String(),
+		updatedProduct.Name,
+		updatedProduct.Description,
+		updatedProduct.Price,
+		updatedProduct.UpdatedAt,
+	)
 
 	err = c.RabbitmqProducer.PublishMessage(ctx, productUpdated, nil)
 	if err != nil {

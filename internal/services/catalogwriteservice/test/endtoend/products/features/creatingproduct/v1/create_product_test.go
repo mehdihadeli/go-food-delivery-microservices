@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1/dtos"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integration"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
 
 	"github.com/brianvoe/gofakeit/v6"
 	"github.com/gavv/httpexpect/v2"
@@ -18,18 +18,18 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-var integrationFixture *integration.IntegrationTestSharedFixture
+var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
 
 func TestCreateProductEndpoint(t *testing.T) {
 	RegisterFailHandler(Fail)
-	integrationFixture = integration.NewIntegrationTestSharedFixture(t)
+	integrationFixture = integrationfixtures.NewIntegrationTestSharedFixture(t)
 	RunSpecs(t, "CreateProduct Endpoint EndToEnd Tests")
 }
 
 var _ = Describe("CreateProduct Feature", func() {
 	var (
 		ctx     context.Context
-		request *dtos.CreateProductRequestDto
+		request *creatingproductv1.CreateProductRequestDto
 	)
 
 	_ = BeforeEach(func() {
@@ -48,7 +48,7 @@ var _ = Describe("CreateProduct Feature", func() {
 	Describe("Create new product return created status with valid input", func() {
 		BeforeEach(func() {
 			// Generate a valid request
-			request = &dtos.CreateProductRequestDto{
+			request = &creatingproductv1.CreateProductRequestDto{
 				Description: gofakeit.AdjectiveDescriptive(),
 				Price:       gofakeit.Price(100, 1000),
 				Name:        gofakeit.Name(),
@@ -73,7 +73,7 @@ var _ = Describe("CreateProduct Feature", func() {
 	Describe("Create product returns a BadRequest status with invalid price input", func() {
 		BeforeEach(func() {
 			// Generate an invalid request with zero price
-			request = &dtos.CreateProductRequestDto{
+			request = &creatingproductv1.CreateProductRequestDto{
 				Description: gofakeit.AdjectiveDescriptive(),
 				Price:       0.0,
 				Name:        gofakeit.Name(),

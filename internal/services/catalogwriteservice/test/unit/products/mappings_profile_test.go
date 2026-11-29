@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
-	dtoV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1"
+	dtoV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtosv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittest"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
 
 	"github.com/brianvoe/gofakeit/v6"
 	uuid "github.com/satori/go.uuid"
@@ -18,18 +18,18 @@ import (
 )
 
 type mappingProfileUnitTests struct {
-	*unittest.UnitTestSharedFixture
+	*unittestfixtures.UnitTestSharedFixture
 }
 
 func TestMappingProfileUnit(t *testing.T) {
 	suite.Run(
 		t,
-		&mappingProfileUnitTests{UnitTestSharedFixture: unittest.NewUnitTestSharedFixture(t)},
+		&mappingProfileUnitTests{UnitTestSharedFixture: unittestfixtures.NewUnitTestSharedFixture(t)},
 	)
 }
 
 func (m *mappingProfileUnitTests) Test_Mappings() {
-	productModel := &models.Product{
+	productModel := &productmodels.Product{
 		Id:          uuid.NewV4(),
 		Name:        gofakeit.Name(),
 		CreatedAt:   time.Now(),
@@ -53,20 +53,20 @@ func (m *mappingProfileUnitTests) Test_Mappings() {
 	})
 
 	m.Run("Should_Map_Nil_Product_To_ProductDto", func() {
-		d, err := mapper.Map[*dtoV1.ProductDto](*new(models.Product))
+		d, err := mapper.Map[*dtoV1.ProductDto](*new(productmodels.Product))
 		m.Require().NoError(err)
 		m.Nil(d)
 	})
 
 	m.Run("Should_Map_ProductDto_To_Product", func() {
-		d, err := mapper.Map[*models.Product](productDto)
+		d, err := mapper.Map[*productmodels.Product](productDto)
 		m.Require().NoError(err)
 		m.Equal(productDto.Id, d.Id)
 		m.Equal(productDto.Name, d.Name)
 	})
 
 	m.Run("Should_Map_Nil_ProductDto_To_Product", func() {
-		d, err := mapper.Map[*models.Product](*new(dtoV1.ProductDto))
+		d, err := mapper.Map[*productmodels.Product](*new(dtoV1.ProductDto))
 		m.Require().NoError(err)
 		m.Nil(d)
 	})

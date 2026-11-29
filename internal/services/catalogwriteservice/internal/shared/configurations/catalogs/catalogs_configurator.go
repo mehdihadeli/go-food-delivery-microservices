@@ -18,15 +18,15 @@ import (
 
 type CatalogsServiceConfigurator struct {
 	contracts.Application
-	infrastructureConfigurator *infrastructure.InfrastructureConfigurator
-	productsModuleConfigurator *configurations.ProductsModuleConfigurator
+	infrastructureConfigurator *catalogsinfrastructure.InfrastructureConfigurator
+	productsModuleConfigurator *productconfigurations.ProductsModuleConfigurator
 }
 
 func NewCatalogsServiceConfigurator(
 	app contracts.Application,
 ) *CatalogsServiceConfigurator {
-	infraConfigurator := infrastructure.NewInfrastructureConfigurator(app)
-	productModuleConfigurator := configurations.NewProductsModuleConfigurator(
+	infraConfigurator := catalogsinfrastructure.NewInfrastructureConfigurator(app)
+	productModuleConfigurator := productconfigurations.NewProductsModuleConfigurator(
 		app,
 	)
 

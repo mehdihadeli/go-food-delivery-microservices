@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integration"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
 
 	"github.com/gavv/httpexpect/v2"
 	uuid "github.com/satori/go.uuid"
@@ -17,11 +17,11 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-var integrationFixture *integration.IntegrationTestSharedFixture
+var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
 
 func TestDeleteProductEndpoint(t *testing.T) {
 	RegisterFailHandler(Fail)
-	integrationFixture = integration.NewIntegrationTestSharedFixture(t)
+	integrationFixture = integrationfixtures.NewIntegrationTestSharedFixture(t)
 	RunSpecs(t, "DeleteProduct Endpoint EndToEnd Tests")
 }
 

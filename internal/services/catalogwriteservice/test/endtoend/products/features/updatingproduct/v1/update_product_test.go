@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1/dtos"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integration"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
 
 	"github.com/brianvoe/gofakeit/v6"
 	"github.com/gavv/httpexpect/v2"
@@ -19,11 +19,11 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-var integrationFixture *integration.IntegrationTestSharedFixture
+var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
 
 func TestUpdateProductEndpoint(t *testing.T) {
 	RegisterFailHandler(Fail)
-	integrationFixture = integration.NewIntegrationTestSharedFixture(t)
+	integrationFixture = integrationfixtures.NewIntegrationTestSharedFixture(t)
 	RunSpecs(t, "UpdateProduct Endpoint EndToEnd Tests")
 }
 
@@ -31,7 +31,7 @@ var _ = Describe("UpdateProductE2ETest Suite", func() {
 	var (
 		ctx     context.Context
 		id      uuid.UUID
-		request *dtos.UpdateProductRequestDto
+		request *updatingproductv1.UpdateProductRequestDto
 	)
 
 	_ = BeforeEach(func() {
@@ -50,7 +50,7 @@ var _ = Describe("UpdateProductE2ETest Suite", func() {
 	// "Scenario" step for testing the update product API with valid input
 	Describe("Update product with valid input returns NoContent status", func() {
 		BeforeEach(func() {
-			request = &dtos.UpdateProductRequestDto{
+			request = &updatingproductv1.UpdateProductRequestDto{
 				Description: gofakeit.AdjectiveDescriptive(),
 				Price:       gofakeit.Price(100, 1000),
 				Name:        gofakeit.Name(),
@@ -78,7 +78,7 @@ var _ = Describe("UpdateProductE2ETest Suite", func() {
 		BeforeEach(func() {
 			// Get a valid product ID from your test data
 			id = uuid.NewV4()
-			request = &dtos.UpdateProductRequestDto{
+			request = &updatingproductv1.UpdateProductRequestDto{
 				Description: gofakeit.AdjectiveDescriptive(),
 				Price:       0,
 				Name:        gofakeit.Name(),

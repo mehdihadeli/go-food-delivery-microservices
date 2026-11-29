@@ -5,16 +5,15 @@ package v1
 
 import (
 	"context"
-	"fmt"
 	"testing"
 	"time"
 
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/test/hypothesis"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/test/messaging"
 	v1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/deletingproduct/v1"
-	integrationEvents "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/deletingproduct/v1/events/integrationevents"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integration"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
 
 	"github.com/mehdihadeli/go-mediatr"
 	uuid "github.com/satori/go.uuid"
@@ -23,11 +22,11 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-var integrationFixture *integration.IntegrationTestSharedFixture
+var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
 
 func TestDeleteProduct(t *testing.T) {
 	RegisterFailHandler(Fail)
-	integrationFixture = integration.NewIntegrationTestSharedFixture(t)
+	integrationFixture = integrationfixtures.NewIntegrationTestSharedFixture(t)
 	RunSpecs(t, "Delete Product Integration Tests")
 }
 
@@ -41,7 +40,7 @@ var _ = Describe("Delete Product Feature", func() {
 		result        *mediatr.Unit
 		id            uuid.UUID
 		notExistsId   uuid.UUID
-		shouldPublish hypothesis.Hypothesis[*integrationEvents.ProductDeletedV1]
+		shouldPublish hypothesis.Hypothesis[*productsv1.ProductDeletedV1]
 	)
 
 	_ = BeforeEach(func() {
@@ -83,13 +82,13 @@ var _ = Describe("Delete Product Feature", func() {
 	Describe("Deleting an existing product from the database", func() {
 		Context("Given product already exists in the system", func() {
 			BeforeEach(func() {
-				shouldPublish = messaging.ShouldProduced[*integrationEvents.ProductDeletedV1](
+				shouldPublish = messaging.ShouldProduced[*productsv1.ProductDeletedV1](
 					ctx,
 					integrationFixture.Bus,
 					nil,
 				)
-				command, err = v1.NewDeleteProduct(id)
-				Expect(err).ShouldNot(HaveOccurred())
+				command = v1.NewDeleteProduct(id)
+				Expect(command).NotTo(BeNil())
 			})
 
 			When(
@@ -107,14 +106,12 @@ var _ = Describe("Delete Product Feature", func() {
 					})
 
 					It("Should delete the product from the database", func() {
-						deletedProduct, err := integrationFixture.CatalogsDBContext.FindProductByID(
+						deletedProduct, err := integrationFixture.ProductRepository.GetProductById(
 							ctx,
 							id,
 						)
 						Expect(err).To(HaveOccurred())
-						Expect(
-							err,
-						).To(MatchError(ContainSubstring(fmt.Sprintf("product with id `%s` not found in the database", command.ProductID.String()))))
+						Expect(customErrors.IsNotFoundError(err)).To(BeTrue())
 						Expect(deletedProduct).To(BeNil())
 					})
 				},
@@ -127,8 +124,8 @@ var _ = Describe("Delete Product Feature", func() {
 		Context("Given product does not exists in the system", func() {
 			BeforeEach(func() {
 				notExistsId = uuid.NewV4()
-				command, err = v1.NewDeleteProduct(notExistsId)
-				Expect(err).ShouldNot(HaveOccurred())
+				command = v1.NewDeleteProduct(notExistsId)
+				Expect(command).NotTo(BeNil())
 			})
 
 			When(
@@ -146,9 +143,8 @@ var _ = Describe("Delete Product Feature", func() {
 					})
 
 					It("Should return a NotFound error", func() {
-						Expect(
-							err,
-						).To(MatchError(ContainSubstring(fmt.Sprintf("product with id `%s` not found in the database", command.ProductID.String()))))
+						Expect(err).To(HaveOccurred())
+						Expect(customErrors.IsNotFoundError(err)).To(BeTrue())
 					})
 
 					It("Should return a custom NotFound error", func() {
@@ -168,13 +164,13 @@ var _ = Describe("Delete Product Feature", func() {
 		func() {
 			Context("Given product already exists in the system", func() {
 				BeforeEach(func() {
-					shouldPublish = messaging.ShouldProduced[*integrationEvents.ProductDeletedV1](
+					shouldPublish = messaging.ShouldProduced[*productsv1.ProductDeletedV1](
 						ctx,
 						integrationFixture.Bus,
 						nil,
 					)
-					command, err = v1.NewDeleteProduct(id)
-					Expect(err).ShouldNot(HaveOccurred())
+					command = v1.NewDeleteProduct(id)
+					Expect(command).NotTo(BeNil())
 				})
 
 				When(

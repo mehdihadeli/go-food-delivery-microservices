@@ -1,4 +1,4 @@
-package v1
+package searchingproductv1
 
 import (
 	"net/http"
@@ -6,8 +6,7 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/web/route"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/searchingproduct/v1/dtos"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 
 	"emperror.dev/errors"
 	"github.com/labstack/echo/v4"
@@ -15,11 +14,11 @@ import (
 )
 
 type searchProductsEndpoint struct {
-	fxparams.ProductRouteParams
+	productfxparams.ProductRouteParams
 }
 
 func NewSearchProductsEndpoint(
-	params fxparams.ProductRouteParams,
+	params productfxparams.ProductRouteParams,
 ) route.Endpoint {
 	return &searchProductsEndpoint{ProductRouteParams: params}
 }
@@ -34,8 +33,8 @@ func (ep *searchProductsEndpoint) MapEndpoint() {
 // @Description Search products
 // @Accept json
 // @Produce json
-// @Param searchProductsRequestDto query dtos.SearchProductsRequestDto false "SearchProductsRequestDto"
-// @Success 200 {object} dtos.SearchProductsResponseDto
+// @Param searchProductsRequestDto query SearchProductsRequestDto false "SearchProductsRequestDto"
+// @Success 200 {object} SearchProductsResponseDto
 // @Router /api/v1/products/search [get]
 func (ep *searchProductsEndpoint) handler() echo.HandlerFunc {
 	return func(c echo.Context) error {
@@ -51,7 +50,7 @@ func (ep *searchProductsEndpoint) handler() echo.HandlerFunc {
 			return badRequestErr
 		}
 
-		request := &dtos.SearchProductsRequestDto{ListQuery: listQuery}
+		request := &SearchProductsRequestDto{ListQuery: listQuery}
 		if err := c.Bind(request); err != nil {
 			badRequestErr := customErrors.NewBadRequestErrorWrap(
 				err,
@@ -69,7 +68,7 @@ func (ep *searchProductsEndpoint) handler() echo.HandlerFunc {
 			return err
 		}
 
-		queryResult, err := mediatr.Send[*SearchProducts, *dtos.SearchProductsResponseDto](
+		queryResult, err := mediatr.Send[*SearchProducts, *SearchProductsResponseDto](
 			ctx,
 			query,
 		)

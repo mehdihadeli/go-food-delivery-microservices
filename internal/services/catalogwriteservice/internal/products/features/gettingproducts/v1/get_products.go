@@ -1,4 +1,4 @@
-package v1
+package gettingproductsv1
 
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"

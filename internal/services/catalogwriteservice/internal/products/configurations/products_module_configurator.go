@@ -1,4 +1,4 @@
-package configurations
+package productconfigurations
 
 import (
 	fxcontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp/contracts"
@@ -26,14 +26,14 @@ func NewProductsModuleConfigurator(
 
 func (c *ProductsModuleConfigurator) ConfigureProductsModule() error {
 	// config products mappings
-	err := mappings.ConfigureProductsMappings()
+	err := productmappings.ConfigureProductsMappings()
 	if err != nil {
 		return err
 	}
 
 	// register products request handler on mediator
 	c.ResolveFuncWithParamTag(
-		mediator.RegisterMediatorHandlers,
+		productmediator.RegisterMediatorHandlers,
 		`group:"product-handlers"`,
 	)
 
@@ -43,13 +43,13 @@ func (c *ProductsModuleConfigurator) ConfigureProductsModule() error {
 func (c *ProductsModuleConfigurator) MapProductsEndpoints() error {
 	// config endpoints
 	c.ResolveFuncWithParamTag(
-		endpoints.RegisterEndpoints,
+		productendpoints.RegisterEndpoints,
 		`group:"product-routes"`,
 	)
 
 	// config Products Grpc Endpoints
 	c.ResolveFunc(
-		func(catalogsGrpcServer grpcServer.GrpcServer, grpcService *grpc.ProductGrpcServiceServer) error {
+		func(catalogsGrpcServer grpcServer.GrpcServer, grpcService *productgrpc.ProductGrpcServiceServer) error {
 			catalogsGrpcServer.GrpcServiceBuilder().
 				RegisterRoutes(func(server *googleGrpc.Server) {
 					productsservice.RegisterProductsServiceServer(

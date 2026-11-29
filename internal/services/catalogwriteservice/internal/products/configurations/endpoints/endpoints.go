@@ -1,4 +1,4 @@
-package endpoints
+package productendpoints
 
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/web/route"

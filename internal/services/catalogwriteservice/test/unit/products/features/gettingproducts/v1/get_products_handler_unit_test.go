@@ -11,24 +11,23 @@ import (
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
 	gettingproductsv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproducts/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproducts/v1/dtos"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittest"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
 
 	"github.com/stretchr/testify/suite"
 )
 
 type getProductsHandlerUnitTests struct {
-	*unittest.UnitTestSharedFixture
-	handler cqrs.RequestHandlerWithRegisterer[*gettingproductsv1.GetProducts, *dtos.GetProductsResponseDto]
+	*unittestfixtures.UnitTestSharedFixture
+	handler cqrs.RequestHandlerWithRegisterer[*gettingproductsv1.GetProducts, *gettingproductsv1.GetProductsResponseDto]
 }
 
 func TestGetProductsUnit(t *testing.T) {
 	suite.Run(
 		t,
 		&getProductsHandlerUnitTests{
-			UnitTestSharedFixture: unittest.NewUnitTestSharedFixture(t),
+			UnitTestSharedFixture: unittestfixtures.NewUnitTestSharedFixture(t),
 		},
 	)
 }
@@ -37,7 +36,7 @@ func (c *getProductsHandlerUnitTests) SetupTest() {
 	// call base SetupTest hook before running child hook
 	c.UnitTestSharedFixture.SetupTest()
 	c.handler = gettingproductsv1.NewGetProductsHandler(
-		fxparams.ProductHandlerParams{
+		productfxparams.ProductHandlerParams{
 			CatalogsDBContext: c.CatalogDBContext,
 			Tracer:            c.Tracer,
 			RabbitmqProducer:  c.Bus,

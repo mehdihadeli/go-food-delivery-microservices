@@ -12,9 +12,9 @@ import (
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/gormdbcontext"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
 	updatingoroductsv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittest"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
 
 	"emperror.dev/errors"
 	"github.com/brianvoe/gofakeit/v6"
@@ -25,7 +25,7 @@ import (
 )
 
 type updateProductHandlerUnitTests struct {
-	*unittest.UnitTestSharedFixture
+	*unittestfixtures.UnitTestSharedFixture
 	handler cqrs.RequestHandlerWithRegisterer[*updatingoroductsv1.UpdateProduct, *mediatr.Unit]
 }
 
@@ -33,7 +33,7 @@ func TestUpdateProductHandlerUnit(t *testing.T) {
 	suite.Run(
 		t,
 		&updateProductHandlerUnitTests{
-			UnitTestSharedFixture: unittest.NewUnitTestSharedFixture(t),
+			UnitTestSharedFixture: unittestfixtures.NewUnitTestSharedFixture(t),
 		},
 	)
 }
@@ -42,7 +42,7 @@ func (c *updateProductHandlerUnitTests) SetupTest() {
 	// call base `SetupTest hook` before running child hook
 	c.UnitTestSharedFixture.SetupTest()
 	c.handler = updatingoroductsv1.NewUpdateProductHandler(
-		fxparams.ProductHandlerParams{
+		productfxparams.ProductHandlerParams{
 			CatalogsDBContext: c.CatalogDBContext,
 			Tracer:            c.Tracer,
 			RabbitmqProducer:  c.Bus,

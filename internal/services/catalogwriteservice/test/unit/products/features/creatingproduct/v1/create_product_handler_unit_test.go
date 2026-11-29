@@ -1,9 +1,10 @@
 //go:build unit
 // +build unit
 
-package v1
+package creatingproductv1
 
 import (
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"testing"
 	"time"
 
@@ -12,11 +13,9 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/gormdbcontext"
 	datamodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
 	creatingproductv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1"
-	creatingproductdtosv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1/dtos"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittest"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
 
 	"emperror.dev/errors"
 	"github.com/brianvoe/gofakeit/v6"
@@ -26,13 +25,13 @@ import (
 )
 
 type createProductHandlerUnitTests struct {
-	*unittest.UnitTestSharedFixture
-	handler cqrs.RequestHandlerWithRegisterer[*creatingproductv1.CreateProduct, *creatingproductdtosv1.CreateProductResponseDto]
+	*unittestfixtures.UnitTestSharedFixture
+	handler cqrs.RequestHandlerWithRegisterer[*creatingproductv1.CreateProduct, *creatingproductv1.CreateProductResponseDto]
 }
 
 func TestCreateProductHandlerUnit(t *testing.T) {
 	suite.Run(t, &createProductHandlerUnitTests{
-		UnitTestSharedFixture: unittest.NewUnitTestSharedFixture(t),
+		UnitTestSharedFixture: unittestfixtures.NewUnitTestSharedFixture(t),
 	},
 	)
 }
@@ -41,7 +40,7 @@ func (c *createProductHandlerUnitTests) SetupTest() {
 	// call base SetupTest hook before running child hook
 	c.UnitTestSharedFixture.SetupTest()
 	c.handler = creatingproductv1.NewCreateProductHandler(
-		fxparams.ProductHandlerParams{
+		productfxparams.ProductHandlerParams{
 			CatalogsDBContext: c.CatalogDBContext,
 			Tracer:            c.Tracer,
 			RabbitmqProducer:  c.Bus,
@@ -74,7 +73,7 @@ func (c *createProductHandlerUnitTests) Test_Handle_Should_Create_New_Product_Wi
 
 	c.Bus.AssertNumberOfCalls(c.T(), "PublishMessage", 1)
 
-	res, err := gormdbcontext.FindModelByID[*datamodels.ProductDataModel, *models.Product](
+	res, err := gormdbcontext.FindModelByID[*datamodels.ProductDataModel, *productmodels.Product](
 		c.Ctx,
 		c.CatalogDBContext,
 		id,

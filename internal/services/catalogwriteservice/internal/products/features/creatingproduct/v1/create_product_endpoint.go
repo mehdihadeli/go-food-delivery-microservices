@@ -1,12 +1,11 @@
-package v1
+package creatingproductv1
 
 import (
 	"net/http"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/web/route"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1/dtos"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 
 	"emperror.dev/errors"
 	"github.com/labstack/echo/v4"
@@ -14,11 +13,11 @@ import (
 )
 
 type createProductEndpoint struct {
-	fxparams.ProductRouteParams
+	productfxparams.ProductRouteParams
 }
 
 func NewCreteProductEndpoint(
-	params fxparams.ProductRouteParams,
+	params productfxparams.ProductRouteParams,
 ) route.Endpoint {
 	return &createProductEndpoint{ProductRouteParams: params}
 }
@@ -33,14 +32,14 @@ func (ep *createProductEndpoint) MapEndpoint() {
 // @Description Create new product item
 // @Accept json
 // @Produce json
-// @Param CreateProductRequestDto body dtos.CreateProductRequestDto true "Product data"
-// @Success 201 {object} dtos.CreateProductResponseDto
+// @Param CreateProductRequestDto body CreateProductRequestDto true "Product data"
+// @Success 201 {object} CreateProductResponseDto
 // @Router /api/v1/products [post]
 func (ep *createProductEndpoint) handler() echo.HandlerFunc {
 	return func(c echo.Context) error {
 		ctx := c.Request().Context()
 
-		request := &dtos.CreateProductRequestDto{}
+		request := &CreateProductRequestDto{}
 		if err := c.Bind(request); err != nil {
 			badRequestErr := customErrors.NewBadRequestErrorWrap(
 				err,
@@ -59,7 +58,7 @@ func (ep *createProductEndpoint) handler() echo.HandlerFunc {
 			return err
 		}
 
-		result, err := mediatr.Send[*CreateProduct, *dtos.CreateProductResponseDto](
+		result, err := mediatr.Send[*CreateProduct, *CreateProductResponseDto](
 			ctx,
 			command,
 		)

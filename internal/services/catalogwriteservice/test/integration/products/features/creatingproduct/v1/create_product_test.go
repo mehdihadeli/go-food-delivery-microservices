@@ -8,14 +8,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/test/hypothesis"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/test/messaging"
-	createProductCommand "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1/dtos"
-	integrationEvents "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1/events/integrationevents"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integration"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
 
 	"github.com/brianvoe/gofakeit/v6"
 	"github.com/mehdihadeli/go-mediatr"
@@ -25,11 +24,11 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-var integrationFixture *integration.IntegrationTestSharedFixture
+var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
 
 func TestCreateProduct(t *testing.T) {
 	RegisterFailHandler(Fail)
-	integrationFixture = integration.NewIntegrationTestSharedFixture(t)
+	integrationFixture = integrationfixtures.NewIntegrationTestSharedFixture(t)
 	RunSpecs(t, "Create Product Integration Tests")
 }
 
@@ -39,11 +38,11 @@ var _ = Describe("Creating Product Feature", func() {
 	var (
 		ctx            context.Context
 		err            error
-		command        *createProductCommand.CreateProduct
-		result         *dtos.CreateProductResponseDto
-		createdProduct *models.Product
+		command        *creatingproductv1.CreateProduct
+		result         *creatingproductv1.CreateProductResponseDto
+		createdProduct *productmodels.Product
 		id             uuid.UUID
-		shouldPublish  hypothesis.Hypothesis[*integrationEvents.ProductCreatedV1]
+		shouldPublish  hypothesis.Hypothesis[*productsv1.ProductCreatedV1]
 	)
 
 	_ = BeforeEach(func() {
@@ -87,12 +86,11 @@ var _ = Describe("Creating Product Feature", func() {
 		func() {
 			Context("Given new product doesn't exists in the system", func() {
 				BeforeEach(func() {
-					command, err = createProductCommand.NewCreateProduct(
+					command = creatingproductv1.NewCreateProduct(
 						gofakeit.Name(),
 						gofakeit.AdjectiveDescriptive(),
 						gofakeit.Price(150, 6000),
 					)
-					Expect(err).ToNot(HaveOccurred())
 					Expect(command).ToNot(BeNil())
 				})
 
@@ -100,7 +98,7 @@ var _ = Describe("Creating Product Feature", func() {
 					"the CreateProduct command is executed for non-existing product",
 					func() {
 						BeforeEach(func() {
-							result, err = mediatr.Send[*createProductCommand.CreateProduct, *dtos.CreateProductResponseDto](
+							result, err = mediatr.Send[*creatingproductv1.CreateProduct, *creatingproductv1.CreateProductResponseDto](
 								ctx,
 								command,
 							)
@@ -123,7 +121,7 @@ var _ = Describe("Creating Product Feature", func() {
 						It(
 							"Should be able to retrieve the product from the database",
 							func() {
-								createdProduct, err = integrationFixture.CatalogsDBContext.FindProductByID(
+								createdProduct, err = integrationFixture.ProductRepository.GetProductById(
 									ctx,
 									result.ProductID,
 								)
@@ -148,19 +146,20 @@ var _ = Describe("Creating Product Feature", func() {
 		func() {
 			Context("Given product already exists in the system", func() {
 				BeforeEach(func() {
-					command = &createProductCommand.CreateProduct{
-						Name:        gofakeit.Name(),
-						Description: gofakeit.AdjectiveDescriptive(),
-						Price:       gofakeit.Price(150, 6000),
-						ProductID:   id,
-					}
+					// Same product ID as the seeded product, so the insert is a duplicate.
+					command = creatingproductv1.NewCreateProduct(
+						gofakeit.Name(),
+						gofakeit.AdjectiveDescriptive(),
+						gofakeit.Price(150, 6000),
+					)
+					command.ProductID = id
 				})
 
 				When(
 					"the CreateProduct command is executed for existing product",
 					func() {
 						BeforeEach(func() {
-							result, err = mediatr.Send[*createProductCommand.CreateProduct, *dtos.CreateProductResponseDto](
+							result, err = mediatr.Send[*creatingproductv1.CreateProduct, *creatingproductv1.CreateProductResponseDto](
 								ctx,
 								command,
 							)
@@ -193,24 +192,24 @@ var _ = Describe("Creating Product Feature", func() {
 		func() {
 			Context("Given new product doesn't exists in the system", func() {
 				BeforeEach(func() {
-					shouldPublish = messaging.ShouldProduced[*integrationEvents.ProductCreatedV1](
+					shouldPublish = messaging.ShouldProduced[*productsv1.ProductCreatedV1](
 						ctx,
 						integrationFixture.Bus,
 						nil,
 					)
-					command, err = createProductCommand.NewCreateProduct(
+					command = creatingproductv1.NewCreateProduct(
 						gofakeit.Name(),
 						gofakeit.AdjectiveDescriptive(),
 						gofakeit.Price(150, 6000),
 					)
-					Expect(err).ToNot(HaveOccurred())
+					Expect(command).ToNot(BeNil())
 				})
 
 				When(
 					"CreateProduct command is executed for non-existing product",
 					func() {
 						BeforeEach(func() {
-							result, err = mediatr.Send[*createProductCommand.CreateProduct, *dtos.CreateProductResponseDto](
+							result, err = mediatr.Send[*creatingproductv1.CreateProduct, *creatingproductv1.CreateProductResponseDto](
 								ctx,
 								command,
 							)

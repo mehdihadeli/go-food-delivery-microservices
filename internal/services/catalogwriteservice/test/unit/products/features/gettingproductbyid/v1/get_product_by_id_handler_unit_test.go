@@ -10,23 +10,22 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/cqrs"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
 	gettingproductbyidv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproductbyid/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproductbyid/v1/dtos"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittest"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
 
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/suite"
 )
 
 type getProductByIdHandlerTest struct {
-	*unittest.UnitTestSharedFixture
-	handler cqrs.RequestHandlerWithRegisterer[*gettingproductbyidv1.GetProductById, *dtos.GetProductByIdResponseDto]
+	*unittestfixtures.UnitTestSharedFixture
+	handler cqrs.RequestHandlerWithRegisterer[*gettingproductbyidv1.GetProductById, *gettingproductbyidv1.GetProductByIdResponseDto]
 }
 
 func TestGetProductByIdHandlerUnit(t *testing.T) {
 	suite.Run(t, &getProductByIdHandlerTest{
-		UnitTestSharedFixture: unittest.NewUnitTestSharedFixture(t),
+		UnitTestSharedFixture: unittestfixtures.NewUnitTestSharedFixture(t),
 	})
 }
 
@@ -34,7 +33,7 @@ func (c *getProductByIdHandlerTest) SetupTest() {
 	// call base SetupTest hook before running child hook
 	c.UnitTestSharedFixture.SetupTest()
 	c.handler = gettingproductbyidv1.NewGetProductByIDHandler(
-		fxparams.ProductHandlerParams{
+		productfxparams.ProductHandlerParams{
 			CatalogsDBContext: c.CatalogDBContext,
 			Tracer:            c.Tracer,
 			RabbitmqProducer:  c.Bus,

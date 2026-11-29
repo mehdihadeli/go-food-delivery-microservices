@@ -1,4 +1,4 @@
-package v1
+package creatingproductv1
 
 import (
 	"time"

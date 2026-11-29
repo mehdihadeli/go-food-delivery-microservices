@@ -1,8 +1,9 @@
-package v1
+package gettingproductbyidv1
 
 import (
 	"context"
 	"fmt"
+	dtoV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtosv1"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/cqrs"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
@@ -10,28 +11,26 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/gormdbcontext"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	dtoV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproductbyid/v1/dtos"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 
 	"github.com/mehdihadeli/go-mediatr"
 )
 
 type GetProductByIDHandler struct {
-	fxparams.ProductHandlerParams
+	productfxparams.ProductHandlerParams
 }
 
 func NewGetProductByIDHandler(
-	params fxparams.ProductHandlerParams,
-) cqrs.RequestHandlerWithRegisterer[*GetProductById, *dtos.GetProductByIdResponseDto] {
+	params productfxparams.ProductHandlerParams,
+) cqrs.RequestHandlerWithRegisterer[*GetProductById, *GetProductByIdResponseDto] {
 	return &GetProductByIDHandler{
 		ProductHandlerParams: params,
 	}
 }
 
 func (c *GetProductByIDHandler) RegisterHandler() error {
-	return mediatr.RegisterRequestHandler[*GetProductById, *dtos.GetProductByIdResponseDto](
+	return mediatr.RegisterRequestHandler[*GetProductById, *GetProductByIdResponseDto](
 		c,
 	)
 }
@@ -39,8 +38,8 @@ func (c *GetProductByIDHandler) RegisterHandler() error {
 func (c *GetProductByIDHandler) Handle(
 	ctx context.Context,
 	query *GetProductById,
-) (*dtos.GetProductByIdResponseDto, error) {
-	product, err := gormdbcontext.FindModelByID[*datamodels.ProductDataModel, *models.Product](
+) (*GetProductByIdResponseDto, error) {
+	product, err := gormdbcontext.FindModelByID[*datamodels.ProductDataModel, *productmodels.Product](
 		ctx,
 		c.CatalogsDBContext,
 		query.ProductID,
@@ -65,5 +64,5 @@ func (c *GetProductByIDHandler) Handle(
 		logger.Fields{"Id": query.ProductID.String()},
 	)
 
-	return &dtos.GetProductByIdResponseDto{Product: productDto}, nil
+	return &GetProductByIdResponseDto{Product: productDto}, nil
 }

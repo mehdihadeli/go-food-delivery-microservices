@@ -5,14 +5,12 @@ package v1
 
 import (
 	"context"
-	"fmt"
 	"testing"
 	"time"
 
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	getProductByIdQuery "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproductbyid/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproductbyid/v1/dtos"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integration"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
 
 	"github.com/mehdihadeli/go-mediatr"
 	uuid "github.com/satori/go.uuid"
@@ -21,11 +19,11 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-var integrationFixture *integration.IntegrationTestSharedFixture
+var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
 
 func TestGetProductById(t *testing.T) {
 	RegisterFailHandler(Fail)
-	integrationFixture = integration.NewIntegrationTestSharedFixture(t)
+	integrationFixture = integrationfixtures.NewIntegrationTestSharedFixture(t)
 	RunSpecs(t, "Get Product By ID Integration Tests")
 }
 
@@ -34,7 +32,7 @@ var _ = Describe("Get Product by ID Feature", func() {
 		ctx    context.Context
 		id     uuid.UUID
 		query  *getProductByIdQuery.GetProductById
-		result *dtos.GetProductByIdResponseDto
+		result *getProductByIdQuery.GetProductByIdResponseDto
 		err    error
 	)
 
@@ -79,7 +77,8 @@ var _ = Describe("Get Product by ID Feature", func() {
 		func() {
 			Context("Given products exists in the database", func() {
 				BeforeEach(func() {
-					query, err = getProductByIdQuery.NewGetProductById(id)
+					query = getProductByIdQuery.NewGetProductById(id)
+					Expect(query).NotTo(BeNil())
 				})
 
 				// "When" step
@@ -87,7 +86,7 @@ var _ = Describe("Get Product by ID Feature", func() {
 					"the GteProductById query is executed for existing product",
 					func() {
 						BeforeEach(func() {
-							result, err = mediatr.Send[*getProductByIdQuery.GetProductById, *dtos.GetProductByIdResponseDto](
+							result, err = mediatr.Send[*getProductByIdQuery.GetProductById, *getProductByIdQuery.GetProductByIdResponseDto](
 								ctx,
 								query,
 							)
@@ -123,8 +122,8 @@ var _ = Describe("Get Product by ID Feature", func() {
 				BeforeEach(func() {
 					// Generate a random UUID that does not exist in the database
 					id = uuid.NewV4()
-					query, err = getProductByIdQuery.NewGetProductById(id)
-					Expect(err).To(BeNil())
+					query = getProductByIdQuery.NewGetProductById(id)
+					Expect(query).NotTo(BeNil())
 				})
 
 				// "When" step
@@ -132,7 +131,7 @@ var _ = Describe("Get Product by ID Feature", func() {
 					"the GteProductById query is executed for non-existing product",
 					func() {
 						BeforeEach(func() {
-							result, err = mediatr.Send[*getProductByIdQuery.GetProductById, *dtos.GetProductByIdResponseDto](
+							result, err = mediatr.Send[*getProductByIdQuery.GetProductById, *getProductByIdQuery.GetProductByIdResponseDto](
 								ctx,
 								query,
 							)
@@ -144,9 +143,8 @@ var _ = Describe("Get Product by ID Feature", func() {
 						})
 
 						It("Should return a NotFound error", func() {
-							Expect(
-								err,
-							).To(MatchError(ContainSubstring(fmt.Sprintf("product with id `%s` not found in the database", query.ProductID.String()))))
+							Expect(err).To(HaveOccurred())
+							Expect(customErrors.IsNotFoundError(err)).To(BeTrue())
 						})
 
 						It("Should return a custom NotFound error", func() {

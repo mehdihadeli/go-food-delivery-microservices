@@ -1,9 +1,9 @@
-package mappings
+package productmappings
 
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
 	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	dtoV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1"
+	dtoV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtosv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 	productsService "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/grpc/genproto"
 
@@ -11,22 +11,22 @@ import (
 )
 
 func ConfigureProductsMappings() error {
-	err := mapper.CreateMap[*models.Product, *dtoV1.ProductDto]()
+	err := mapper.CreateMap[*productmodels.Product, *dtoV1.ProductDto]()
 	if err != nil {
 		return err
 	}
 
-	err = mapper.CreateMap[*dtoV1.ProductDto, *models.Product]()
+	err = mapper.CreateMap[*dtoV1.ProductDto, *productmodels.Product]()
 	if err != nil {
 		return err
 	}
 
-	err = mapper.CreateMap[*datamodel.ProductDataModel, *models.Product]()
+	err = mapper.CreateMap[*datamodel.ProductDataModel, *productmodels.Product]()
 	if err != nil {
 		return err
 	}
 
-	err = mapper.CreateMap[*models.Product, *datamodel.ProductDataModel]()
+	err = mapper.CreateMap[*productmodels.Product, *datamodel.ProductDataModel]()
 	if err != nil {
 		return err
 	}
@@ -51,7 +51,7 @@ func ConfigureProductsMappings() error {
 	}
 
 	err = mapper.CreateCustomMap(
-		func(product *models.Product) *productsService.Product {
+		func(product *productmodels.Product) *productsService.Product {
 			return &productsService.Product{
 				ProductId:   product.Id.String(),
 				Name:        product.Name,

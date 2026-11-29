@@ -31,7 +31,7 @@ func migrateGorm(
 	db *gorm.DB,
 ) error {
 	// https://atlasgo.io/guides/orms/gorm
-	err := db.AutoMigrate(&models.Product{})
+	err := db.AutoMigrate(&productmodels.Product{})
 	if err != nil {
 		return err
 	}

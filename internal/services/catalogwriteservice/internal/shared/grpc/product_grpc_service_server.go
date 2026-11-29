@@ -1,4 +1,4 @@
-package grpc
+package productgrpc
 
 import (
 	"context"
@@ -9,9 +9,7 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/attribute"
 	createProductCommandV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1"
-	createProductDtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1/dtos"
-	getProductByIdQueryV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproductbyid/v1"
-	getProductByIdDtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproductbyid/v1/dtos"
+	getProductByIdDtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproductbyid/v1"
 	updateProductCommandV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/contracts"
 	productsService "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/grpc/genproto"
@@ -29,14 +27,14 @@ var grpcMetricsAttr = api.WithAttributes(
 )
 
 type ProductGrpcServiceServer struct {
-	catalogsMetrics *contracts.CatalogsMetrics
+	catalogsMetrics *sharedcontracts.CatalogsMetrics
 	logger          logger.Logger
 	// Ref:https://github.com/grpc/grpc-go/issues/3794#issuecomment-720599532
 	// product_service_client.UnimplementedProductsServiceServer
 }
 
 func NewProductGrpcService(
-	catalogsMetrics *contracts.CatalogsMetrics,
+	catalogsMetrics *sharedcontracts.CatalogsMetrics,
 	logger logger.Logger,
 ) *ProductGrpcServiceServer {
 	return &ProductGrpcServiceServer{
@@ -72,7 +70,7 @@ func (s *ProductGrpcServiceServer) CreateProduct(
 		return nil, validationErr
 	}
 
-	result, err := mediatr.Send[*createProductCommandV1.CreateProduct, *createProductDtosV1.CreateProductResponseDto](
+	result, err := mediatr.Send[*createProductCommandV1.CreateProduct, *createProductCommandV1.CreateProductResponseDto](
 		ctx,
 		command,
 	)
@@ -186,7 +184,7 @@ func (s *ProductGrpcServiceServer) GetProductById(
 		return nil, badRequestErr
 	}
 
-	query, err := getProductByIdQueryV1.NewGetProductByIdWithValidation(productUUID)
+	query, err := getProductByIdDtosV1.NewGetProductByIdWithValidation(productUUID)
 	if err != nil {
 		validationErr := customErrors.NewValidationErrorWrap(
 			err,
@@ -201,7 +199,7 @@ func (s *ProductGrpcServiceServer) GetProductById(
 		return nil, validationErr
 	}
 
-	queryResult, err := mediatr.Send[*getProductByIdQueryV1.GetProductById, *getProductByIdDtosV1.GetProductByIdResponseDto](
+	queryResult, err := mediatr.Send[*getProductByIdDtosV1.GetProductById, *getProductByIdDtosV1.GetProductByIdResponseDto](
 		ctx,
 		query,
 	)

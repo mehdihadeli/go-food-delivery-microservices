@@ -1,4 +1,4 @@
-package models
+package productmodels
 
 import (
 	"time"

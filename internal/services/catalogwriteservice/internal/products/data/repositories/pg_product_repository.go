@@ -1,4 +1,4 @@
-package repositories
+package productrepositories
 
 import (
 	"context"
@@ -11,8 +11,9 @@ import (
 	utils2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/repository"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
-	data2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/contracts"
+	datamodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
+	data2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/productcontracts"
 
 	"emperror.dev/errors"
 	uuid "github.com/satori/go.uuid"
@@ -22,7 +23,7 @@ import (
 
 type postgresProductRepository struct {
 	log                   logger.Logger
-	gormGenericRepository data.GenericRepository[*models.Product]
+	gormGenericRepository data.GenericRepository[*productmodels.Product]
 	tracer                tracing.AppTracer
 }
 
@@ -31,7 +32,9 @@ func NewPostgresProductRepository(
 	db *gorm.DB,
 	tracer tracing.AppTracer,
 ) data2.ProductRepository {
-	gormRepository := repository.NewGenericGormRepository[*models.Product](db)
+	gormRepository := repository.NewGenericGormRepositoryWithDataModel[*datamodels.ProductDataModel, *productmodels.Product](
+		db,
+	)
 	return &postgresProductRepository{
 		log:                   log,
 		gormGenericRepository: gormRepository,
@@ -42,7 +45,7 @@ func NewPostgresProductRepository(
 func (p *postgresProductRepository) GetAllProducts(
 	ctx context.Context,
 	listQuery *utils.ListQuery,
-) (*utils.ListResult[*models.Product], error) {
+) (*utils.ListResult[*productmodels.Product], error) {
 	ctx, span := p.tracer.Start(ctx, "postgresProductRepository.GetAllProducts")
 	defer span.End()
 
@@ -54,7 +57,6 @@ func (p *postgresProductRepository) GetAllProducts(
 			"error in the paginate",
 		),
 	)
-
 	if err != nil {
 		return nil, err
 	}
@@ -73,7 +75,7 @@ func (p *postgresProductRepository) SearchProducts(
 	ctx context.Context,
 	searchText string,
 	listQuery *utils.ListQuery,
-) (*utils.ListResult[*models.Product], error) {
+) (*utils.ListResult[*productmodels.Product], error) {
 	ctx, span := p.tracer.Start(ctx, "postgresProductRepository.SearchProducts")
 	span.SetAttributes(attribute2.String("SearchText", searchText))
 	defer span.End()
@@ -105,7 +107,7 @@ func (p *postgresProductRepository) SearchProducts(
 func (p *postgresProductRepository) GetProductById(
 	ctx context.Context,
 	uuid uuid.UUID,
-) (*models.Product, error) {
+) (*productmodels.Product, error) {
 	ctx, span := p.tracer.Start(ctx, "postgresProductRepository.GetProductById")
 	span.SetAttributes(attribute2.String("Id", uuid.String()))
 	defer span.End()
@@ -121,7 +123,6 @@ func (p *postgresProductRepository) GetProductById(
 			),
 		),
 	)
-
 	if err != nil {
 		return nil, err
 	}
@@ -140,8 +141,8 @@ func (p *postgresProductRepository) GetProductById(
 
 func (p *postgresProductRepository) CreateProduct(
 	ctx context.Context,
-	product *models.Product,
-) (*models.Product, error) {
+	product *productmodels.Product,
+) (*productmodels.Product, error) {
 	ctx, span := p.tracer.Start(ctx, "postgresProductRepository.CreateProduct")
 	defer span.End()
 
@@ -171,8 +172,8 @@ func (p *postgresProductRepository) CreateProduct(
 
 func (p *postgresProductRepository) UpdateProduct(
 	ctx context.Context,
-	updateProduct *models.Product,
-) (*models.Product, error) {
+	updateProduct *productmodels.Product,
+) (*productmodels.Product, error) {
 	ctx, span := p.tracer.Start(ctx, "postgresProductRepository.UpdateProduct")
 	defer span.End()
 
@@ -187,7 +188,6 @@ func (p *postgresProductRepository) UpdateProduct(
 			),
 		),
 	)
-
 	if err != nil {
 		return nil, err
 	}
@@ -220,7 +220,6 @@ func (p *postgresProductRepository) DeleteProductByID(
 		"error in the deleting product with id %s into the database.",
 		uuid,
 	)))
-
 	if err != nil {
 		return err
 	}

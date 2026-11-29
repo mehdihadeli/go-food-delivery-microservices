@@ -21,8 +21,8 @@ var Module = fx.Module(
 	"productsfx",
 
 	// Other provides
-	fx.Provide(repositories.NewPostgresProductRepository),
-	fx.Provide(grpc.NewProductGrpcService),
+	fx.Provide(productrepositories.NewPostgresProductRepository),
+	fx.Provide(productgrpc.NewProductGrpcService),
 
 	fx.Provide(
 		fx.Annotate(func(catalogsServer contracts.EchoHttpServer) *echo.Group {

@@ -7,20 +7,20 @@ import (
 	"testing"
 
 	v1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/deletingproduct/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittest"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
 
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/suite"
 )
 
 type deleteProductUnitTests struct {
-	*unittest.UnitTestSharedFixture
+	*unittestfixtures.UnitTestSharedFixture
 }
 
 func TestDeleteProductByIdUnit(t *testing.T) {
 	suite.Run(
 		t,
-		&deleteProductUnitTests{UnitTestSharedFixture: unittest.NewUnitTestSharedFixture(t)},
+		&deleteProductUnitTests{UnitTestSharedFixture: unittestfixtures.NewUnitTestSharedFixture(t)},
 	)
 }
 

@@ -1,4 +1,4 @@
-package v1
+package searchingproductv1
 
 import (
 	"net/http"
@@ -8,24 +8,23 @@ import (
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
-	searchingproductsv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/searchingproduct/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/searchingproduct/v1/dtos"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittest"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/searchingproduct/v1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
 
 	"github.com/stretchr/testify/suite"
 )
 
 type searchProductsHandlerUnitTests struct {
-	*unittest.UnitTestSharedFixture
-	handler cqrs.RequestHandlerWithRegisterer[*searchingproductsv1.SearchProducts, *dtos.SearchProductsResponseDto]
+	*unittestfixtures.UnitTestSharedFixture
+	handler cqrs.RequestHandlerWithRegisterer[*searchingproductv1.SearchProducts, *searchingproductv1.SearchProductsResponseDto]
 }
 
 func TestSearchProductsUnit(t *testing.T) {
 	suite.Run(
 		t,
 		&searchProductsHandlerUnitTests{
-			UnitTestSharedFixture: unittest.NewUnitTestSharedFixture(t),
+			UnitTestSharedFixture: unittestfixtures.NewUnitTestSharedFixture(t),
 		},
 	)
 }
@@ -33,8 +32,8 @@ func TestSearchProductsUnit(t *testing.T) {
 func (c *searchProductsHandlerUnitTests) SetupTest() {
 	// call base SetupTest hook before running child hook
 	c.UnitTestSharedFixture.SetupTest()
-	c.handler = searchingproductsv1.NewSearchProductsHandler(
-		fxparams.ProductHandlerParams{
+	c.handler = searchingproductv1.NewSearchProductsHandler(
+		productfxparams.ProductHandlerParams{
 			CatalogsDBContext: c.CatalogDBContext,
 			Tracer:            c.Tracer,
 			RabbitmqProducer:  c.Bus,
@@ -48,7 +47,7 @@ func (c *searchProductsHandlerUnitTests) TearDownTest() {
 }
 
 func (c *searchProductsHandlerUnitTests) Test_Handle_Should_Return_Products_Successfully() {
-	query, err := searchingproductsv1.NewSearchProductsWithValidation(
+	query, err := searchingproductv1.NewSearchProductsWithValidation(
 		c.Products[0].Name,
 		utils.NewListQuery(10, 1),
 	)
@@ -62,7 +61,7 @@ func (c *searchProductsHandlerUnitTests) Test_Handle_Should_Return_Products_Succ
 }
 
 func (c *searchProductsHandlerUnitTests) Test_Handle_Should_Return_Error_For_Mapping_List_Result() {
-	query, err := searchingproductsv1.NewSearchProductsWithValidation(
+	query, err := searchingproductv1.NewSearchProductsWithValidation(
 		c.Products[0].Name,
 		utils.NewListQuery(10, 1),
 	)

@@ -7,20 +7,20 @@ import (
 	"testing"
 
 	getProductByIdQuery "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproductbyid/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittest"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
 
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/suite"
 )
 
 type getProductByIdUnitTests struct {
-	*unittest.UnitTestSharedFixture
+	*unittestfixtures.UnitTestSharedFixture
 }
 
 func TestGetProductByIdUnit(t *testing.T) {
 	suite.Run(
 		t,
-		&getProductByIdUnitTests{UnitTestSharedFixture: unittest.NewUnitTestSharedFixture(t)},
+		&getProductByIdUnitTests{UnitTestSharedFixture: unittestfixtures.NewUnitTestSharedFixture(t)},
 	)
 }
 

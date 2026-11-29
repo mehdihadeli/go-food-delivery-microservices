@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	v1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittest"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
 
 	"github.com/brianvoe/gofakeit/v6"
 	uuid "github.com/satori/go.uuid"
@@ -15,13 +15,13 @@ import (
 )
 
 type updateProductUnitTests struct {
-	*unittest.UnitTestSharedFixture
+	*unittestfixtures.UnitTestSharedFixture
 }
 
 func TestUpdateProductUnit(t *testing.T) {
 	suite.Run(
 		t,
-		&updateProductUnitTests{UnitTestSharedFixture: unittest.NewUnitTestSharedFixture(t)},
+		&updateProductUnitTests{UnitTestSharedFixture: unittestfixtures.NewUnitTestSharedFixture(t)},
 	)
 }
 

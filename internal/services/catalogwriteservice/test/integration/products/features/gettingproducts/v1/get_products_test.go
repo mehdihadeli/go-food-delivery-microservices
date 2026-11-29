@@ -10,8 +10,7 @@ import (
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
 	gettingproductsv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproducts/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproducts/v1/dtos"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integration"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
 
 	"github.com/mehdihadeli/go-mediatr"
 
@@ -19,11 +18,11 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-var integrationFixture *integration.IntegrationTestSharedFixture
+var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
 
 func TestGetProducts(t *testing.T) {
 	RegisterFailHandler(Fail)
-	integrationFixture = integration.NewIntegrationTestSharedFixture(t)
+	integrationFixture = integrationfixtures.NewIntegrationTestSharedFixture(t)
 	RunSpecs(t, "Get Products Integration Tests")
 }
 
@@ -32,7 +31,7 @@ var _ = Describe("Get All Products Feature", func() {
 	var (
 		ctx         context.Context
 		query       *gettingproductsv1.GetProducts
-		queryResult *dtos.GetProductsResponseDto
+		queryResult *gettingproductsv1.GetProductsResponseDto
 		err         error
 	)
 
@@ -86,7 +85,7 @@ var _ = Describe("Get All Products Feature", func() {
 				"the GteProducts query is executed for existing products",
 				func() {
 					BeforeEach(func() {
-						queryResult, err = mediatr.Send[*gettingproductsv1.GetProducts, *dtos.GetProductsResponseDto](
+						queryResult, err = mediatr.Send[*gettingproductsv1.GetProducts, *gettingproductsv1.GetProductsResponseDto](
 							ctx,
 							query,
 						)

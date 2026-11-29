@@ -1,4 +1,4 @@
-package contracts
+package sharedcontracts
 
 import (
 	"go.opentelemetry.io/otel/metric"
