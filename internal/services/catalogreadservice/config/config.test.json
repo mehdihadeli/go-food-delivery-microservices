@@ -5,13 +5,13 @@
   },
   "grpcOptions": {
     "name": "catalogsreadservice",
-    "port": ":3300",
+    "port": ":0",
     "host": "localhost",
     "development": true
   },
   "echoHttpOptions": {
     "name": "catalogreadservice",
-    "port": ":6000",
+    "port": ":0",
     "development": true,
     "timeout": 30,
     "basePath": "/api/v1",

@@ -5,13 +5,13 @@
   },
   "grpcOptions": {
     "name": "catalogwriteservice",
-    "port": ":3301",
+    "port": ":0",
     "host": "localhost",
     "development": true
   },
   "echoHttpOptions": {
     "name": "catalogwriteservice",
-    "port": ":6001",
+    "port": ":0",
     "development": true,
     "timeout": 30,
     "basePath": "/api/v1",
