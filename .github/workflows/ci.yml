@@ -64,7 +64,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: ${{ env.GO_VERSION_FILE }}
           # The built-in cache keys on a go.mod at the repository root, and this
@@ -135,9 +135,23 @@ jobs:
   # One matrix entry per module, so a break in one microservice reports as its
   # own red job instead of failing a combined run, and the modules compile in
   # parallel instead of one after another.
+  #
+  # A service entry runs every suite it owns - build, unit, integration and
+  # end-to-end - so one runner produces one verdict for one service. The suites
+  # are separate steps rather than separate jobs, which keeps the module cache,
+  # the build cache and the compiled binaries warm between them instead of
+  # re-downloading and recompiling in a second job. Testcontainers starts its
+  # own containers, so the runner's Docker daemon is the only infrastructure
+  # the integration and end-to-end steps need.
   build-test:
     name: Build and test ${{ matrix.name }}
     runs-on: ubuntu-latest
+    # Gated on lint: a rejected change must not burn four runners on a build and
+    # test matrix that can never merge. The matrix itself still runs in parallel
+    # once lint is green.
+    needs: lint
+    # Build plus four suites, two of them pulling container images, on one runner.
+    timeout-minutes: 45
     env:
       # Only used by the Codecov step below, which is skipped without it.
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
@@ -146,20 +160,25 @@ jobs:
       matrix:
         include:
           # The shared module is a local dependency of every service, so it is
-          # built once here. It is never unit tested: its test/containers
-          # packages hold untagged container tests that need a Docker daemon.
+          # built once here. It runs no suites: it has no unit tests, and its
+          # test/containers packages hold untagged container tests that need a
+          # Docker daemon but are not part of any service suite.
           - name: shared-module
             module: internal/pkg
             unit_tests: false
+            container_tests: false
           - name: catalogreadservice
             module: internal/services/catalogreadservice
             unit_tests: true
+            container_tests: true
           - name: catalogwriteservice
             module: internal/services/catalogwriteservice
             unit_tests: true
+            container_tests: true
           - name: orderservice
             module: internal/services/orderservice
             unit_tests: true
+            container_tests: true
 
     steps:
       - name: Check out repository
@@ -171,7 +190,7 @@ jobs:
         # compiled packages, which keeps repeat runs from recompiling the
         # dependency graph.
       - name: Set up Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           go-version-file: ${{ env.GO_VERSION_FILE }}
           cache: false
@@ -225,7 +244,7 @@ jobs:
 
       - name: Upload coverage artifact
         if: always() && matrix.unit_tests
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-${{ matrix.name }}
           path: ${{ matrix.module }}/coverage.out
@@ -245,54 +264,16 @@ jobs:
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
-  # Testcontainers starts its own containers, so the runner's Docker daemon is
-  # the only infrastructure these suites need.
-  integration-test:
-    name: Integration and end-to-end tests ${{ matrix.service }}
-    needs: build-test
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        service:
-          - catalogreadservice
-          - catalogwriteservice
-          - orderservice
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v5
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: ${{ env.GO_VERSION_FILE }}
-          # See the lint job: there is no root go.mod to key the built-in cache
-          # on, so the caches are restored explicitly below.
-          cache: false
-
-      - name: Restore Go module downloads
-        uses: actions/cache@v6
-        with:
-          path: ~/go/pkg/mod
-          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/services/**/go.sum') }}
-          restore-keys: |
-            go-mod-${{ runner.os }}-
-
-      - name: Restore Go build cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/go-build
-          key: go-build-${{ matrix.service }}-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/services/**/go.sum') }}
-          restore-keys: |
-            go-build-${{ matrix.service }}-${{ runner.os }}-
-            go-build-${{ runner.os }}-
-
+        # scripts/test.sh is the same entry point `mise run test` uses, so a
+        # developer and the pipeline cannot drift apart. It resolves the module
+        # itself and must run from the repository root.
       - name: Integration tests
-        run: ./scripts/test.sh ${{ matrix.service }} integration
+        if: matrix.container_tests
+        run: ./scripts/test.sh ${{ matrix.name }} integration
 
       - name: End-to-end tests
-        run: ./scripts/test.sh ${{ matrix.service }} e2e
+        if: matrix.container_tests
+        run: ./scripts/test.sh ${{ matrix.name }} e2e
 
   calculate-version:
     name: Calculate image version
@@ -315,7 +296,7 @@ jobs:
       - name: Calculate version
         id: version
         shell: bash
-        run: bash ./scripts/calculate-version.sh
+        run: ./scripts/calculate-version.sh
 
   # Builds and pushes one image per microservice. Build context is the repository
   # root because each service module replaces .../internal/pkg with the local
