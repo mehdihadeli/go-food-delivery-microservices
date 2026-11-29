@@ -277,13 +277,25 @@ func (r *gormGenericRepository[TDataModel, TEntity]) Delete(
 	ctx context.Context,
 	id uuid.UUID,
 ) error {
-	entity, err := r.GetById(ctx, id)
-	if err != nil {
+	// Checked through GetById so a missing row is reported as not found and so a
+	// repository with a separate data model sees only live rows.
+	if _, err := r.GetById(ctx, id); err != nil {
 		return err
 	}
 
-	err = r.db.WithContext(ctx).Delete(entity, id).Error
-	if err != nil {
+	dataModelType := typeMapper.GetGenericTypeByT[TDataModel]()
+	modelType := typeMapper.GetGenericTypeByT[TEntity]()
+
+	var value interface{}
+	if modelType == dataModelType {
+		value = typeMapper.GenericInstanceByT[TEntity]()
+	} else {
+		// Delete the data model: it is the type that declares gorm.DeletedAt, so
+		// deleting the entity would silently turn a soft delete into a hard one.
+		value = typeMapper.GenericInstanceByT[TDataModel]()
+	}
+
+	if err := r.db.WithContext(ctx).Delete(value, id).Error; err != nil {
 		return err
 	}
 

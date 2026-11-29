@@ -50,12 +50,9 @@ func CreatingContainerOptions(
 		return nil, err
 	}
 
-	//// Clean up the container after the test is complete
-	t.Cleanup(func() {
-		if terr := dbContainer.Terminate(ctx); terr != nil {
-			t.Fatalf("failed to terminate container: %s", err)
-		}
-	})
+	// Clean up the container after the test is complete. Termination is
+	// best effort here: an already removed container must not fail the test.
+	testcontainers.CleanupContainer(t, dbContainer)
 
 	// get a free random host port for rabbitmq `Tcp Port`
 	hostPort, err := dbContainer.MappedPort(

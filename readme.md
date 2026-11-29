@@ -154,6 +154,33 @@ The module list itself lives in one place, `scripts/modules.sh`, so adding a mic
 
 > The scripts are bash and mise defaults to `cmd.exe` for inline scripts on Windows, so `mise.toml` points `windows_default_inline_shell_args` at Git Bash. If Git lives outside `C:/Program Files/Git`, override it per machine with `mise settings set windows_default_inline_shell_args '"<path>/bash.exe" -c'`.
 
+## Local configuration (`.env`)
+
+The repository ships `.env.example` as the only environment template. Copy it once per checkout:
+
+```bash
+cp .env.example .env
+```
+
+`.env` is git-ignored and is read **only when the app runs in development** (`APP_ENV=development`, the default). It is a convenience for `mise run run <service>`; it never carries service connection details or secrets — those live in the committed `internal/services/<service>/config/config.<APP_ENV>.json`.
+
+| Where | `.env` read? | Configuration source |
+| --- | --- | --- |
+| Local app run (development) | Yes, if present | `.env` → `config.development.json` → process env |
+| Tests (`environment.Test`) | No | `config.test.json` → testcontainers → process env |
+| CI | No file exists, none needed | `config.test.json` → testcontainers |
+| Production | No | `config.production.json` → real process env |
+
+`environment.Test` always wins over a shell `APP_ENV`, so exporting `APP_ENV=development` cannot silently point a test suite at the development configuration. To prove the suites are independent of `.env`, delete the file and run them:
+
+```bash
+rm .env
+mise run test orderservice unit
+mise run test orderservice integration
+```
+
+Integration and end-to-end suites start their dependencies with testcontainers, so a Docker daemon is the only prerequisite. The committed `config.test.json` files set the gRPC and HTTP port to `:0`, so the operating system hands each run a free port and any number of suites, modules or running services can coexist on one machine without a port collision.
+
 ## Formatting
 
 In this app, I use [Conventional Commit](https://www.conventionalcommits.org/en/) and for enforcing its rule I use [conventional-changelog/commitlint](https://github.com/conventional-changelog/commitlint) and [typicode/husky](https://github.com/typicode/husky) with a pre-commit hook. To read more about its setup see [commitlint docs](https://github.com/conventional-changelog/commitlint#getting-started) and [this article](https://betterprogramming.pub/how-to-lint-commit-messages-with-husky-and-commitlint-b51d20a5e514) and [this article](https://www.code4it.dev/blog/conventional-commit-with-githooks).

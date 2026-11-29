@@ -1,7 +1,7 @@
 #!/bin/bash
 
-# Lints one module. This is the single entry point used by `mise run lint:<module>`
-# and by CI, so a developer and the pipeline run exactly the same checks.
+# Lints one module. This is the single entry point used by `mise run lint` and
+# by CI, so a developer and the pipeline run exactly the same checks.
 #
 # Usage:
 #   ./scripts/lint.sh <catalogreadservice|catalogwriteservice|orderservice|pkg>

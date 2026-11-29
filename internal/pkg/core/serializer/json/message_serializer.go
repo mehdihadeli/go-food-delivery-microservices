@@ -112,10 +112,36 @@ func (m *DefaultMessageJsonSerializer) DeserializeType(
 		return nil, nil
 	}
 
-	// we use message short type name instead of full type name because this message in other receiver packages could have different package name
-	messageTypeName := typeMapper.GetTypeName(messageType)
+	if messageType == nil {
+		return nil, errors.New("message type is nil")
+	}
 
-	return m.Deserialize(data, messageTypeName, contentType)
+	if contentType != m.ContentType() {
+		return nil, errors.Errorf("contentType: %s is not supported", contentType)
+	}
+
+	// we instantiate the concrete registered type directly instead of looking it up by its
+	// short name in the global type registry, because different packages could register
+	// types with the same short name (like `ProductCreatedV1` in write and read services)
+	// and the registry returns the first discovered one.
+	structType := messageType
+	if structType.Kind() == reflect.Ptr {
+		structType = structType.Elem()
+	}
+	if structType.Kind() != reflect.Struct {
+		return nil, errors.Errorf("message type `%s` is not a struct", structType.String())
+	}
+
+	targetMessagePointer, ok := reflect.New(structType).Interface().(types.IMessage)
+	if !ok {
+		return nil, errors.Errorf("message type `%s` is not impelemted IMessage", structType.String())
+	}
+
+	if err := m.serializer.Unmarshal(data, targetMessagePointer); err != nil {
+		return nil, errors.WrapIff(err, "error in Unmarshaling: `%s`", structType.String())
+	}
+
+	return targetMessagePointer, nil
 }
 
 func (m *DefaultMessageJsonSerializer) ContentType() string {

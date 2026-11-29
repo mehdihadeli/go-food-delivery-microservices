@@ -29,7 +29,7 @@ import (
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/sdk/resource"
 	tracesdk "go.opentelemetry.io/otel/sdk/trace"
-	semconv "go.opentelemetry.io/otel/semconv/v1.21.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
 )
 
 type TracingOpenTelemetry struct {
@@ -83,8 +83,6 @@ func (o *TracingOpenTelemetry) newResource() (*resource.Resource, error) {
 			semconv.ServiceVersion(o.config.Version),
 			attribute.Int64("ID", o.config.Id),
 			attribute.String("environment", o.environment.GetEnvironmentName()),
-			semconv.TelemetrySDKVersionKey.String("v1.21.0"), // semconv version
-			semconv.TelemetrySDKLanguageGo,
 		))
 
 	return resource, err

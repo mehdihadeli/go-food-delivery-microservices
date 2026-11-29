@@ -37,5 +37,17 @@ func (c *EchoHttpOptions) BasePathAddress() string {
 }
 
 func ProvideConfig(environment environment.Environment) (*EchoHttpOptions, error) {
-	return config.BindConfigKey[*EchoHttpOptions](optionName, environment)
+	options, err := config.BindConfigKey[*EchoHttpOptions](optionName, environment)
+	if err != nil {
+		return nil, err
+	}
+
+	// A test configuration may ask for `:0`; the concrete port is decided here
+	// so route registration and any test address resolve the same value.
+	options.Port, err = config.ResolveEphemeralPort(options.Port)
+	if err != nil {
+		return nil, err
+	}
+
+	return options, nil
 }

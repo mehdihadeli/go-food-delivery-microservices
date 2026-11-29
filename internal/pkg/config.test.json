@@ -5,13 +5,13 @@
   },
   "grpcOptions": {
     "name": "test",
-    "port": ":6003",
+    "port": ":0",
     "host": "localhost",
     "development": true
   },
   "echoHttpOptions": {
     "name": "test",
-    "port": ":7000",
+    "port": ":0",
     "development": true,
     "timeout": 30,
     "basePath": "/api/v1",

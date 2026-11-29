@@ -3,9 +3,11 @@ package gormextensions
 import (
 	"context"
 
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/constants"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/scopes"
+	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/reflection/typemapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
 
 	"emperror.dev/errors"
@@ -60,9 +62,26 @@ func Paginate[TDataModel any, TEntity any](
 		totalRows int64
 	)
 
-	// https://gorm.io/docs/advanced_query.html#Smart-Select-Fields
-	if err := db.Scopes(scopes.FilterPaginate[TDataModel](ctx, listQuery)).Find(&items).Error; err != nil {
-		return nil, errors.WrapIf(err, "error in finding products.")
+	// A repository whose data model and entity differ must query the data model:
+	// only it carries the table definition, soft delete column and database tags.
+	// Querying the entity directly would bypass all of them.
+	if typeMapper.GetGenericTypeByT[TDataModel]() == typeMapper.GetGenericTypeByT[TEntity]() {
+		// https://gorm.io/docs/advanced_query.html#Smart-Select-Fields
+		if err := db.Scopes(scopes.FilterPaginate[TDataModel](ctx, listQuery)).Find(&items).Error; err != nil {
+			return nil, errors.WrapIf(err, "error in finding products.")
+		}
+	} else {
+		var dataModels []TDataModel
+		if err := db.Scopes(scopes.FilterPaginate[TDataModel](ctx, listQuery)).Find(&dataModels).Error; err != nil {
+			return nil, errors.WrapIf(err, "error in finding products.")
+		}
+
+		mapped, err := mapper.Map[[]TEntity](dataModels)
+		if err != nil {
+			return nil, errors.WrapIf(err, "error in mapping data models to entities.")
+		}
+
+		items = mapped
 	}
 
 	return utils.NewListResult[TEntity](

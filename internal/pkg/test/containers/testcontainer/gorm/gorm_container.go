@@ -62,13 +62,9 @@ func (g *gormTestContainers) PopulateContainerOptions(
 		return nil, err
 	}
 
-	// Clean up the container after the test is complete
-	t.Cleanup(func() {
-		if err := dbContainer.Terminate(ctx); err != nil {
-			t.Fatalf("failed to terminate container: %s", err)
-		}
-		time.Sleep(time.Second * 1)
-	})
+	// Clean up the container after the test is complete. Termination is
+	// best effort here: an already removed container must not fail the test.
+	testcontainers.CleanupContainer(t, dbContainer)
 
 	// get a free random host hostPort
 	hostPort, err := dbContainer.MappedPort(ctx, g.defaultOptions.Port)

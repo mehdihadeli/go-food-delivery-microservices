@@ -32,22 +32,39 @@ func ConfigAppEnv(environments ...Environment) Environment {
 	// setup viper to read from os environment with `viper.Get`
 	viper.AutomaticEnv()
 
-	// https://articles.wesionary.team/environment-variable-configuration-in-your-golang-project-using-viper-4e8289ef664d
-	// load environment variables form .env files to system environment variables, it just finds `.env` file in our current `executing working directory` in our app for example `catalogs_service`
-	err := loadEnvFilesRecursive()
-	if err != nil {
-		log.Printf(".env file cannot be found, err: %v", err)
+	// Tests own their configuration. `environment.Test` always wins over an
+	// ambient APP_ENV, so a developer's shell or `.env` file cannot redirect a
+	// test run to the development configuration.
+	if !environment.IsTest() {
+		if manualEnv := os.Getenv(constants.AppEnv); manualEnv != "" {
+			environment = Environment(manualEnv)
+		}
+	}
+
+	// `.env` is a local development convenience, never a requirement. It is
+	// only read when the application actually runs in development: tests and CI
+	// build their configuration from config.test.json plus explicit process
+	// environment variables, and a deployed app must never pick up a stray file.
+	if environment.IsDevelopment() {
+		// https://articles.wesionary.team/environment-variable-configuration-in-your-golang-project-using-viper-4e8289ef664d
+		// load environment variables form .env files to system environment variables, it just finds `.env` file in our current `executing working directory` in our app for example `catalogs_service`
+		err := loadEnvFilesRecursive()
+		if err != nil {
+			log.Printf(
+				".env file not loaded, using config files and process env: %v",
+				err,
+			)
+		}
+
+		// an `.env` file may also select the environment name.
+		if manualEnv := os.Getenv(constants.AppEnv); manualEnv != "" {
+			environment = Environment(manualEnv)
+		}
 	}
 
 	setRootWorkingDirectoryEnvironment()
 
 	FixProjectRootWorkingDirectoryPath()
-
-	manualEnv := os.Getenv(constants.AppEnv)
-
-	if manualEnv != "" {
-		environment = Environment(manualEnv)
-	}
 
 	return environment
 }

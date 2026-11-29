@@ -18,5 +18,17 @@ type GrpcOptions struct {
 }
 
 func ProvideConfig(environment environment.Environment) (*GrpcOptions, error) {
-	return config.BindConfigKey[*GrpcOptions](optionName, environment)
+	options, err := config.BindConfigKey[*GrpcOptions](optionName, environment)
+	if err != nil {
+		return nil, err
+	}
+
+	// A test configuration may ask for `:0`; the concrete port is decided here
+	// so the gRPC client and any test address resolve the same value.
+	options.Port, err = config.ResolveEphemeralPort(options.Port)
+	if err != nil {
+		return nil, err
+	}
+
+	return options, nil
 }

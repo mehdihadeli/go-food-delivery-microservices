@@ -23,7 +23,7 @@ import (
 	"go.opentelemetry.io/otel/exporters/stdout/stdoutmetric"
 	"go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
-	semconv "go.opentelemetry.io/otel/semconv/v1.21.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
 )
 
 type OtelMetrics struct {
@@ -82,8 +82,6 @@ func (o *OtelMetrics) newResource() (*resource.Resource, error) {
 			semconv.ServiceName(o.config.ServiceName),
 			semconv.ServiceVersion(o.config.Version),
 			attribute.String("environment", o.environment.GetEnvironmentName()),
-			semconv.TelemetrySDKVersionKey.String("v1.21.0"), // semconv version
-			semconv.TelemetrySDKLanguageGo,
 		))
 
 	return resource, err

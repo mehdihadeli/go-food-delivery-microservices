@@ -489,8 +489,29 @@ func (r *rabbitMQConsumer) deserializeData(
 	}
 
 	if contentType == "application/json" {
-		// r.rabbitmqConsumerOptions.ConsumerMessageType --> actual type
-		// deserialize, err := r.messageSerializer.DeserializeType(body, r.rabbitmqConsumerOptions.ConsumerMessageType, contentType)
+		// consumers are registered per concrete message type (ConsumerMessageType), so we prefer
+		// deserializing to that known type. The `Type` header is only a short type name provided by
+		// the producer and it could be ambiguous when different packages have types with the same
+		// short name (like `ProductCreatedV1` in write and read services).
+		if r.rabbitmqConsumerOptions.ConsumerMessageType != nil {
+			deserialize, err := r.messageSerializer.DeserializeType(
+				body,
+				r.rabbitmqConsumerOptions.ConsumerMessageType,
+				contentType,
+			)
+			if err != nil {
+				r.logger.Errorf(
+					fmt.Sprintf(
+						"error in deserilizng of type '%s' in the consumer",
+						r.rabbitmqConsumerOptions.ConsumerMessageType.String(),
+					),
+				)
+				return nil
+			}
+
+			return deserialize
+		}
+
 		deserialize, err := r.messageSerializer.Deserialize(
 			body,
 			eventType,

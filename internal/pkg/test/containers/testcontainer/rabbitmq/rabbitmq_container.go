@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"testing"
-	"time"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/rabbitmq/config"
@@ -64,13 +63,9 @@ func (g *rabbitmqTestContainers) PopulateContainerOptions(
 		return nil, err
 	}
 
-	// Clean up the container after the test is complete
-	t.Cleanup(func() {
-		if terr := dbContainer.Terminate(ctx); terr != nil {
-			t.Fatalf("failed to terminate container: %s", err)
-		}
-		time.Sleep(time.Second * 1)
-	})
+	// Clean up the container after the test is complete. Termination is
+	// best effort here: an already removed container must not fail the test.
+	testcontainers.CleanupContainer(t, dbContainer)
 
 	// get a free random host port for rabbitmq `Tcp Port`
 	hostPort, err := dbContainer.MappedPort(
@@ -215,7 +210,6 @@ func IsConnectable(
 		options.Password,
 	)
 	_, err = rmqc.ListExchanges()
-
 	if err != nil {
 		logger.Errorf(
 			"Error in creating rabbitmq connection with http host: %s",
