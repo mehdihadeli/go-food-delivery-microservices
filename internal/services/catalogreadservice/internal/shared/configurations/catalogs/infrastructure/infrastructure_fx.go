@@ -1,4 +1,4 @@
-package infrastructure
+package catalogsinfrastructure
 
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core"

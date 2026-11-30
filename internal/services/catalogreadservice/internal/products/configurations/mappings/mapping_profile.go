@@ -1,18 +1,18 @@
-package mappings
+package productmappings
 
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/dto"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/models"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productdtos"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 )
 
 func ConfigureProductsMappings() error {
-	err := mapper.CreateMap[*models.Product, *dto.ProductDto]()
+	err := mapper.CreateMap[*productmodels.Product, *productdtos.ProductDto]()
 	if err != nil {
 		return err
 	}
 
-	err = mapper.CreateMap[*models.Product, *models.Product]()
+	err = mapper.CreateMap[*productmodels.Product, *productmodels.Product]()
 	if err != nil {
 		return err
 	}

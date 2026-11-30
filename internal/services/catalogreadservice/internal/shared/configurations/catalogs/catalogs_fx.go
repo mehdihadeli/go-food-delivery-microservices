@@ -18,7 +18,7 @@ var CatalogsServiceModule = fx.Module(
 	"catalogsfx",
 	// Shared Modules
 	appconfig.Module,
-	infrastructure.Module,
+	catalogsinfrastructure.Module,
 
 	// Features Modules
 	products.Module,
@@ -31,7 +31,7 @@ var CatalogsServiceModule = fx.Module(
 func provideCatalogsMetrics(
 	cfg *appconfig.Config,
 	meter metric.Meter,
-) (*contracts.CatalogsMetrics, error) {
+) (*sharedcontracts.CatalogsMetrics, error) {
 	if meter == nil {
 		return nil, nil
 	}
@@ -120,7 +120,7 @@ func provideCatalogsMetrics(
 		return nil, err
 	}
 
-	return &contracts.CatalogsMetrics{
+	return &sharedcontracts.CatalogsMetrics{
 		CreateProductRabbitMQMessages: createProductRabbitMQMessages,
 		GetProductByIdGrpcRequests:    getProductByIdGrpcRequests,
 		CreateProductGrpcRequests:     createProductGrpcRequests,

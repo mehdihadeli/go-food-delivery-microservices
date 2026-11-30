@@ -1,4 +1,4 @@
-package configurations
+package productconfigurations
 
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/web/route"
@@ -7,7 +7,7 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/configurations/mappings"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/configurations/mediator"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/contracts/data"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productcontracts"
 )
 
 type ProductsModuleConfigurator struct {
@@ -24,9 +24,9 @@ func NewProductsModuleConfigurator(
 
 func (c *ProductsModuleConfigurator) ConfigureProductsModule() {
 	c.ResolveFunc(
-		func(logger logger2.Logger, mongoRepository data.ProductRepository, cacheRepository data.ProductCacheRepository, tracer tracing.AppTracer) error {
+		func(logger logger2.Logger, mongoRepository productcontracts.ProductRepository, cacheRepository productcontracts.ProductCacheRepository, tracer tracing.AppTracer) error {
 			// config Products Mediators
-			err := mediator.ConfigProductsMediator(
+			err := productmediator.ConfigProductsMediator(
 				logger,
 				mongoRepository,
 				cacheRepository,
@@ -37,7 +37,7 @@ func (c *ProductsModuleConfigurator) ConfigureProductsModule() {
 			}
 
 			// config Products Mappings
-			err = mappings.ConfigureProductsMappings()
+			err = productmappings.ConfigureProductsMappings()
 			if err != nil {
 				return err
 			}

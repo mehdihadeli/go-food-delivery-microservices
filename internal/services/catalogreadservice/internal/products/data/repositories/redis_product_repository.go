@@ -1,4 +1,4 @@
-package repositories
+package productrepositories
 
 import (
 	"context"
@@ -9,8 +9,8 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/attribute"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/contracts/data"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/models"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productcontracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 
 	"emperror.dev/errors"
 	"github.com/redis/go-redis/v9"
@@ -31,7 +31,7 @@ func NewRedisProductRepository(
 	log logger.Logger,
 	redisClient redis.UniversalClient,
 	tracer tracing.AppTracer,
-) data.ProductCacheRepository {
+) productcontracts.ProductCacheRepository {
 	return &redisProductRepository{
 		log:         log,
 		redisClient: redisClient,
@@ -42,7 +42,7 @@ func NewRedisProductRepository(
 func (r *redisProductRepository) PutProduct(
 	ctx context.Context,
 	key string,
-	product *models.Product,
+	product *productmodels.Product,
 ) error {
 	ctx, span := r.tracer.Start(ctx, "redisRepository.PutProduct")
 	span.SetAttributes(
@@ -97,7 +97,7 @@ func (r *redisProductRepository) PutProduct(
 func (r *redisProductRepository) GetProductById(
 	ctx context.Context,
 	key string,
-) (*models.Product, error) {
+) (*productmodels.Product, error) {
 	ctx, span := r.tracer.Start(ctx, "redisRepository.GetProductById")
 	span.SetAttributes(
 		attribute2.String("PrefixKey", r.getRedisProductPrefixKey()),
@@ -124,7 +124,7 @@ func (r *redisProductRepository) GetProductById(
 		)
 	}
 
-	var product models.Product
+	var product productmodels.Product
 	if err := json.Unmarshal(productBytes, &product); err != nil {
 		return nil, utils.TraceErrStatusFromSpan(span, err)
 	}

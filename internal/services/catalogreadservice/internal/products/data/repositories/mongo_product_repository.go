@@ -1,4 +1,4 @@
-package repositories
+package productrepositories
 
 // https://github.com/Kamva/mgm
 // https://github.com/mongodb/mongo-go-driver
@@ -19,8 +19,8 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/attribute"
 	utils2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
-	data2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/contracts/data"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/models"
+	data2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productcontracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 
 	"emperror.dev/errors"
 	uuid2 "github.com/satori/go.uuid"
@@ -34,7 +34,7 @@ const (
 
 type mongoProductRepository struct {
 	log                    logger.Logger
-	mongoGenericRepository data.GenericRepository[*models.Product]
+	mongoGenericRepository data.GenericRepository[*productmodels.Product]
 	tracer                 tracing.AppTracer
 }
 
@@ -44,7 +44,7 @@ func NewMongoProductRepository(
 	mongoOptions *mongodb.MongoDbOptions,
 	tracer tracing.AppTracer,
 ) data2.ProductRepository {
-	mongoRepo := repository.NewGenericMongoRepository[*models.Product](
+	mongoRepo := repository.NewGenericMongoRepository[*productmodels.Product](
 		db,
 		mongoOptions.Database,
 		productCollection,
@@ -59,7 +59,7 @@ func NewMongoProductRepository(
 func (p *mongoProductRepository) GetAllProducts(
 	ctx context.Context,
 	listQuery *utils.ListQuery,
-) (*utils.ListResult[*models.Product], error) {
+) (*utils.ListResult[*productmodels.Product], error) {
 	ctx, span := p.tracer.Start(ctx, "mongoProductRepository.GetAllProducts")
 	defer span.End()
 
@@ -89,7 +89,7 @@ func (p *mongoProductRepository) SearchProducts(
 	ctx context.Context,
 	searchText string,
 	listQuery *utils.ListQuery,
-) (*utils.ListResult[*models.Product], error) {
+) (*utils.ListResult[*productmodels.Product], error) {
 	ctx, span := p.tracer.Start(ctx, "mongoProductRepository.SearchProducts")
 	span.SetAttributes(attribute2.String("SearchText", searchText))
 	defer span.End()
@@ -121,7 +121,7 @@ func (p *mongoProductRepository) SearchProducts(
 func (p *mongoProductRepository) GetProductById(
 	ctx context.Context,
 	uuid string,
-) (*models.Product, error) {
+) (*productmodels.Product, error) {
 	ctx, span := p.tracer.Start(ctx, "mongoProductRepository.GetProductById")
 	span.SetAttributes(attribute2.String("Id", uuid))
 	defer span.End()
@@ -158,7 +158,7 @@ func (p *mongoProductRepository) GetProductById(
 func (p *mongoProductRepository) GetProductByProductId(
 	ctx context.Context,
 	uuid string,
-) (*models.Product, error) {
+) (*productmodels.Product, error) {
 	productId := uuid
 	ctx, span := p.tracer.Start(
 		ctx,
@@ -199,8 +199,8 @@ func (p *mongoProductRepository) GetProductByProductId(
 
 func (p *mongoProductRepository) CreateProduct(
 	ctx context.Context,
-	product *models.Product,
-) (*models.Product, error) {
+	product *productmodels.Product,
+) (*productmodels.Product, error) {
 	ctx, span := p.tracer.Start(ctx, "mongoProductRepository.CreateProduct")
 	defer span.End()
 
@@ -230,8 +230,8 @@ func (p *mongoProductRepository) CreateProduct(
 
 func (p *mongoProductRepository) UpdateProduct(
 	ctx context.Context,
-	updateProduct *models.Product,
-) (*models.Product, error) {
+	updateProduct *productmodels.Product,
+) (*productmodels.Product, error) {
 	ctx, span := p.tracer.Start(ctx, "mongoProductRepository.UpdateProduct")
 	defer span.End()
 
