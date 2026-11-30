@@ -63,6 +63,10 @@ func registerHooks(
 						Prefixes: cfg.Subscription.Prefix,
 					},
 					SubscriptionId: cfg.Subscription.SubscriptionId,
+					// the subscription also receives events this service does not own
+					// (system events, other bounded contexts); skipping those keeps the
+					// projection worker alive instead of failing the whole subscription.
+					IgnoreDeserializationErrors: true,
 				}
 				if err := worker.SubscribeAll(lifetimeCtx, option); err != nil {
 					logger.Errorf(

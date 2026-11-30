@@ -52,13 +52,6 @@ func discoverTypes() {
 					packages[loadedTypePtr.PkgPath()] = pkgTypesPtr
 				}
 
-				if strings.Contains(loadedType.String(), "Test") {
-					n := GetFullTypeNameByType(loadedType)
-					n2 := GetTypeNameByType(loadedType)
-					fmt.Println(n)
-					fmt.Println(n2)
-				}
-
 				types[GetFullTypeNameByType(loadedType)] = append(
 					types[GetFullTypeNameByType(loadedType)],
 					loadedType,
@@ -262,10 +255,17 @@ func GetTypeNameByType(typ reflect.Type) string {
 
 // TypeByPackageName return the type by its package and name
 func TypeByPackageName(pkgPath string, name string) reflect.Type {
-	if pkgTypes, ok := packages[pkgPath]; ok {
-		return pkgTypes[name][0]
+	pkgTypes, ok := packages[pkgPath]
+	if !ok {
+		return nil
 	}
-	return nil
+
+	nameTypes, ok := pkgTypes[name]
+	if !ok || len(nameTypes) == 0 {
+		return nil
+	}
+
+	return nameTypes[0]
 }
 
 func GetPackageName(value interface{}) string {
@@ -360,6 +360,10 @@ func EmptyInstanceByTypeAndImplementedInterface[TInterface interface{}](
 // if the type is a struct type, it will return a pointer to the struct
 func InstancePointerByTypeName(name string) interface{} {
 	typ := TypeByName(name)
+	if typ == nil {
+		return nil
+	}
+
 	if typ.Kind() == reflect.Ptr {
 		res := reflect.New(typ.Elem()).Interface()
 		return res
@@ -378,6 +382,12 @@ func InstanceByPackageName(pkgPath string, name string) interface{} {
 }
 
 func getInstanceFromType(typ reflect.Type) interface{} {
+	// an unknown type name resolves to a nil type; returning nil lets the callers
+	// report a proper error instead of panicking with a nil dereference.
+	if typ == nil {
+		return nil
+	}
+
 	if typ.Kind() == reflect.Ptr {
 		res := reflect.New(typ.Elem()).Interface()
 		return res

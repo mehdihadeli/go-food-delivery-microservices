@@ -33,8 +33,13 @@ func NewEventstoreDBTestContainers(l logger.Logger) contracts.EventstoreDBContai
 			Host:    "localhost",
 			TcpPort: 1113,
 			// HTTP is the primary protocol for EventStoreDB. It is used in gRPC communication and HTTP APIs (management, gossip and diagnostics).
-			HttpPort:  2113,
-			Tag:       "latest",
+			HttpPort: 2113,
+			// EventStore-Client-Go v1.0.2 does not receive live events from the 23.x/24.x
+			// servers: catch-up works but events appended after the subscription is
+			// established are never pushed, so projections silently never run. Keep the
+			// server on the 21.10 LTS line, which is also what the docker-compose
+			// infrastructure uses.
+			Tag:       "21.10.8-buster-slim",
 			ImageName: "eventstore/eventstore",
 			Name:      "eventstoredb-testcontainers",
 		},
@@ -142,10 +147,12 @@ func (g *eventstoredbTestContainers) getRunOptions(
 			WithPollInterval(portPollInterval),
 		Hostname: g.defaultOptions.Host,
 		// we use `EVENTSTORE_IN_MEM` for use eventstoredb in-memory mode in tests
+		// EVENTSTORE_ENABLE_EXTERNAL_TCP is deliberately absent: it is only needed by the
+		// legacy TCP interface, and the client talks gRPC over the HTTP port, so nothing
+		// needs 1113.
 		Env: map[string]string{
 			"EVENTSTORE_START_STANDARD_PROJECTIONS": "false",
 			"EVENTSTORE_INSECURE":                   "true",
-			"EVENTSTORE_ENABLE_EXTERNAL_TCP":        "true",
 			"EVENTSTORE_ENABLE_ATOM_PUB_OVER_HTTP":  "true",
 			"EVENTSTORE_MEM_DB":                     "true",
 		},

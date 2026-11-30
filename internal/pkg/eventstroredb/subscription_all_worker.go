@@ -179,6 +179,19 @@ func (s *esdbSubscriptionAllWorker) handleEvent(
 
 	streamEvent, err := s.esdbSerializer.ResolvedEventToStreamEvent(resolvedEvent)
 	if err != nil {
+		// an event this service does not know about (a system event or an event of
+		// another bounded context) must not tear down the whole subscription,
+		// otherwise a single unknown event stops every projection forever.
+		if s.subscriptionOption.IgnoreDeserializationErrors {
+			s.log.Warnf(
+				"failed to convert resolved event `%s` to stream event, skipping: %v",
+				resolvedEvent.Event.EventType,
+				err,
+			)
+
+			return nil
+		}
+
 		return errors.WrapIf(err, "failed to convert resolved event to stream event")
 	}
 
