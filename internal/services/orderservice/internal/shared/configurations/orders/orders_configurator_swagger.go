@@ -1,4 +1,4 @@
-package orders
+package ordersconfigurations
 
 import (
 	customEcho "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/customecho/contracts"

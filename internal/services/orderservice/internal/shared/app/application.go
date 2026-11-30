@@ -10,7 +10,7 @@ import (
 )
 
 type OrdersApplication struct {
-	*orders.OrdersServiceConfigurator
+	*ordersconfigurations.OrdersServiceConfigurator
 }
 
 func NewOrdersApplication(
@@ -22,6 +22,6 @@ func NewOrdersApplication(
 ) *OrdersApplication {
 	app := fxapp.NewApplication(providers, decorates, options, logger, environment)
 	return &OrdersApplication{
-		OrdersServiceConfigurator: orders.NewOrdersServiceConfigurator(app),
+		OrdersServiceConfigurator: ordersconfigurations.NewOrdersServiceConfigurator(app),
 	}
 }

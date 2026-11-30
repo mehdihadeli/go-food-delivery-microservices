@@ -1,19 +1,19 @@
-package projections
+package orderprojections
 
 import (
 	"context"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/es/contracts/projection"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/es/models"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/contracts/repositories"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordercontracts"
 )
 
 type elasticOrderProjection struct {
-	elasticOrderReadRepository repositories.OrderElasticRepository
+	elasticOrderReadRepository ordercontracts.OrderElasticRepository
 }
 
 func NewElasticOrderProjection(
-	elasticOrderReadRepository repositories.OrderElasticRepository,
+	elasticOrderReadRepository ordercontracts.OrderElasticRepository,
 ) projection.IProjection {
 	return &elasticOrderProjection{elasticOrderReadRepository: elasticOrderReadRepository}
 }

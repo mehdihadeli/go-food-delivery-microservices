@@ -1,4 +1,4 @@
-package orders
+package ordersconfigurations
 
 import (
 	"fmt"
@@ -15,15 +15,15 @@ import (
 
 type OrdersServiceConfigurator struct {
 	contracts.Application
-	infrastructureConfigurator *infrastructure.InfrastructureConfigurator
-	ordersModuleConfigurator   *configurations.OrdersModuleConfigurator
+	infrastructureConfigurator *ordersinfrastructure.InfrastructureConfigurator
+	ordersModuleConfigurator   *orderconfigurations.OrdersModuleConfigurator
 }
 
 func NewOrdersServiceConfigurator(
 	app contracts.Application,
 ) *OrdersServiceConfigurator {
-	infraConfigurator := infrastructure.NewInfrastructureConfigurator(app)
-	ordersModuleConfigurator := configurations.NewOrdersModuleConfigurator(app)
+	infraConfigurator := ordersinfrastructure.NewInfrastructureConfigurator(app)
+	ordersModuleConfigurator := orderconfigurations.NewOrdersModuleConfigurator(app)
 
 	return &OrdersServiceConfigurator{
 		Application:                app,

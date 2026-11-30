@@ -1,4 +1,4 @@
-package configurations
+package orderconfigurations
 
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/web/route"
@@ -10,8 +10,8 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/configurations/mappings"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/configurations/mediatr"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/contracts/repositories"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/aggregate"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordercontracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/grpc"
 	ordersservice "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/grpc/genproto"
@@ -36,18 +36,18 @@ func (c *OrdersModuleConfigurator) ConfigureOrdersModule() {
 	c.ResolveFunc(
 		func(logger logger.Logger,
 			server echocontracts.EchoHttpServer,
-			orderRepository repositories.OrderMongoRepository,
-			orderAggregateStore store.AggregateStore[*aggregate.Order],
+			orderRepository ordercontracts.OrderMongoRepository,
+			orderAggregateStore store.AggregateStore[*orderaggregate.Order],
 			tracer tracing.AppTracer,
 		) error {
 			// config Orders Mappings
-			err := mappings.ConfigureOrdersMappings()
+			err := ordermappings.ConfigureOrdersMappings()
 			if err != nil {
 				return err
 			}
 
 			// config Orders Mediators
-			err = mediatr.ConfigOrdersMediator(logger, orderRepository, orderAggregateStore, tracer)
+			err = ordermediatr.ConfigOrdersMediator(logger, orderRepository, orderAggregateStore, tracer)
 			if err != nil {
 				return err
 			}
@@ -68,8 +68,8 @@ func (c *OrdersModuleConfigurator) MapOrdersEndpoints() {
 
 	// config Orders Grpc Endpoints
 	c.ResolveFunc(
-		func(ordersGrpcServer grpcServer.GrpcServer, ordersMetrics *contracts.OrdersMetrics, logger logger.Logger, validator *validator.Validate) error {
-			orderGrpcService := grpc.NewOrderGrpcService(logger, validator, ordersMetrics)
+		func(ordersGrpcServer grpcServer.GrpcServer, ordersMetrics *sharedcontracts.OrdersMetrics, logger logger.Logger, validator *validator.Validate) error {
+			orderGrpcService := ordergrpc.NewOrderGrpcService(logger, validator, ordersMetrics)
 			ordersGrpcServer.GrpcServiceBuilder().RegisterRoutes(func(server *googleGrpc.Server) {
 				ordersservice.RegisterOrdersServiceServer(server, orderGrpcService)
 			})

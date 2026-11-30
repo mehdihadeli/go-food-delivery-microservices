@@ -1,4 +1,4 @@
-package infrastructure
+package ordersinfrastructure
 
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core"
@@ -13,7 +13,7 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/rabbitmq"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/rabbitmq/configurations"
 	rabbitmq2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/configurations/rabbitmq"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/contracts/params"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/orderparams"
 
 	"github.com/go-playground/validator"
 	"go.uber.org/fx"
@@ -30,7 +30,7 @@ var Module = fx.Module(
 	mongodb.Module,
 	elasticsearch.Module,
 	eventstroredb.ModuleFunc(
-		func(params params.OrderProjectionParams) eventstroredb.ProjectionBuilderFuc {
+		func(params orderparams.OrderProjectionParams) eventstroredb.ProjectionBuilderFuc {
 			return func(builder eventstroredb.ProjectionsBuilder) {
 				builder.AddProjections(params.Projections)
 			}

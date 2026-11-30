@@ -11,7 +11,7 @@ func NewApp() *App {
 func (a *App) Run() {
 	// configure dependencies
 	appBuilder := NewOrdersApplicationBuilder()
-	appBuilder.ProvideModule(orders.OrderServiceModule)
+	appBuilder.ProvideModule(ordersconfigurations.OrderServiceModule)
 
 	app := appBuilder.Build()
 

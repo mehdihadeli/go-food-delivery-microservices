@@ -1,4 +1,4 @@
-package repositories
+package orderrepositories
 
 import (
 	"context"
@@ -10,8 +10,8 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/attribute"
 	utils2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/contracts/repositories"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/read_models"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordercontracts"
 
 	"emperror.dev/errors"
 	uuid "github.com/satori/go.uuid"
@@ -38,7 +38,7 @@ func NewMongoOrderReadRepository(
 	cfg *mongodb.MongoDbOptions,
 	mongoClient *mongo.Client,
 	tracer tracing.AppTracer,
-) repositories.OrderMongoRepository {
+) ordercontracts.OrderMongoRepository {
 	return &mongoOrderReadRepository{
 		log:          log,
 		mongoOptions: cfg,
@@ -50,13 +50,13 @@ func NewMongoOrderReadRepository(
 func (m mongoOrderReadRepository) GetAllOrders(
 	ctx context.Context,
 	listQuery *utils.ListQuery,
-) (*utils.ListResult[*read_models.OrderReadModel], error) {
+) (*utils.ListResult[*orderreadmodels.OrderReadModel], error) {
 	ctx, span := m.tracer.Start(ctx, "mongoOrderReadRepository.GetAllOrders")
 	defer span.End()
 
 	collection := m.mongoClient.Database(m.mongoOptions.Database).Collection(orderCollection)
 
-	result, err := mongodb.Paginate[*read_models.OrderReadModel](ctx, listQuery, collection, nil)
+	result, err := mongodb.Paginate[*orderreadmodels.OrderReadModel](ctx, listQuery, collection, nil)
 	if err != nil {
 		return nil, utils2.TraceStatusFromContext(
 			ctx,
@@ -81,7 +81,7 @@ func (m mongoOrderReadRepository) SearchOrders(
 	ctx context.Context,
 	searchText string,
 	listQuery *utils.ListQuery,
-) (*utils.ListResult[*read_models.OrderReadModel], error) {
+) (*utils.ListResult[*orderreadmodels.OrderReadModel], error) {
 	ctx, span := m.tracer.Start(ctx, "mongoOrderReadRepository.SearchOrders")
 	span.SetAttributes(attribute2.String("SearchText", searchText))
 	defer span.End()
@@ -97,7 +97,7 @@ func (m mongoOrderReadRepository) SearchOrders(
 		}},
 	}
 
-	result, err := mongodb.Paginate[*read_models.OrderReadModel](ctx, listQuery, collection, filter)
+	result, err := mongodb.Paginate[*orderreadmodels.OrderReadModel](ctx, listQuery, collection, filter)
 	if err != nil {
 		return nil, utils2.TraceStatusFromContext(
 			ctx,
@@ -123,14 +123,14 @@ func (m mongoOrderReadRepository) SearchOrders(
 func (m mongoOrderReadRepository) GetOrderById(
 	ctx context.Context,
 	id uuid.UUID,
-) (*read_models.OrderReadModel, error) {
+) (*orderreadmodels.OrderReadModel, error) {
 	ctx, span := m.tracer.Start(ctx, "mongoOrderReadRepository.GetOrderById")
 	span.SetAttributes(attribute2.String("Id", id.String()))
 	defer span.End()
 
 	collection := m.mongoClient.Database(m.mongoOptions.Database).Collection(orderCollection)
 
-	var order read_models.OrderReadModel
+	var order orderreadmodels.OrderReadModel
 	if err := collection.FindOne(ctx, bson.M{"_id": id.String()}).Decode(&order); err != nil {
 		// ErrNoDocuments means that the filter did not match any documents in the collection
 		if err == mongo.ErrNoDocuments {
@@ -160,14 +160,14 @@ func (m mongoOrderReadRepository) GetOrderById(
 func (m mongoOrderReadRepository) GetOrderByOrderId(
 	ctx context.Context,
 	orderId uuid.UUID,
-) (*read_models.OrderReadModel, error) {
+) (*orderreadmodels.OrderReadModel, error) {
 	ctx, span := m.tracer.Start(ctx, "mongoOrderReadRepository.GetOrderByOrderId")
 	span.SetAttributes(attribute2.String("OrderId", orderId.String()))
 	defer span.End()
 
 	collection := m.mongoClient.Database(m.mongoOptions.Database).Collection(orderCollection)
 
-	var order read_models.OrderReadModel
+	var order orderreadmodels.OrderReadModel
 	if err := collection.FindOne(ctx, bson.M{"orderId": orderId.String()}).Decode(&order); err != nil {
 		// ErrNoDocuments means that the filter did not match any documents in the collection
 		if err == mongo.ErrNoDocuments {
@@ -199,8 +199,8 @@ func (m mongoOrderReadRepository) GetOrderByOrderId(
 
 func (m mongoOrderReadRepository) CreateOrder(
 	ctx context.Context,
-	order *read_models.OrderReadModel,
-) (*read_models.OrderReadModel, error) {
+	order *orderreadmodels.OrderReadModel,
+) (*orderreadmodels.OrderReadModel, error) {
 	ctx, span := m.tracer.Start(ctx, "mongoOrderReadRepository.CreateOrder")
 	defer span.End()
 
@@ -230,8 +230,8 @@ func (m mongoOrderReadRepository) CreateOrder(
 
 func (m mongoOrderReadRepository) UpdateOrder(
 	ctx context.Context,
-	order *read_models.OrderReadModel,
-) (*read_models.OrderReadModel, error) {
+	order *orderreadmodels.OrderReadModel,
+) (*orderreadmodels.OrderReadModel, error) {
 	ctx, span := m.tracer.Start(ctx, "mongoOrderReadRepository.UpdateOrder")
 	defer span.End()
 
@@ -241,7 +241,7 @@ func (m mongoOrderReadRepository) UpdateOrder(
 	ops.SetReturnDocument(options.After)
 	ops.SetUpsert(true)
 
-	var updated read_models.OrderReadModel
+	var updated orderreadmodels.OrderReadModel
 	if err := collection.FindOneAndUpdate(ctx, bson.M{"_id": order.OrderId}, bson.M{"$set": order}, ops).Decode(&updated); err != nil {
 		return nil, utils2.TraceStatusFromContext(
 			ctx,

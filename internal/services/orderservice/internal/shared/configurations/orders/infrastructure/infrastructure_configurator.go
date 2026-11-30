@@ -1,4 +1,4 @@
-package infrastructure
+package ordersinfrastructure
 
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp/contracts"

@@ -1,4 +1,4 @@
-package grpc
+package ordergrpc
 
 import (
 	"context"
@@ -10,13 +10,10 @@ import (
 	attribute2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/attribute"
 	utils2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
-	dtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/dtos/v1"
-	createOrderCommandV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creating_order/v1/commands"
-	createOrderDtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creating_order/v1/dtos"
-	getOrderByIdDtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/getting_order_by_id/v1/dtos"
-	getOrderByIdQueryV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/getting_order_by_id/v1/queries"
-	getOrdersDtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/getting_orders/v1/dtos"
-	getOrdersQueryV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/getting_orders/v1/queries"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/gettingorderbyid/v1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/gettingorders/v1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/contracts"
 	grpcOrderService "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/grpc/genproto"
 
@@ -30,7 +27,7 @@ import (
 )
 
 type OrderGrpcServiceServer struct {
-	ordersMetrics *contracts.OrdersMetrics
+	ordersMetrics *sharedcontracts.OrdersMetrics
 	logger        logger.Logger
 	validator     *validator.Validate
 }
@@ -42,7 +39,7 @@ var grpcMetricsAttr = api.WithAttributes(
 func NewOrderGrpcService(
 	logger logger.Logger,
 	validator *validator.Validate,
-	ordersMetrics *contracts.OrdersMetrics,
+	ordersMetrics *sharedcontracts.OrdersMetrics,
 ) *OrderGrpcServiceServer {
 	return &OrderGrpcServiceServer{
 		ordersMetrics: ordersMetrics,
@@ -59,12 +56,12 @@ func (o OrderGrpcServiceServer) CreateOrder(
 	span.SetAttributes(attribute2.Object("Request", req))
 	o.ordersMetrics.CreateOrderGrpcRequests.Add(ctx, 1, grpcMetricsAttr)
 
-	shopItemsDtos, err := mapper.Map[[]*dtosV1.ShopItemDto](req.GetShopItems())
+	shopItemsDtos, err := mapper.Map[[]*ordersdtosv1.ShopItemDto](req.GetShopItems())
 	if err != nil {
 		return nil, err
 	}
 
-	command, err := createOrderCommandV1.NewCreateOrder(
+	command, err := creatingorderv1.NewCreateOrder(
 		shopItemsDtos,
 		req.AccountEmail,
 		req.DeliveryAddress,
@@ -81,7 +78,7 @@ func (o OrderGrpcServiceServer) CreateOrder(
 		return nil, validationErr
 	}
 
-	result, err := mediatr.Send[*createOrderCommandV1.CreateOrder, *createOrderDtosV1.CreateOrderResponseDto](
+	result, err := mediatr.Send[*creatingorderv1.CreateOrder, *creatingorderv1.CreateOrderResponseDto](
 		ctx,
 		command,
 	)
@@ -127,7 +124,7 @@ func (o OrderGrpcServiceServer) GetOrderByID(
 		return nil, badRequestErr
 	}
 
-	query, err := getOrderByIdQueryV1.NewGetOrderById(orderIdUUID)
+	query, err := gettingorderbyidv1.NewGetOrderById(orderIdUUID)
 	if err != nil {
 		validationErr := customErrors.NewValidationErrorWrap(
 			err,
@@ -139,7 +136,7 @@ func (o OrderGrpcServiceServer) GetOrderByID(
 		return nil, validationErr
 	}
 
-	queryResult, err := mediatr.Send[*getOrderByIdQueryV1.GetOrderById, *getOrderByIdDtosV1.GetOrderByIdResponseDto](
+	queryResult, err := mediatr.Send[*gettingorderbyidv1.GetOrderById, *gettingorderbyidv1.GetOrderByIdResponseDto](
 		ctx,
 		query,
 	)
@@ -194,11 +191,11 @@ func (o OrderGrpcServiceServer) GetOrders(
 	span := trace.SpanFromContext(ctx)
 	span.SetAttributes(attribute2.Object("Request", req))
 
-	query := getOrdersQueryV1.NewGetOrders(
+	query := gettingordersv1.NewGetOrders(
 		&utils.ListQuery{Page: int(req.Page), Size: int(req.Size)},
 	)
 
-	queryResult, err := mediatr.Send[*getOrdersQueryV1.GetOrders, *getOrdersDtosV1.GetOrdersResponseDto](
+	queryResult, err := mediatr.Send[*gettingordersv1.GetOrders, *gettingordersv1.GetOrdersResponseDto](
 		ctx,
 		query,
 	)

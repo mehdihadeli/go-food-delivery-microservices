@@ -1,12 +1,12 @@
-package mappings
+package ordermappings
 
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
-	dtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/dtos/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/aggregate"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/read_models"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/value_objects"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/valueobjects"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
 	grpcOrderService "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/grpc/genproto"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -14,15 +14,15 @@ import (
 
 func ConfigureOrdersMappings() error {
 	// Order -> OrderDto
-	err := mapper.CreateMap[*aggregate.Order, *dtosV1.OrderDto]()
+	err := mapper.CreateMap[*orderaggregate.Order, *ordersdtosv1.OrderDto]()
 	if err != nil {
 		return err
 	}
 
 	// OrderDto -> Order
-	err = mapper.CreateCustomMap[*dtosV1.OrderDto, *aggregate.Order](
-		func(orderDto *dtosV1.OrderDto) *aggregate.Order {
-			items, err := mapper.Map[[]*value_objects.ShopItem](orderDto.ShopItems)
+	err = mapper.CreateCustomMap[*ordersdtosv1.OrderDto, *orderaggregate.Order](
+		func(orderDto *ordersdtosv1.OrderDto) *orderaggregate.Order {
+			items, err := mapper.Map[[]*ordervalueobjects.ShopItem](orderDto.ShopItems)
 			if err != nil {
 				return nil
 			}
@@ -32,7 +32,7 @@ func ConfigureOrdersMappings() error {
 			//	return nil
 			//}
 
-			order, err := aggregate.NewOrder(
+			order, err := orderaggregate.NewOrder(
 				orderDto.Id,
 				items,
 				orderDto.AccountEmail,
@@ -51,16 +51,16 @@ func ConfigureOrdersMappings() error {
 		return err
 	}
 
-	// read_models.OrderReadModel -> dtos.OrderReadDto
-	err = mapper.CreateMap[*read_models.OrderReadModel, *dtosV1.OrderReadDto]()
+	// orderreadmodels.OrderReadModel -> OrderReadDto
+	err = mapper.CreateMap[*orderreadmodels.OrderReadModel, *ordersdtosv1.OrderReadDto]()
 	if err != nil {
 		return err
 	}
 
-	// dtos.OrderReadDto -> grpcOrderService.OrderReadModel
+	// OrderReadDto -> grpcOrderService.OrderReadModel
 	// custom filed map not support yet like ForMember so we have to create a custom map because of some timestamp fields map to time.Time
-	err = mapper.CreateCustomMap[*dtosV1.OrderReadDto, *grpcOrderService.OrderReadModel](
-		func(orderReadDto *dtosV1.OrderReadDto) *grpcOrderService.OrderReadModel {
+	err = mapper.CreateCustomMap[*ordersdtosv1.OrderReadDto, *grpcOrderService.OrderReadModel](
+		func(orderReadDto *ordersdtosv1.OrderReadDto) *grpcOrderService.OrderReadModel {
 			if orderReadDto == nil {
 				return nil
 			}
@@ -92,22 +92,22 @@ func ConfigureOrdersMappings() error {
 		return err
 	}
 
-	// dtos.ShopItemReadDto -> grpcOrderService.ShopItemReadModel
-	err = mapper.CreateMap[*dtosV1.ShopItemReadDto, *grpcOrderService.ShopItemReadModel]()
+	// ShopItemReadDto -> grpcOrderService.ShopItemReadModel
+	err = mapper.CreateMap[*ordersdtosv1.ShopItemReadDto, *grpcOrderService.ShopItemReadModel]()
 	if err != nil {
 		return err
 	}
 
 	// ShopItem -> ShopItemDto
-	err = mapper.CreateMap[*value_objects.ShopItem, *dtosV1.ShopItemDto]()
+	err = mapper.CreateMap[*ordervalueobjects.ShopItem, *ordersdtosv1.ShopItemDto]()
 	if err != nil {
 		return err
 	}
 
 	// ShopItemDto -> ShopItem
-	err = mapper.CreateCustomMap[*dtosV1.ShopItemDto, *value_objects.ShopItem](
-		func(src *dtosV1.ShopItemDto) *value_objects.ShopItem {
-			return value_objects.CreateNewShopItem(
+	err = mapper.CreateCustomMap[*ordersdtosv1.ShopItemDto, *ordervalueobjects.ShopItem](
+		func(src *ordersdtosv1.ShopItemDto) *ordervalueobjects.ShopItem {
+			return ordervalueobjects.CreateNewShopItem(
 				src.Title,
 				src.Description,
 				src.Quantity,
@@ -119,21 +119,21 @@ func ConfigureOrdersMappings() error {
 		return err
 	}
 
-	// dtos.ShopItemDto -> read_models.ShopItemReadModel
-	err = mapper.CreateMap[*dtosV1.ShopItemDto, *read_models.ShopItemReadModel]()
+	// ShopItemDto -> orderreadmodels.ShopItemReadModel
+	err = mapper.CreateMap[*ordersdtosv1.ShopItemDto, *orderreadmodels.ShopItemReadModel]()
 	if err != nil {
 		return err
 	}
 
-	// read_models.ShopItemReadModel -> dtos.ShopItemReadDto
-	err = mapper.CreateMap[*read_models.ShopItemReadModel, *dtosV1.ShopItemReadDto]()
+	// orderreadmodels.ShopItemReadModel -> ShopItemReadDto
+	err = mapper.CreateMap[*orderreadmodels.ShopItemReadModel, *ordersdtosv1.ShopItemReadDto]()
 	if err != nil {
 		return err
 	}
 
-	// value_objects.ShopItem -> grpcOrderService.ShopItem
-	err = mapper.CreateCustomMap[*value_objects.ShopItem, *grpcOrderService.ShopItem](
-		func(src *value_objects.ShopItem) *grpcOrderService.ShopItem {
+	// ordervalueobjects.ShopItem -> grpcOrderService.ShopItem
+	err = mapper.CreateCustomMap[*ordervalueobjects.ShopItem, *grpcOrderService.ShopItem](
+		func(src *ordervalueobjects.ShopItem) *grpcOrderService.ShopItem {
 			return &grpcOrderService.ShopItem{
 				Title:       src.Title(),
 				Description: src.Description(),
@@ -146,10 +146,10 @@ func ConfigureOrdersMappings() error {
 		return err
 	}
 
-	// grpcOrderService.ShopItem -> value_objects.ShopItem
-	err = mapper.CreateCustomMap[*grpcOrderService.ShopItem, *value_objects.ShopItem](
-		func(src *grpcOrderService.ShopItem) *value_objects.ShopItem {
-			return value_objects.CreateNewShopItem(
+	// grpcOrderService.ShopItem -> ordervalueobjects.ShopItem
+	err = mapper.CreateCustomMap[*grpcOrderService.ShopItem, *ordervalueobjects.ShopItem](
+		func(src *grpcOrderService.ShopItem) *ordervalueobjects.ShopItem {
+			return ordervalueobjects.CreateNewShopItem(
 				src.Title,
 				src.Description,
 				src.Quantity,
@@ -161,15 +161,15 @@ func ConfigureOrdersMappings() error {
 		return err
 	}
 
-	// grpcOrderService.ShopItem -> dtos.ShopItemDto
-	err = mapper.CreateMap[*grpcOrderService.ShopItem, *dtosV1.ShopItemDto]()
+	// grpcOrderService.ShopItem -> ShopItemDto
+	err = mapper.CreateMap[*grpcOrderService.ShopItem, *ordersdtosv1.ShopItemDto]()
 	if err != nil {
 		return err
 	}
 
-	// aggregate.Order -> grpcOrderService.Order
-	err = mapper.CreateCustomMap[*aggregate.Order, *grpcOrderService.Order](
-		func(order *aggregate.Order) *grpcOrderService.Order {
+	// orderaggregate.Order -> grpcOrderService.Order
+	err = mapper.CreateCustomMap[*orderaggregate.Order, *grpcOrderService.Order](
+		func(order *orderaggregate.Order) *grpcOrderService.Order {
 			items, err := mapper.Map[[]*grpcOrderService.ShopItem](order.ShopItems())
 			if err != nil {
 				return nil
@@ -197,8 +197,8 @@ func ConfigureOrdersMappings() error {
 		return err
 	}
 
-	err = mapper.CreateCustomMap[*utils.ListResult[*dtosV1.OrderReadDto], *grpcOrderService.GetOrdersRes](
-		func(orders *utils.ListResult[*dtosV1.OrderReadDto]) *grpcOrderService.GetOrdersRes {
+	err = mapper.CreateCustomMap[*utils.ListResult[*ordersdtosv1.OrderReadDto], *grpcOrderService.GetOrdersRes](
+		func(orders *utils.ListResult[*ordersdtosv1.OrderReadDto]) *grpcOrderService.GetOrdersRes {
 			o, err := mapper.Map[[]*grpcOrderService.OrderReadModel](orders.Items)
 			if err != nil {
 				return nil

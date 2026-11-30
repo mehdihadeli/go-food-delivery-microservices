@@ -1,4 +1,4 @@
-package orders
+package ordersconfigurations
 
 import (
 	"fmt"
@@ -19,7 +19,7 @@ var OrderServiceModule = fx.Module(
 	"ordersfx",
 	// Shared Modules
 	config.Module,
-	infrastructure.Module,
+	ordersinfrastructure.Module,
 
 	// Features Modules
 	orders.Module,
@@ -33,7 +33,7 @@ var OrderServiceModule = fx.Module(
 func configOrdersMetrics(
 	cfg *config.Config,
 	meter metric.Meter,
-) (*contracts.OrdersMetrics, error) {
+) (*sharedcontracts.OrdersMetrics, error) {
 	if meter == nil {
 		return nil, nil
 	}
@@ -191,7 +191,7 @@ func configOrdersMetrics(
 		return nil, err
 	}
 
-	return &contracts.OrdersMetrics{
+	return &sharedcontracts.OrdersMetrics{
 		CreateOrderHttpRequests:     createOrderHttpRequests,
 		SuccessGrpcRequests:         successGrpcRequests,
 		ErrorGrpcRequests:           errorGrpcRequests,

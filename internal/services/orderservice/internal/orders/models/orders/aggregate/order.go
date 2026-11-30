@@ -1,4 +1,4 @@
-package aggregate
+package orderaggregate
 
 // https://www.eventstore.com/blog/what-is-event-sourcing
 
@@ -11,11 +11,11 @@ import (
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/reflection/typemapper"
-	dtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/dtos/v1"
-	domainExceptions "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/exceptions/domain_exceptions"
-	createOrderDomainEventsV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creating_order/v1/events/domain_events"
-	updateOrderDomainEventsV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/updating_shopping_card/v1/events"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/value_objects"
+	domainExceptions "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/domainexceptions"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1/domainevents"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/updatingshoppingcard/v1/domainevents"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/valueobjects"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
 
 	"github.com/goccy/go-json"
 	uuid "github.com/satori/go.uuid"
@@ -23,7 +23,7 @@ import (
 
 type Order struct {
 	*models.EventSourcedAggregateRoot
-	shopItems       []*value_objects.ShopItem
+	shopItems       []*ordervalueobjects.ShopItem
 	accountEmail    string
 	deliveryAddress string
 	cancelReason    string
@@ -46,7 +46,7 @@ func (o *Order) NewEmptyAggregate() {
 
 func NewOrder(
 	id uuid.UUID,
-	shopItems []*value_objects.ShopItem,
+	shopItems []*ordervalueobjects.ShopItem,
 	accountEmail, deliveryAddress string,
 	deliveredTime time.Time,
 	createdAt time.Time,
@@ -61,7 +61,7 @@ func NewOrder(
 		)
 	}
 
-	itemsDto, err := mapper.Map[[]*dtosV1.ShopItemDto](shopItems)
+	itemsDto, err := mapper.Map[[]*ordersdtosv1.ShopItemDto](shopItems)
 	if err != nil {
 		return nil, customErrors.NewDomainErrorWrap(
 			err,
@@ -69,7 +69,7 @@ func NewOrder(
 		)
 	}
 
-	event, err := createOrderDomainEventsV1.NewOrderCreatedEventV1(
+	event, err := creatingorderdomainevents.NewOrderCreatedEventV1(
 		id,
 		itemsDto,
 		accountEmail,
@@ -95,8 +95,8 @@ func NewOrder(
 	return order, nil
 }
 
-func (o *Order) UpdateShoppingCard(shopItems []*value_objects.ShopItem) error {
-	event, err := updateOrderDomainEventsV1.NewShoppingCartUpdatedV1(shopItems)
+func (o *Order) UpdateShoppingCard(shopItems []*ordervalueobjects.ShopItem) error {
+	event, err := updatingshoppingcarddomainevents.NewShoppingCartUpdatedV1(shopItems)
 	if err != nil {
 		return err
 	}
@@ -112,7 +112,7 @@ func (o *Order) UpdateShoppingCard(shopItems []*value_objects.ShopItem) error {
 func (o *Order) When(event domain.IDomainEvent) error {
 	switch evt := event.(type) {
 
-	case *createOrderDomainEventsV1.OrderCreatedV1:
+	case *creatingorderdomainevents.OrderCreatedV1:
 		return o.onOrderCreated(evt)
 
 	default:
@@ -120,8 +120,8 @@ func (o *Order) When(event domain.IDomainEvent) error {
 	}
 }
 
-func (o *Order) onOrderCreated(evt *createOrderDomainEventsV1.OrderCreatedV1) error {
-	items, err := mapper.Map[[]*value_objects.ShopItem](evt.ShopItems)
+func (o *Order) onOrderCreated(evt *creatingorderdomainevents.OrderCreatedV1) error {
+	items, err := mapper.Map[[]*ordervalueobjects.ShopItem](evt.ShopItems)
 	if err != nil {
 		return err
 	}
@@ -136,7 +136,7 @@ func (o *Order) onOrderCreated(evt *createOrderDomainEventsV1.OrderCreatedV1) er
 	return nil
 }
 
-func (o *Order) ShopItems() []*value_objects.ShopItem {
+func (o *Order) ShopItems() []*ordervalueobjects.ShopItem {
 	return o.shopItems
 }
 
@@ -189,7 +189,7 @@ func (o *Order) String() string {
 	return string(j)
 }
 
-func getShopItemsTotalPrice(shopItems []*value_objects.ShopItem) float64 {
+func getShopItemsTotalPrice(shopItems []*ordervalueobjects.ShopItem) float64 {
 	var totalPrice float64 = 0
 	for _, item := range shopItems {
 		totalPrice += item.Price() * float64(item.Quantity())
