@@ -8,11 +8,11 @@ set -e
 
 readonly service="$1"
 
-if [ "$service" = "pkg" ]; then
-      cd "./internal/pkg"
-# Check if input is not empty or null
-elif [ -n "$service"  ]; then
-    cd "./internal/services/$service"
+source "$(dirname "$0")/modules.sh"
+
+readonly module="$(module_path "$service")"
+if [ -n "$module" ]; then
+    cd "$module"
 fi
 
 # https://github.com/segmentio/golines

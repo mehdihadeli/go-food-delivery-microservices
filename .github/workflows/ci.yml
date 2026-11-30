@@ -50,6 +50,7 @@ jobs:
         # which resolves the module directory itself. Nothing here repeats a path.
         target:
           - pkg
+          - contracts
           - catalogreadservice
           - catalogwriteservice
           - orderservice
@@ -79,7 +80,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/go/pkg/mod
-          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/services/**/go.sum') }}
+          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
           restore-keys: |
             go-mod-${{ runner.os }}-
 
@@ -167,6 +168,12 @@ jobs:
             module: internal/pkg
             unit_tests: false
             container_tests: false
+          # The cross-service event contracts are a local dependency of every
+          # service too, so they are built and linted alongside the shared module.
+          - name: contracts-module
+            module: internal/contracts
+            unit_tests: false
+            container_tests: false
           - name: catalogreadservice
             module: internal/services/catalogreadservice
             unit_tests: true
@@ -199,7 +206,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/go/pkg/mod
-          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/services/**/go.sum') }}
+          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
           restore-keys: |
             go-mod-${{ runner.os }}-
 
@@ -207,7 +214,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/go-build
-          key: go-build-${{ matrix.name }}-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/services/**/go.sum') }}
+          key: go-build-${{ matrix.name }}-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
           restore-keys: |
             go-build-${{ matrix.name }}-${{ runner.os }}-
             go-build-${{ runner.os }}-

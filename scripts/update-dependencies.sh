@@ -3,11 +3,11 @@ set -e
 
 readonly service="$1"
 
+source "$(dirname "$0")/modules.sh"
+
 echo "start upgrading packages in $service"
 
-if [ "$service" = "pkg" ]; then
-    cd "./internal/pkg" && go get -u -t -d -v ./... && go mod tidy
-# Check if input is not empty or null
-elif [ -n "$service"  ]; then
-    cd "./internal/services/$service" && go get -u -t -d -v ./... && go mod tidy
+readonly module="$(module_path "$service")"
+if [ -n "$module" ]; then
+    cd "$module" && go get -u -t -d -v ./... && go mod tidy
 fi

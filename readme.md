@@ -131,7 +131,35 @@ Keeping such a split works great with CQRS. It segregates our operations and sli
 
 ### High Level Structure
 
-TODO
+The repository is a set of Go modules rather than a single module, so a shared package cannot drag a published dependency into every service:
+
+| Module | Import path | Role |
+| --- | --- | --- |
+| [`internal/pkg`](./internal/pkg) | `.../internal/pkg` | Shared building blocks: config, logging, OTel, messaging, EventStoreDB client, test containers. Never imports a service. |
+| [`internal/contracts`](./internal/contracts) | `.../internal/contracts` | The events services exchange (`productsv1.ProductCreatedV1`, ...). Depends only on `internal/pkg`, so producer and consumer compile against one definition. |
+| [`internal/services/catalogwriteservice`](./internal/services/catalogwriteservice) | `.../internal/services/catalogwriteservice` | Write side of the catalog. |
+| [`internal/services/catalogreadservice`](./internal/services/catalogreadservice) | `.../internal/services/catalogreadservice` | Read side of the catalog. |
+| [`internal/services/orderservice`](./internal/services/orderservice) | `.../internal/services/orderservice` | Orders, event sourced on EventStoreDB. |
+
+Each service `replace`s `internal/pkg` and `internal/contracts` with the local directory, so a change to a shared package takes effect immediately without a version bump. Every module keeps its own `go.mod` and `go.sum`; `scripts/modules.sh` is the list of them, ordered so the shared modules build first.
+
+### Package naming
+
+A directory under `internal/` is the vertical slice it belongs to, and the package inside it carries the owner and, when the slice is versioned, the version — so the package name is never a bare `v1`:
+
+```
+internal/orders/features/creating_order/v1/commands/   ->  package creatingorderv1
+internal/orders/models/orders/read_models/             ->  package orderreadmodels
+internal/orders/contracts/repositories/                ->  package ordercontracts
+internal/products/dtos/v1/                             ->  package productdtosv1
+```
+
+Two rules make the slices usable from each other:
+
+- **The name is unique per what it holds.** `package v1` is legal, but a file that needs two versioned slices then has to alias one of them (`dtosV1`, `createOrderCommandV1`), and two structs with the same name cannot coexist in one file. A package per concept removes both problems, and no import ever needs an alias.
+- **The version stays in the path.** `.../creating_order/v1` keeps the version visible to tooling and to a reader in the tree, while the package folds it into its name, so `creatingorderv1` and a future `creatingorderv2` can live side by side.
+
+Tests live in the `test/` tree of their module, mirroring the slice they cover (`test/integration/orders/features/creatingorderv1`, `test/endtoend/...`), and are gated behind the `unit`, `integration` and `e2e` build tags.
 
 ## Task Runner
 
@@ -150,7 +178,7 @@ mise run docker:build orderservice v1.2.3
 
 The tasks are thin wrappers around `scripts/*.sh`, and CI calls those same scripts, so a local run and a pipeline run can never drift apart. `format`, `lint` and `test` take the module as an argument — omit it to cover every module. Run `mise run` without arguments to pick a task interactively.
 
-The module list itself lives in one place, `scripts/modules.sh`, so adding a microservice is one word there plus one matrix entry in `.github/workflows/ci.yml`. No task name or path is repeated per service.
+The module list itself lives in one place, `scripts/modules.sh`, so adding a microservice is one word there plus one matrix entry in `.github/workflows/ci.yml`. No task name or path is repeated per service — the scripts source `module_path` from that file instead of branching on `pkg` versus `internal/services` in every one of them.
 
 > The scripts are bash and mise defaults to `cmd.exe` for inline scripts on Windows, so `mise.toml` points `windows_default_inline_shell_args` at Git Bash. If Git lives outside `C:/Program Files/Git`, override it per machine with `mise settings set windows_default_inline_shell_args '"<path>/bash.exe" -c'`.
 
@@ -179,7 +207,9 @@ mise run test orderservice unit
 mise run test orderservice integration
 ```
 
-Integration and end-to-end suites start their dependencies with testcontainers, so a Docker daemon is the only prerequisite. The committed `config.test.json` files set the gRPC and HTTP port to `:0`, so the operating system hands each run a free port and any number of suites, modules or running services can coexist on one machine without a port collision.
+Integration and end-to-end suites start their dependencies with testcontainers, so a Docker daemon is the only prerequisite. The committed `config.test.json` files set the gRPC and HTTP port to `:0`, so the operating system hands each run a free port and any number of suites, modules or running services can coexist on one machine without a port collision. No suite reads `.env`: the test config, the container coordinates the fixtures inject and the process environment are the only inputs, which is what lets the pipeline run them without a `.env` file.
+
+The EventStoreDB image is pinned to `21.10.8-buster-slim`, in the test container and in `deployments/docker-compose`, because `EventStore-Client-Go v1.0.2` gets no live events from a 23.x/24.x server: catch-up reads work, events appended after `SubscribeToAll` are never pushed, and the projections then silently never run.
 
 ## Formatting
 

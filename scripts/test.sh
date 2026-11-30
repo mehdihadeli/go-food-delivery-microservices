@@ -9,18 +9,16 @@ readonly service="${1:-}"
 readonly type="${2:-unit}"
 
 if [ -z "$service" ]; then
-    echo "usage: $(basename "$0") <pkg|service> [unit|integration|e2e|load-test]" >&2
+    echo "usage: $(basename "$0") <pkg|contracts|service> [unit|integration|e2e|load-test]" >&2
     exit 1
 fi
 
-if [ "$service" = "pkg" ]; then
-    readonly module_dir="./internal/pkg"
-else
-    readonly module_dir="./internal/services/$service"
-fi
+source "$(dirname "$0")/modules.sh"
 
-if [ ! -d "$module_dir" ]; then
-    echo "no module at $module_dir" >&2
+readonly module_dir="$(module_path "$service")"
+
+if [ -z "$module_dir" ] || [ ! -d "$module_dir" ]; then
+    echo "no module at '$module_dir'" >&2
     exit 1
 fi
 

@@ -22,17 +22,15 @@ if [ -n "$service" ]; then
 fi
 
 if [ -z "$service" ]; then
-  echo "usage: $0 <catalogreadservice|catalogwriteservice|orderservice|pkg> [golangci-lint args...]" >&2
+  echo "usage: $0 <catalogreadservice|catalogwriteservice|orderservice|contracts|pkg> [golangci-lint args...]" >&2
   exit 1
 fi
 
-if [ "$service" = "pkg" ]; then
-  readonly module="internal/pkg"
-else
-  readonly module="internal/services/${service}"
-fi
+source "$(dirname "$0")/modules.sh"
 
-if [ ! -d "$module" ]; then
+readonly module="$(module_path "$service")"
+
+if [ -z "$module" ] || [ ! -d "$module" ]; then
   echo "error: '${service}' is not a known module, '${module}' does not exist" >&2
   exit 1
 fi
