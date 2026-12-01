@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config/environment"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/messaging/mocks"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
 	defaultLogger "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger/defaultlogger"
@@ -39,7 +38,6 @@ type UnitTestSharedFixture struct {
 	CatalogDBContext *dbcontext.CatalogsGormDBContext
 	Ctx              context.Context
 	dbFilePath       string
-	dbFileName       string
 }
 
 func NewUnitTestSharedFixture(t *testing.T) *UnitTestSharedFixture {
@@ -51,11 +49,12 @@ func NewUnitTestSharedFixture(t *testing.T) *UnitTestSharedFixture {
 	nopetracer := trace.NewNoopTracerProvider()
 	testTracer := nopetracer.Tracer("test_tracer")
 
+	// each fixture gets its own database file, so packages running in parallel don't share one
 	unit := &UnitTestSharedFixture{
 		Cfg:        cfg,
 		Log:        log,
 		Tracer:     testTracer,
-		dbFileName: "sqlite.db",
+		dbFilePath: filepath.Join(t.TempDir(), "sqlite.db"),
 	}
 
 	return unit
@@ -87,11 +86,6 @@ func (c *UnitTestSharedFixture) CommitTx() {
 /// Shared Hooks
 
 func (c *UnitTestSharedFixture) SetupSuite() {
-	// this fix root working directory problem in our test environment inner our fixture
-	environment.FixProjectRootWorkingDirectoryPath()
-	projectRootDir := environment.GetProjectRootWorkingDirectory()
-
-	c.dbFilePath = filepath.Join(projectRootDir, c.dbFileName)
 }
 
 func (c *UnitTestSharedFixture) TearDownSuite() {
