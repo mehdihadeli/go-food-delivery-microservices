@@ -5,6 +5,8 @@ go 1.27.4
 // https://go.dev/doc/tutorial/call-module-code
 replace github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg => ../../pkg/
 
+replace github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/testkit => ../../pkg/testkit/
+
 require (
 	emperror.dev/errors v0.8.1
 	github.com/brianvoe/gofakeit/v6 v6.28.0
@@ -16,7 +18,9 @@ require (
 	github.com/iancoleman/strcase v0.3.0
 	github.com/labstack/echo/v4 v4.16.6
 	github.com/lib/pq v1.12.3
-	github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg v0.0.0-20240919114349-4a59535f2f54
+	github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts v0.0.0-00010101000000-000000000000
+	github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg v0.0.0
+	github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/testkit v0.0.0
 	github.com/mehdihadeli/go-mediatr v1.4.0
 	github.com/michaelklishin/rabbit-hole v1.5.0
 	github.com/onsi/ginkgo v1.16.5
@@ -140,7 +144,6 @@ require (
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mattn/go-runewidth v0.0.31 // indirect
 	github.com/mcuadros/go-defaults v1.2.0 // indirect
-	github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts v0.0.0-00010101000000-000000000000
 	github.com/mfridman/interpolate v0.2.0 // indirect
 	github.com/mitchellh/mapstructure v1.5.0 // indirect
 	github.com/moby/docker-image-spec v1.3.1 // indirect
@@ -190,6 +193,7 @@ require (
 	github.com/spf13/cast v1.10.0 // indirect
 	github.com/spf13/pflag v1.1.0 // indirect
 	github.com/spf13/viper v1.21.0 // indirect
+	github.com/streadway/amqp v1.1.0 // indirect
 	github.com/stretchr/objx v0.8.0 // indirect
 	github.com/subosito/gotenv v1.6.0 // indirect
 	github.com/sv-tools/openapi v0.4.0 // indirect

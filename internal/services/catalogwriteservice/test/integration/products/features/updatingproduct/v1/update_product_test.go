@@ -12,8 +12,8 @@ import (
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/test/hypothesis"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/test/messaging"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/testkit/hypothesis"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/testkit/messaging"
 	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
 	v1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"

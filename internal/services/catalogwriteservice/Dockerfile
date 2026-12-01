@@ -14,6 +14,7 @@ ENV CGO_ENABLED=0 \
     GOFLAGS=-mod=readonly
 
 COPY internal/pkg/go.mod internal/pkg/go.sum ./internal/pkg/
+COPY internal/pkg/testkit/go.mod internal/pkg/testkit/go.sum ./internal/pkg/testkit/
 COPY internal/services/catalogwriteservice/go.mod internal/services/catalogwriteservice/go.sum ./internal/services/catalogwriteservice/
 
 RUN --mount=type=cache,target=/go/pkg/mod \

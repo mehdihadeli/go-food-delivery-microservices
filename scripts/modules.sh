@@ -27,6 +27,7 @@
 module_path() {
     case "${1:-}" in
     pkg) printf '%s\n' "./internal/pkg" ;;
+    testkit) printf '%s\n' "./internal/pkg/testkit" ;;
     contracts) printf '%s\n' "./internal/contracts" ;;
     "") ;;
     *) printf '%s\n' "./internal/services/$1" ;;
@@ -41,9 +42,9 @@ if [ "${BASH_SOURCE[0]}" = "$0" ]; then
     readonly selection="${1:-all}"
 
     case "$selection" in
-    all) printf '%s\n' pkg contracts catalogwriteservice catalogreadservice orderservice ;;
+    all) printf '%s\n' pkg testkit contracts catalogwriteservice catalogreadservice orderservice ;;
     services) printf '%s\n' catalogwriteservice catalogreadservice orderservice ;;
-    shared) printf '%s\n' pkg contracts ;;
+    shared) printf '%s\n' pkg testkit contracts ;;
     pkg) printf '%s\n' pkg ;;
     *)
         echo "unknown selection: $selection (expected all, services, shared or pkg)" >&2

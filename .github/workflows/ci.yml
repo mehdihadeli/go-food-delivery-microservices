@@ -50,6 +50,7 @@ jobs:
         # which resolves the module directory itself. Nothing here repeats a path.
         target:
           - pkg
+          - testkit
           - contracts
           - catalogreadservice
           - catalogwriteservice
@@ -80,7 +81,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/go/pkg/mod
-          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
+          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/pkg/testkit/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
           restore-keys: |
             go-mod-${{ runner.os }}-
 
@@ -161,11 +162,17 @@ jobs:
       matrix:
         include:
           # The shared module is a local dependency of every service, so it is
-          # built once here. It runs no suites: it has no unit tests, and its
-          # test/containers packages hold untagged container tests that need a
-          # Docker daemon but are not part of any service suite.
+          # built once here. It runs no suites: it has no unit tests, and the
+          # container-backed tests that used to live here moved to the testkit
+          # module below, which is also built separately.
           - name: shared-module
             module: internal/pkg
+            unit_tests: false
+            container_tests: false
+          # The test helpers are their own module so testcontainers and the other
+          # test libraries stay out of the shared module's dependency graph.
+          - name: testkit-module
+            module: internal/pkg/testkit
             unit_tests: false
             container_tests: false
           # The cross-service event contracts are a local dependency of every
@@ -206,7 +213,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/go/pkg/mod
-          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
+          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/pkg/testkit/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
           restore-keys: |
             go-mod-${{ runner.os }}-
 
@@ -214,7 +221,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/go-build
-          key: go-build-${{ matrix.name }}-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
+          key: go-build-${{ matrix.name }}-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/pkg/testkit/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
           restore-keys: |
             go-build-${{ matrix.name }}-${{ runner.os }}-
             go-build-${{ runner.os }}-

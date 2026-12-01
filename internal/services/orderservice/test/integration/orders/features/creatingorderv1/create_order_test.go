@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/test/hypothesis"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/test/messaging"
-	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/test/utils"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/testkit/hypothesis"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/testkit/messaging"
+	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/testkit/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1"
 	integrationEvents "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1/integrationevents"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
