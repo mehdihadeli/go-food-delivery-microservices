@@ -179,6 +179,8 @@ mise run docker:build orderservice v1.2.3
 
 The tasks are thin wrappers around `scripts/*.sh`, and CI calls those same scripts, so a local run and a pipeline run can never drift apart. `format`, `lint` and `test` take the module as an argument — omit it to cover every module. Run `mise run` without arguments to pick a task interactively.
 
+Each service also keeps its architecture rules in `arch-go.yml` (for example, feature slices must not import the configuration layer). `scripts/lint.sh` runs [arch-go](https://github.com/arch-go/arch-go) for every module that has one, so a violated rule fails `mise run lint <service>` and the CI lint job.
+
 The module list itself lives in one place, `scripts/modules.sh`, so adding a microservice is one word there plus one matrix entry in `.github/workflows/ci.yml`. No task name or path is repeated per service — the scripts source `module_path` from that file instead of branching on `pkg` versus `internal/services` in every one of them.
 
 > The scripts are bash and mise defaults to `cmd.exe` for inline scripts on Windows, so `mise.toml` points `windows_default_inline_shell_args` at Git Bash. If Git lives outside `C:/Program Files/Git`, override it per machine with `mise settings set windows_default_inline_shell_args '"<path>/bash.exe" -c'`.

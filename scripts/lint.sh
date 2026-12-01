@@ -42,6 +42,17 @@ cd "$module"
 # only one that can be limited to the lines a change touches.
 golangci-lint run "$@"
 
+# https://github.com/arch-go/arch-go
+# Architecture rules check the whole module rather than the diff, so the ratchet
+# flags above do not apply to them. Only modules with an arch-go.yml have rules.
+if [ -f arch-go.yml ]; then
+  if command -v arch-go >/dev/null 2>&1; then
+    arch-go
+  else
+    echo "note: arch-go is not installed, skipping (mise run install-tools)" >&2
+  fi
+fi
+
 # golangci-lint runs revive, staticcheck and errcheck with its own settings. These
 # standalone runs are kept because they additionally honour the per-module
 # revive-config.toml and staticcheck.conf, which golangci-lint does not read.

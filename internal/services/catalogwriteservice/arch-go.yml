@@ -1,4 +1,17 @@
-#https://github.com/fdaines/arch-go
-cyclesRules:
-  - package: "**.cmd"
-    shouldNotContainCycles: true
+#https://github.com/arch-go/arch-go
+version: 1
+threshold:
+  compliance: 100
+  coverage: 20
+dependenciesRules:
+  - package: "**.internal.products.features.**"
+    shouldNotDependsOn:
+      internal:
+        - "**.internal.products.configurations.**"
+        - "**.internal.shared.app.**"
+        - "**.internal.shared.configurations.**"
+  - package: "**.internal.products.models.**"
+    shouldNotDependsOn:
+      internal:
+        - "**.internal.products.data.**"
+        - "**.internal.shared.data.**"
