@@ -160,7 +160,7 @@ Two rules make the slices usable from each other:
 - **The name is unique per what it holds.** `package v1` is legal, but a file that needs two versioned slices then has to alias one of them (`dtosV1`, `createOrderCommandV1`), and two structs with the same name cannot coexist in one file. A package per concept removes both problems, and no import ever needs an alias.
 - **The version stays in the path.** `.../creating_order/v1` keeps the version visible to tooling and to a reader in the tree, while the package folds it into its name, so `creatingorderv1` and a future `creatingorderv2` can live side by side.
 
-Tests live in the `test/` tree of their module, mirroring the slice they cover (`test/integration/orders/features/creatingorderv1`, `test/endtoend/...`), and are gated behind the `unit`, `integration` and `e2e` build tags.
+Feature tests live next to the slice they cover, in `unit/`, `integration/` and `e2e/` subdirectories (for example `internal/orders/features/creatingorder/v1/integration`). They are gated behind the `unit`, `integration` and `e2e` build tags. Service-level suites that do not map to a single slice (gRPC server, repository and mapping-profile tests) stay under the module's `test/` tree.
 
 ## Task Runner
 
