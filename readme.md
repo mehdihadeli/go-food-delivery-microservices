@@ -142,7 +142,7 @@ The repository is a set of Go modules rather than a single module, so a shared p
 | [`internal/services/catalogreadservice`](./internal/services/catalogreadservice) | `.../internal/services/catalogreadservice` | Read side of the catalog. |
 | [`internal/services/orderservice`](./internal/services/orderservice) | `.../internal/services/orderservice` | Orders, event sourced on EventStoreDB. |
 
-Each service `replace`s `internal/pkg`, `internal/pkg/testkit` and `internal/contracts` with the local directory, so a change to a shared package takes effect immediately without a version bump. Every module keeps its own `go.mod` and `go.sum`; `scripts/modules.sh` is the list of them, ordered so the shared modules build first.
+Each service `replace`s `internal/pkg`, `internal/pkg/testkit` and `internal/contracts` with the local directory, so a change to a shared package takes effect immediately without a version bump. Every module keeps its own `go.mod` and `go.sum`; `scripts/modules.sh` is the list of them, ordered so the shared modules build first. A root `go.work` lists the same modules for IDE and workspace-aware tooling. It is not copied into Docker images, and each module must still pass `GOWORK=off go build` and `go mod tidy`, because the Dockerfiles build it that way.
 
 ### Package naming
 
