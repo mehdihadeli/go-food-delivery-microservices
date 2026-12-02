@@ -1,8 +1,8 @@
 package productmediator
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
 	createProductDtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/creatingproduct/v1"
 	v1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/creatingproduct/v1"
 	deleteProductCommandV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/deletingproduct/v1"

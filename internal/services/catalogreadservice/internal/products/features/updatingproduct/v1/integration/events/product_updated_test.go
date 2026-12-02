@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/messaging/types"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/testkit/messaging"
-	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/testkit/utils"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/messaging"
+	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/testfixtures/integrationfixtures"
 

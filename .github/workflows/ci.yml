@@ -30,7 +30,7 @@ permissions:
 
 env:
   # Single source of truth for the toolchain: the go directive of the shared module.
-  GO_VERSION_FILE: internal/pkg/go.mod
+  GO_VERSION_FILE: internal/platform/go.mod
   REGISTRY: ghcr.io
   # A CI run must never silently rewrite go.mod or go.sum.
   GOFLAGS: -mod=readonly
@@ -82,7 +82,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/go/pkg/mod
-          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/pkg/testkit/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
+          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/platform/go.sum', 'internal/platform/testkit/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
           restore-keys: |
             go-mod-${{ runner.os }}-
 
@@ -94,7 +94,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/go/bin/golangci-lint
-          key: golangci-lint-${{ runner.os }}-${{ env.GOLANGCI_LINT_VERSION }}-${{ hashFiles('internal/pkg/go.mod') }}
+          key: golangci-lint-${{ runner.os }}-${{ env.GOLANGCI_LINT_VERSION }}-${{ hashFiles('internal/platform/go.mod') }}
 
       - name: Install golangci-lint
         if: steps.golangci-cache.outputs.cache-hit != 'true'
@@ -173,13 +173,13 @@ jobs:
           # container-backed tests that used to live here moved to the testkit
           # module below, which is also built separately.
           - name: shared-module
-            module: internal/pkg
+            module: internal/platform
             unit_tests: false
             container_tests: false
           # The test helpers are their own module so testcontainers and the other
           # test libraries stay out of the shared module's dependency graph.
           - name: testkit-module
-            module: internal/pkg/testkit
+            module: internal/platform/testkit
             unit_tests: false
             container_tests: false
           # The cross-service event contracts are a local dependency of every
@@ -220,7 +220,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/go/pkg/mod
-          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/pkg/testkit/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
+          key: go-mod-${{ runner.os }}-${{ hashFiles('internal/platform/go.sum', 'internal/platform/testkit/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
           restore-keys: |
             go-mod-${{ runner.os }}-
 
@@ -228,7 +228,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/go-build
-          key: go-build-${{ matrix.name }}-${{ runner.os }}-${{ hashFiles('internal/pkg/go.sum', 'internal/pkg/testkit/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
+          key: go-build-${{ matrix.name }}-${{ runner.os }}-${{ hashFiles('internal/platform/go.sum', 'internal/platform/testkit/go.sum', 'internal/contracts/go.sum', 'internal/services/**/go.sum') }}
           restore-keys: |
             go-build-${{ matrix.name }}-${{ runner.os }}-
             go-build-${{ runner.os }}-
@@ -320,8 +320,8 @@ jobs:
         run: ./scripts/calculate-version.sh
 
   # Builds and pushes one image per microservice. Build context is the repository
-  # root because each service module replaces .../internal/pkg with the local
-  # ../../pkg directory.
+  # root because each service module replaces .../internal/platform with the local
+  # ../../platform directory.
   docker-build-push:
     name: Build and push microservice images
     needs:

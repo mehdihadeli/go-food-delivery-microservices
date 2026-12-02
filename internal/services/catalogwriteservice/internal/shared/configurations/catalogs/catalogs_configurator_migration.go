@@ -3,7 +3,7 @@ package catalogs
 import (
 	"context"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/migration/contracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/migration/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 
 	"gorm.io/gorm"

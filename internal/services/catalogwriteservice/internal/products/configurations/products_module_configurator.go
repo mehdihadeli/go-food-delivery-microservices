@@ -1,8 +1,8 @@
 package productconfigurations
 
 import (
-	fxcontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp/contracts"
-	grpcServer "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/grpc"
+	fxcontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
+	grpcServer "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/grpc"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations/endpoints"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations/mappings"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations/mediator"

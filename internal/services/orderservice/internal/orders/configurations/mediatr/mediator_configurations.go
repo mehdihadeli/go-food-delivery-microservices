@@ -1,9 +1,9 @@
 package ordermediatr
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/es/contracts/store"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/contracts/store"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/gettingorderbyid/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/gettingorders/v1"

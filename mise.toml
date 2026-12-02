@@ -79,7 +79,7 @@ arg "<module>" help="pkg or a service name"
 '''
 run = '''
 module="${usage_module?}"
-if [ "$module" = "pkg" ]; then dir="internal/pkg"; else dir="internal/services/$module"; fi
+if [ "$module" = "pkg" ]; then dir="internal/platform"; else dir="internal/services/$module"; fi
 cd "$dir" && go mod tidy
 '''
 
@@ -99,7 +99,7 @@ arg "<module>" help="pkg or a service name"
 '''
 run = '''
 module="${usage_module?}"
-if [ "$module" = "pkg" ]; then dir="internal/pkg"; else dir="internal/services/$module"; fi
+if [ "$module" = "pkg" ]; then dir="internal/platform"; else dir="internal/services/$module"; fi
 cd "$dir" && git checkout -- go.mod go.sum && go mod tidy
 '''
 
@@ -223,9 +223,9 @@ run = "buf format -w"
 [tasks."mocks:pkg"]
 description = "Regenerate the shared package mocks"
 run = [
-  "cd internal/pkg/es && mockery --output mocks --all",
-  "cd internal/pkg/core/serializer && mockery --output mocks --all",
-  "cd internal/pkg/core/messaging && mockery --output mocks --all",
+  "cd internal/platform/es && mockery --output mocks --all",
+  "cd internal/platform/core/serializer && mockery --output mocks --all",
+  "cd internal/platform/core/messaging && mockery --output mocks --all",
 ]
 
 [tasks."mocks:services"]
@@ -356,7 +356,7 @@ run = [
 [tasks."cycle-check"]
 description = "Render the package import cycle graphs"
 run = [
-  "cd internal/pkg && goimportcycle -dot imports.dot dot -Tpng -o cycle/pkg.png imports.dot",
+  "cd internal/platform && goimportcycle -dot imports.dot dot -Tpng -o cycle/pkg.png imports.dot",
   "cd internal/services/catalogwriteservice && goimportcycle -dot imports.dot dot -Tpng -o cycle/catalogwriteservice.png imports.dot",
   "cd internal/services/catalogreadservice && goimportcycle -dot imports.dot dot -Tpng -o cycle/catalogreadservice.png imports.dot",
   "cd internal/services/orderservice && goimportcycle -dot imports.dot dot -Tpng -o cycle/orderservice.png imports.dot",

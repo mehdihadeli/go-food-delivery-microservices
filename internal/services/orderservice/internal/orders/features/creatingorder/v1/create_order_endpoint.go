@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/web/route"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/orderparams"
 
 	"emperror.dev/errors"

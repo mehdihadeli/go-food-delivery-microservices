@@ -1,10 +1,10 @@
 package orders
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/web/route"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/es"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/eventstroredb"
-	echocontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/customecho/contracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/eventstroredb"
+	echocontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/customecho/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/data/repositories"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/gettingorderbyid/v1"

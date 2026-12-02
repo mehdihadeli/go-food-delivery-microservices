@@ -4,11 +4,11 @@ import (
 	"context"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/messaging/consumer"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/messaging/types"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/consumer"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
 
 	"emperror.dev/errors"
 	"github.com/go-playground/validator"

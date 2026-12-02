@@ -1,7 +1,7 @@
 package ordersconfigurations
 
 import (
-	customEcho "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/customecho/contracts"
+	customEcho "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/customecho/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/docs"
 
 	"github.com/labstack/echo/v4"

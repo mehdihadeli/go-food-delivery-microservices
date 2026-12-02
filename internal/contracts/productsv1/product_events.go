@@ -9,7 +9,7 @@ package productsv1
 import (
 	"time"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/messaging/types"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
 
 	uuid "github.com/satori/go.uuid"
 )

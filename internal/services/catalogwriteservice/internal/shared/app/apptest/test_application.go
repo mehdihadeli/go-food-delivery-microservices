@@ -1,9 +1,9 @@
 package apptest
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config/environment"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp/test"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/test"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/app"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/configurations/catalogs"
 

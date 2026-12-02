@@ -1,13 +1,13 @@
 package orderconfigurations
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/web/route"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/es/contracts/store"
-	contracts2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp/contracts"
-	grpcServer "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/grpc"
-	echocontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/customecho/contracts"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/contracts/store"
+	contracts2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
+	grpcServer "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/grpc"
+	echocontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/customecho/contracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/configurations/mappings"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/configurations/mediatr"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/aggregate"

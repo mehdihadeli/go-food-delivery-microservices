@@ -5,12 +5,12 @@ package orderaggregate
 import (
 	"time"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/domain"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/es/errors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/es/models"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
-	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/reflection/typemapper"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/domain"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/errors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
+	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	domainExceptions "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/domainexceptions"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1/domainevents"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/updatingshoppingcard/v1/domainevents"

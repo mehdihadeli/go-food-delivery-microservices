@@ -2,7 +2,7 @@
 
 # Builds one microservice image locally with the same Dockerfile the pipeline
 # uses. Build context is the repository root: each service module replaces
-# .../internal/pkg with the local ../../pkg directory.
+# .../internal/platform with the local ../../platform directory.
 #
 #   ./scripts/build-docker.sh <service> [tag]
 set -e

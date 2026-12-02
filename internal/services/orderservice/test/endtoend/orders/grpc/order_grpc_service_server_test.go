@@ -10,7 +10,7 @@ package ordersgrpce2e
 //	"github.com/stretchr/testify/assert"
 //	"google.golang.org/protobuf/types/known/timestamppb"
 //
-//	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/testkit/utils"
+//	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/utils"
 //	ordersService "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/contracts/proto"
 //	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/test_fixtures/e2e"
 //)

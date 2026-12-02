@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Build context is the repository root because the service module replaces
-# `.../internal/pkg` with the local `../../pkg` directory:
+# `.../internal/platform` with the local `../../pkg` directory:
 #
 #   docker build -f internal/services/orderservice/Dockerfile .
 
@@ -13,14 +13,14 @@ ENV CGO_ENABLED=0 \
     GOOS=linux \
     GOFLAGS=-mod=readonly
 
-COPY internal/pkg/go.mod internal/pkg/go.sum ./internal/pkg/
-COPY internal/pkg/testkit/go.mod internal/pkg/testkit/go.sum ./internal/pkg/testkit/
+COPY internal/platform/go.mod internal/platform/go.sum ./internal/platform/
+COPY internal/platform/testkit/go.mod internal/platform/testkit/go.sum ./internal/platform/testkit/
 COPY internal/services/orderservice/go.mod internal/services/orderservice/go.sum ./internal/services/orderservice/
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     cd internal/services/orderservice && go mod download
 
-COPY internal/pkg ./internal/pkg
+COPY internal/platform ./internal/platform
 COPY internal/services/orderservice ./internal/services/orderservice
 
 RUN --mount=type=cache,target=/go/pkg/mod \

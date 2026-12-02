@@ -8,7 +8,7 @@
 // module both sides depend on, makes that class of bug impossible: there is one
 // struct, one set of JSON tags, and one constructor.
 //
-// This module depends only on internal/pkg and never on a service. A service
+// This module depends only on internal/platform and never on a service. A service
 // importing another service is the import cycle this layout exists to prevent;
 // a shared contract module is the seam that keeps them decoupled.
 package contracts

@@ -1,8 +1,8 @@
 package apptest
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp/contracts"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp/test"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/test"
 
 	"go.uber.org/fx/fxtest"
 )

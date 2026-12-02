@@ -1,7 +1,7 @@
 package creatingorderintegrationevents
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/messaging/types"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
 
 	uuid "github.com/satori/go.uuid"

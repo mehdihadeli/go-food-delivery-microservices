@@ -1,6 +1,6 @@
 package gettingproductsv1
 
-import "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
+import "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 
 // https://echo.labstack.com/guide/binding/
 // https://echo.labstack.com/guide/request/

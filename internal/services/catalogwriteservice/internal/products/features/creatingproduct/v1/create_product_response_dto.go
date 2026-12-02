@@ -1,7 +1,7 @@
 package creatingproductv1
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/serializer/json"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/serializer/json"
 
 	uuid "github.com/satori/go.uuid"
 )

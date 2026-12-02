@@ -3,8 +3,8 @@ package config
 import (
 	"strings"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config/environment"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
 )
 
 type Config struct {

@@ -1,8 +1,8 @@
 package gettingproductbyidv1
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/cqrs"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 
 	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/go-ozzo/ozzo-validation/is"

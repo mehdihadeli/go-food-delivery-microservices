@@ -3,9 +3,9 @@ package config
 import (
 	"strings"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config/environment"
-	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/reflection/typemapper"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
+	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 
 	"github.com/iancoleman/strcase"
 )

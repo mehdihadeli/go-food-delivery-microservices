@@ -5,7 +5,7 @@ package mocks
 import (
 	context "context"
 
-	utils "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
+	utils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 	models "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 
 	uuid "github.com/satori/go.uuid"

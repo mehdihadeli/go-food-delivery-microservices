@@ -3,9 +3,9 @@ module github.com/mehdihadeli/go-food-delivery-microservices/internal/services/c
 go 1.27.4
 
 // https://go.dev/doc/tutorial/call-module-code
-replace github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg => ../../pkg/
+replace github.com/mehdihadeli/go-food-delivery-microservices/internal/platform => ../../platform/
 
-replace github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/testkit => ../../pkg/testkit/
+replace github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit => ../../platform/testkit/
 
 require (
 	emperror.dev/errors v0.8.1
@@ -19,8 +19,8 @@ require (
 	github.com/labstack/echo/v4 v4.16.6
 	github.com/lib/pq v1.12.3
 	github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts v0.0.0-00010101000000-000000000000
-	github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg v0.0.0
-	github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/testkit v0.0.0
+	github.com/mehdihadeli/go-food-delivery-microservices/internal/platform v0.0.0
+	github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit v0.0.0
 	github.com/mehdihadeli/go-mediatr v1.4.0
 	github.com/michaelklishin/rabbit-hole v1.5.0
 	github.com/onsi/ginkgo v1.16.5

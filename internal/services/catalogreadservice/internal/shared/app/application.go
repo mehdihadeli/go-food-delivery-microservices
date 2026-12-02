@@ -1,9 +1,9 @@
 package app
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config/environment"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/configurations/catalogs"
 
 	"go.uber.org/fx"

@@ -1,7 +1,7 @@
 package searchingproductv1
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 
 	validation "github.com/go-ozzo/ozzo-validation"
 )

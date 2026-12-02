@@ -3,8 +3,8 @@ package orderprojections
 import (
 	"context"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/es/contracts/projection"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/es/models"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/contracts/projection"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordercontracts"
 )
 

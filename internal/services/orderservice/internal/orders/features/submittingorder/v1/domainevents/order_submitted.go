@@ -3,7 +3,7 @@ package submittingorderdomainevents
 import (
 	"fmt"
 
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 
 	uuid "github.com/satori/go.uuid"
 )

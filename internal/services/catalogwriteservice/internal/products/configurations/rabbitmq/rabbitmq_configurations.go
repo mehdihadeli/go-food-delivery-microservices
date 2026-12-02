@@ -2,8 +2,8 @@ package productrabbitmq
 
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/rabbitmq/configurations"
-	producerConfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/rabbitmq/producer/configurations"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/configurations"
+	producerConfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/producer/configurations"
 )
 
 func ConfigProductsRabbitMQ(

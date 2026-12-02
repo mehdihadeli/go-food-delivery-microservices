@@ -15,7 +15,7 @@
 #   module=$(module_path orderservice)
 #
 # Order matters for `mise run build`: every service module replaces
-# .../internal/pkg and .../internal/contracts with the local directory, so the
+# .../internal/platform and .../internal/contracts with the local directory, so the
 # shared modules are built first.
 #
 # Adding a microservice means adding one word here and one matrix entry in
@@ -26,8 +26,8 @@
 # unknown name produces their own usage error.
 module_path() {
     case "${1:-}" in
-    pkg) printf '%s\n' "./internal/pkg" ;;
-    testkit) printf '%s\n' "./internal/pkg/testkit" ;;
+    pkg) printf '%s\n' "./internal/platform" ;;
+    testkit) printf '%s\n' "./internal/platform/testkit" ;;
     contracts) printf '%s\n' "./internal/contracts" ;;
     "") ;;
     *) printf '%s\n' "./internal/services/$1" ;;

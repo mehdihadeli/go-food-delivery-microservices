@@ -1,6 +1,6 @@
 package gettingordersv1
 
-import "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
+import "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 
 // Ref: https://golangbot.com/inheritance/
 

@@ -2,8 +2,8 @@ go 1.27.4
 
 use (
 	./internal/contracts
-	./internal/pkg
-	./internal/pkg/testkit
+	./internal/platform
+	./internal/platform/testkit
 	./internal/services/catalogreadservice
 	./internal/services/catalogwriteservice
 	./internal/services/orderservice

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	customTypes "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/customtypes"
+	customTypes "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/customtypes"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/testfixtures/integrationfixtures"

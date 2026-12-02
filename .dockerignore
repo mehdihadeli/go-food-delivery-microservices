@@ -1,5 +1,5 @@
 # Build context is the repository root because every service module replaces
-# .../internal/pkg with the local ../../pkg directory. Everything that is not
+# .../internal/platform with the local ../../platform directory. Everything that is not
 # source code for the Go build is excluded so the context stays small.
 
 **/.dockerignore

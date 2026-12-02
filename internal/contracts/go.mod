@@ -2,10 +2,10 @@ module github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts
 
 go 1.27.4
 
-replace github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg => ../pkg/
+replace github.com/mehdihadeli/go-food-delivery-microservices/internal/platform => ../platform/
 
 require (
-	github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg v0.0.0-00010101000000-000000000000
+	github.com/mehdihadeli/go-food-delivery-microservices/internal/platform v0.0.0-00010101000000-000000000000
 	github.com/satori/go.uuid v1.2.0
 )
 
