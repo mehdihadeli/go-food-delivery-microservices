@@ -34,6 +34,9 @@ env:
   REGISTRY: ghcr.io
   # A CI run must never silently rewrite go.mod or go.sum.
   GOFLAGS: -mod=readonly
+  # The root go.work is for local development. Images never contain it, so CI
+  # builds each module on its own as well, which catches a missing require.
+  GOWORK: "off"
 
 jobs:
   # The lint gate reports only issues the change introduces. The modules already
@@ -159,7 +162,7 @@ jobs:
     # test matrix that can never merge. The matrix itself still runs in parallel
     # once lint is green.
     needs: lint
-    # Build plus four suites, two of them pulling container images, on one runner.
+    # Build, unit, integration and end-to-end; the last two pull container images.
     timeout-minutes: 45
     env:
       # Only used by the Codecov step below, which is skipped without it.
@@ -169,15 +172,15 @@ jobs:
       matrix:
         include:
           # The shared module is a local dependency of every service, so it is
-          # built once here. It runs no suites: it has no unit tests, and the
-          # container-backed tests that used to live here moved to the testkit
-          # module below, which is also built separately.
+          # built once here. It runs no suites yet: four of its unit-tagged
+          # packages fail today, so they are not wired in until they pass.
           - name: shared-module
             module: internal/platform
             unit_tests: false
             container_tests: false
           # The test helpers are their own module so testcontainers and the other
-          # test libraries stay out of the shared module's dependency graph.
+          # test libraries stay out of the shared module's dependency graph. Its
+          # integration suite is not run here yet: six of its packages fail today.
           - name: testkit-module
             module: internal/platform/testkit
             unit_tests: false
@@ -320,8 +323,9 @@ jobs:
         run: ./scripts/calculate-version.sh
 
   # Builds and pushes one image per microservice. Build context is the repository
-  # root because each service module replaces .../internal/platform with the local
-  # ../../platform directory.
+  # root because each service module replaces .../internal/platform and
+  # .../internal/contracts with the local ../../platform and ../../contracts
+  # directories.
   docker-build-push:
     name: Build and push microservice images
     needs:
