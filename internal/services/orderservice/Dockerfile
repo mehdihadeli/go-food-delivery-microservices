@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Build context is the repository root because the service module replaces
-# `.../internal/platform` with the local `../../pkg` directory:
+# `.../internal/platform` with the local `../../platform` directory:
 #
 #   docker build -f internal/services/orderservice/Dockerfile .
 

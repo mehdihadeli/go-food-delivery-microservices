@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Build context is the repository root because the service module replaces
-# `.../internal/platform` with the local `../../pkg` directory:
+# `.../internal/platform` and `.../internal/contracts` with local directories:
 #
 #   docker build -f internal/services/catalogwriteservice/Dockerfile .
 
@@ -15,12 +15,14 @@ ENV CGO_ENABLED=0 \
 
 COPY internal/platform/go.mod internal/platform/go.sum ./internal/platform/
 COPY internal/platform/testkit/go.mod internal/platform/testkit/go.sum ./internal/platform/testkit/
+COPY internal/contracts/go.mod internal/contracts/go.sum ./internal/contracts/
 COPY internal/services/catalogwriteservice/go.mod internal/services/catalogwriteservice/go.sum ./internal/services/catalogwriteservice/
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     cd internal/services/catalogwriteservice && go mod download
 
 COPY internal/platform ./internal/platform
+COPY internal/contracts ./internal/contracts
 COPY internal/services/catalogwriteservice ./internal/services/catalogwriteservice
 
 RUN --mount=type=cache,target=/go/pkg/mod \
