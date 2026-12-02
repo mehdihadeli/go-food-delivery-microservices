@@ -187,3 +187,6 @@ dist
 .cycle/
 
 .env
+
+# SQLite files written by local runs and SQLite-backed tests
+*.db
