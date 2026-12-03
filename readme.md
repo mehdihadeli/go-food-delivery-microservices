@@ -1,7 +1,7 @@
 # 🍕 Go Food Delivery Microservices
 
 [![GitHub Workflow Status](https://img.shields.io/github/actions/workflow/status/mehdihadeli/go-food-delivery-microservices/ci.yml?label=CI&logo=github&style=for-the-badge)](https://github.com/mehdihadeli/go-food-delivery-microservices/actions/workflows/ci.yml)
-![Go Version](https://img.shields.io/badge/go%20version-%3E=1.22-61CFDD.svg?&style=for-the-badge)
+![Go Version](https://img.shields.io/badge/go%20version-%3E=1.27-61CFDD.svg?&style=for-the-badge)
 [![Commitizen friendly](https://img.shields.io/badge/commitizen-friendly-brightgreen.svg?logoColor=white&style=for-the-badge)](http://commitizen.github.io/cz-cli/)
 
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/mehdihadeli/go-food-delivery-microservices)
@@ -36,7 +36,7 @@ For more advanced projects, with two `microservices` and `modular monolith archi
 - ✅ Using [go-playground/validator](https://github.com/go-playground/validator) and [go-ozzo/ozzo-validation](https://github.com/go-ozzo/ozzo-validation) for validating input data in the REST and gRpc
 - ✅ Using `Postgres` and `EventStoreDB` to write databases with fully supported transactions(ACID)
 - ✅ Using `MongoDB` and `Elastic Search` for read databases (NOSQL)
-- ✅ Using `OpenTelemetry` for collection `Distributed Tracing` using Jaeger and Zipkin
+- ✅ Using `OpenTelemetry` for collection `Distributed Tracing` using Jaeger over OTLP
 - ✅ Using `OpenTelemetry` for collection `Metrics` with using Prometheus and Grafana
 - ✅ Using `Unit Test` for testing small units with mocking dependent classes and using [Mockery](https://github.com/vektra/mockery) for mocking dependencies
 - ✅ Using `End2End Test` and `Integration Test` for testing features with all of their real dependencies using docker containers (cleanup tests) and [testcontainers-go](https://github.com/testcontainers/testcontainers-go) library
@@ -131,7 +131,88 @@ Keeping such a split works great with CQRS. It segregates our operations and sli
 
 ### High Level Structure
 
-TODO
+The repository is a set of Go modules rather than a single module, so a shared package cannot drag a published dependency into every service:
+
+| Module | Import path | Role |
+| --- | --- | --- |
+| [`internal/platform`](./internal/platform) | `.../internal/platform` | Shared building blocks: config, logging, OTel, messaging, EventStoreDB client. Never imports a service or a test library. |
+| [`internal/platform/testkit`](./internal/platform/testkit) | `.../internal/platform/testkit` | Test-only helpers: testcontainers, gnomock, dockertest and fixtures. Separate module so those libraries stay out of `internal/platform`'s dependency graph. |
+| [`internal/contracts`](./internal/contracts) | `.../internal/contracts` | The events services exchange (`productsv1.ProductCreatedV1`, ...). Depends only on `internal/platform`, so producer and consumer compile against one definition. |
+| [`internal/services/catalogwriteservice`](./internal/services/catalogwriteservice) | `.../internal/services/catalogwriteservice` | Write side of the catalog. |
+| [`internal/services/catalogreadservice`](./internal/services/catalogreadservice) | `.../internal/services/catalogreadservice` | Read side of the catalog. |
+| [`internal/services/orderservice`](./internal/services/orderservice) | `.../internal/services/orderservice` | Orders, event sourced on EventStoreDB. |
+
+Each service `replace`s `internal/platform`, `internal/platform/testkit` and `internal/contracts` with the local directory, so a change to a shared package takes effect immediately without a version bump. Every module keeps its own `go.mod` and `go.sum`; `scripts/modules.sh` is the list of them, ordered so the shared modules build first. A root `go.work` lists the same modules for IDE and workspace-aware tooling. It is not copied into Docker images, and each module must still pass `GOWORK=off go build` and `go mod tidy`, because the Dockerfiles build it that way.
+
+### Package naming
+
+A directory under `internal/` is the vertical slice it belongs to, and the package inside it carries the owner and, when the slice is versioned, the version — so the package name is never a bare `v1`:
+
+```
+internal/orders/features/creating_order/v1/commands/   ->  package creatingorderv1
+internal/orders/models/orders/read_models/             ->  package orderreadmodels
+internal/orders/contracts/repositories/                ->  package ordercontracts
+internal/products/dtos/v1/                             ->  package productdtosv1
+```
+
+Two rules make the slices usable from each other:
+
+- **The name is unique per what it holds.** `package v1` is legal, but a file that needs two versioned slices then has to alias one of them (`dtosV1`, `createOrderCommandV1`), and two structs with the same name cannot coexist in one file. A package per concept removes both problems, and no import ever needs an alias.
+- **The version stays in the path.** `.../creating_order/v1` keeps the version visible to tooling and to a reader in the tree, while the package folds it into its name, so `creatingorderv1` and a future `creatingorderv2` can live side by side.
+
+Feature tests live next to the slice they cover, in `unit/`, `integration/` and `e2e/` subdirectories (for example `internal/orders/features/creatingorder/v1/integration`). They are gated behind the `unit`, `integration` and `e2e` build tags. Service-level suites that do not map to a single slice (gRPC server, repository and mapping-profile tests) stay under the module's `test/` tree.
+
+## Task Runner
+
+Every build, test, lint and codegen command is a task in [mise](https://mise.jdx.dev/) — the same tool pins the Go and Node versions used by this repository, so no `Makefile` or global toolchain install is needed.
+
+```bash
+mise install            # install the pinned toolchains (go 1.27.4, node 22)
+mise tasks              # list every task
+mise run build
+mise run lint orderservice
+mise run test orderservice integration
+mise run tidy orderservice       # go mod tidy for one module
+mise run db:up && mise run db:create
+mise run docker:build orderservice v1.2.3
+```
+
+The tasks are thin wrappers around `scripts/*.sh`, and CI calls those same scripts, so a local run and a pipeline run can never drift apart. `format`, `lint` and `test` take the module as an argument — omit it to cover every module. Run `mise run` without arguments to pick a task interactively.
+
+Each service also keeps its architecture rules in `arch-go.yml` (for example, feature slices must not import the configuration layer). `scripts/lint.sh` runs [arch-go](https://github.com/arch-go/arch-go) for every module that has one, so a violated rule fails `mise run lint <service>` and the CI lint job.
+
+The module list itself lives in one place, `scripts/modules.sh`, so adding a microservice is one word there plus one matrix entry in `.github/workflows/ci.yml`. No task name or path is repeated per service — the scripts source `module_path` from that file instead of branching on `pkg` versus `internal/services` in every one of them.
+
+> The scripts are bash and mise defaults to `cmd.exe` for inline scripts on Windows, so `mise.toml` points `windows_default_inline_shell_args` at Git Bash. If Git lives outside `C:/Program Files/Git`, override it per machine with `mise settings set windows_default_inline_shell_args '"<path>/bash.exe" -c'`.
+
+## Local configuration (`.env`)
+
+The repository ships `.env.example` as the only environment template. Copy it once per checkout:
+
+```bash
+cp .env.example .env
+```
+
+`.env` is git-ignored and is read **only when the app runs in development** (`APP_ENV=development`, the default). It is a convenience for `mise run run <service>`; it never carries service connection details or secrets — those live in the committed `internal/services/<service>/config/config.<APP_ENV>.json`.
+
+| Where | `.env` read? | Configuration source |
+| --- | --- | --- |
+| Local app run (development) | Yes, if present | `.env` → `config.development.json` → process env |
+| Tests (`environment.Test`) | No | `config.test.json` → testcontainers → process env |
+| CI | No file exists, none needed | `config.test.json` → testcontainers |
+| Production | No | `config.production.json` → real process env |
+
+`environment.Test` always wins over a shell `APP_ENV`, so exporting `APP_ENV=development` cannot silently point a test suite at the development configuration. To prove the suites are independent of `.env`, delete the file and run them:
+
+```bash
+rm .env
+mise run test orderservice unit
+mise run test orderservice integration
+```
+
+Integration and end-to-end suites start their dependencies with testcontainers, so a Docker daemon is the only prerequisite. The committed `config.test.json` files set the gRPC and HTTP port to `:0`, so the operating system hands each run a free port and any number of suites, modules or running services can coexist on one machine without a port collision. No suite reads `.env`: the test config, the container coordinates the fixtures inject and the process environment are the only inputs, which is what lets the pipeline run them without a `.env` file.
+
+The EventStoreDB image is pinned to `21.10.8-buster-slim`, in the test container and in `deployments/docker-compose`, because `EventStore-Client-Go v1.0.2` gets no live events from a 23.x/24.x server: catch-up reads work, events appended after `SubscribeToAll` are never pushed, and the projections then silently never run.
 
 ## Formatting
 
@@ -145,7 +226,7 @@ Also, you can control this formatting with `husky` automatically before any comm
 
 1. Install Tools:
 ``` bash
-make install-tools
+mise install && mise run install-tools
 ```
 
 2. Install NPM:
@@ -187,8 +268,8 @@ mkdir .husky
 8. Adding hooks for linting and formatting before commit:
 
 ```bash
-npx husky add .husky/pre-commit "make format && git add -A ."
-npx husky add .husky/pre-commit "make lint && git add -A ."
+npx husky add .husky/pre-commit "mise run format && git add -A ."
+npx husky add .husky/pre-commit "mise run lint && git add -A ."
 ```
 
 9. Adding CommitLint to the husky before commit:

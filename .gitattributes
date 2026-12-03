@@ -34,7 +34,10 @@
 *.py text
 *.scm text
 *.sql text
-*.sh text
+# Shell scripts must stay LF even on a Windows checkout: a CRLF shebang makes
+# the kernel look for "/bin/bash\r", which fails, and Git Bash is what runs
+# these scripts locally.
+*.sh text eol=lf
 *.bat text
 
 # templates

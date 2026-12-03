@@ -1,4 +1,4 @@
-package repositories
+package productrepositories
 
 // https://github.com/Kamva/mgm
 // https://github.com/mongodb/mongo-go-driver
@@ -11,18 +11,18 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/data"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mongodb"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mongodb/repository"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/attribute"
-	utils2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
-	data2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/contracts/data"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/models"
-
 	"emperror.dev/errors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/data"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mongodb"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mongodb/repository"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/attribute"
+	utils2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/utils"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
+	data2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productcontracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 	uuid2 "github.com/satori/go.uuid"
 	"go.mongodb.org/mongo-driver/mongo"
 	attribute2 "go.opentelemetry.io/otel/attribute"
@@ -34,21 +34,24 @@ const (
 
 type mongoProductRepository struct {
 	log                    logger.Logger
-	mongoGenericRepository data.GenericRepository[*models.Product]
+	mongoGenericRepository data.GenericRepository[*productmodels.Product]
 	tracer                 tracing.AppTracer
 }
 
 func NewMongoProductRepository(
 	log logger.Logger,
 	db *mongo.Client,
-	mongoOptions *mongodb.MongoDbOptions,
+	mongoOptions *mongodb.MongoOptions,
 	tracer tracing.AppTracer,
+	m *mapper.Mapper,
 ) data2.ProductRepository {
-	mongoRepo := repository.NewGenericMongoRepository[*models.Product](
+	mongoRepo := repository.NewGenericMongoRepository[*productmodels.Product](
 		db,
 		mongoOptions.Database,
 		productCollection,
+		m,
 	)
+
 	return &mongoProductRepository{
 		log:                    log,
 		mongoGenericRepository: mongoRepo,
@@ -59,7 +62,7 @@ func NewMongoProductRepository(
 func (p *mongoProductRepository) GetAllProducts(
 	ctx context.Context,
 	listQuery *utils.ListQuery,
-) (*utils.ListResult[*models.Product], error) {
+) (*utils.ListResult[*productmodels.Product], error) {
 	ctx, span := p.tracer.Start(ctx, "mongoProductRepository.GetAllProducts")
 	defer span.End()
 
@@ -77,10 +80,10 @@ func (p *mongoProductRepository) GetAllProducts(
 
 	p.log.Infow(
 		"products loaded",
-		logger.Fields{"ProductsResult": result},
+		logger.Fields{logFieldProductsResult: result},
 	)
 
-	span.SetAttributes(attribute.Object("ProductsResult", result))
+	span.SetAttributes(attribute.Object(logFieldProductsResult, result))
 
 	return result, nil
 }
@@ -89,9 +92,10 @@ func (p *mongoProductRepository) SearchProducts(
 	ctx context.Context,
 	searchText string,
 	listQuery *utils.ListQuery,
-) (*utils.ListResult[*models.Product], error) {
+) (*utils.ListResult[*productmodels.Product], error) {
 	ctx, span := p.tracer.Start(ctx, "mongoProductRepository.SearchProducts")
 	span.SetAttributes(attribute2.String("SearchText", searchText))
+
 	defer span.End()
 
 	result, err := p.mongoGenericRepository.Search(ctx, searchText, listQuery)
@@ -110,20 +114,21 @@ func (p *mongoProductRepository) SearchProducts(
 			"products loaded for search term '%s'",
 			searchText,
 		),
-		logger.Fields{"ProductsResult": result},
+		logger.Fields{logFieldProductsResult: result},
 	)
 
-	span.SetAttributes(attribute.Object("ProductsResult", result))
+	span.SetAttributes(attribute.Object(logFieldProductsResult, result))
 
 	return result, nil
 }
 
-func (p *mongoProductRepository) GetProductById(
+func (p *mongoProductRepository) GetProductByID(
 	ctx context.Context,
 	uuid string,
-) (*models.Product, error) {
+) (*productmodels.Product, error) {
 	ctx, span := p.tracer.Start(ctx, "mongoProductRepository.GetProductById")
-	span.SetAttributes(attribute2.String("Id", uuid))
+	span.SetAttributes(attribute2.String(logFieldID, uuid))
+
 	defer span.End()
 
 	id, err := uuid2.FromString(uuid)
@@ -131,7 +136,7 @@ func (p *mongoProductRepository) GetProductById(
 		return nil, err
 	}
 
-	product, err := p.mongoGenericRepository.GetById(ctx, id)
+	product, err := p.mongoGenericRepository.GetByID(ctx, id)
 	if err != nil {
 		return nil, utils2.TraceStatusFromSpan(
 			span,
@@ -145,26 +150,27 @@ func (p *mongoProductRepository) GetProductById(
 		)
 	}
 
-	span.SetAttributes(attribute.Object("Product", product))
+	span.SetAttributes(attribute.Object(logFieldProduct, product))
 
 	p.log.Infow(
 		fmt.Sprintf("product with id %s laoded", uuid),
-		logger.Fields{"Product": product, "Id": uuid},
+		logger.Fields{logFieldProduct: product, logFieldID: uuid},
 	)
 
 	return product, nil
 }
 
-func (p *mongoProductRepository) GetProductByProductId(
+func (p *mongoProductRepository) GetProductByProductID(
 	ctx context.Context,
 	uuid string,
-) (*models.Product, error) {
-	productId := uuid
+) (*productmodels.Product, error) {
+	productID := uuid
 	ctx, span := p.tracer.Start(
 		ctx,
 		"mongoProductRepository.GetProductByProductId",
 	)
-	span.SetAttributes(attribute2.String("ProductId", productId))
+	span.SetAttributes(attribute2.String("ProductId", productID))
+
 	defer span.End()
 
 	product, err := p.mongoGenericRepository.FirstOrDefault(
@@ -184,14 +190,14 @@ func (p *mongoProductRepository) GetProductByProductId(
 		)
 	}
 
-	span.SetAttributes(attribute.Object("Product", product))
+	span.SetAttributes(attribute.Object(logFieldProduct, product))
 
 	p.log.Infow(
 		fmt.Sprintf(
 			"product with productId %s laoded",
-			productId,
+			productID,
 		),
-		logger.Fields{"Product": product, "ProductId": uuid},
+		logger.Fields{logFieldProduct: product, "ProductId": uuid},
 	)
 
 	return product, nil
@@ -199,8 +205,8 @@ func (p *mongoProductRepository) GetProductByProductId(
 
 func (p *mongoProductRepository) CreateProduct(
 	ctx context.Context,
-	product *models.Product,
-) (*models.Product, error) {
+	product *productmodels.Product,
+) (*productmodels.Product, error) {
 	ctx, span := p.tracer.Start(ctx, "mongoProductRepository.CreateProduct")
 	defer span.End()
 
@@ -215,14 +221,14 @@ func (p *mongoProductRepository) CreateProduct(
 		)
 	}
 
-	span.SetAttributes(attribute.Object("Product", product))
+	span.SetAttributes(attribute.Object(logFieldProduct, product))
 
 	p.log.Infow(
 		fmt.Sprintf(
 			"product with id '%s' created",
-			product.ProductId,
+			product.ProductID,
 		),
-		logger.Fields{"Product": product, "Id": product.ProductId},
+		logger.Fields{logFieldProduct: product, logFieldID: product.ProductID},
 	)
 
 	return product, nil
@@ -230,8 +236,8 @@ func (p *mongoProductRepository) CreateProduct(
 
 func (p *mongoProductRepository) UpdateProduct(
 	ctx context.Context,
-	updateProduct *models.Product,
-) (*models.Product, error) {
+	updateProduct *productmodels.Product,
+) (*productmodels.Product, error) {
 	ctx, span := p.tracer.Start(ctx, "mongoProductRepository.UpdateProduct")
 	defer span.End()
 
@@ -244,19 +250,19 @@ func (p *mongoProductRepository) UpdateProduct(
 				err,
 				fmt.Sprintf(
 					"error in updating product with id %s into the database.",
-					updateProduct.ProductId,
+					updateProduct.ProductID,
 				),
 			),
 		)
 	}
 
-	span.SetAttributes(attribute.Object("Product", updateProduct))
+	span.SetAttributes(attribute.Object(logFieldProduct, updateProduct))
 	p.log.Infow(
 		fmt.Sprintf(
 			"product with id '%s' updated",
-			updateProduct.ProductId,
+			updateProduct.ProductID,
 		),
-		logger.Fields{"Product": updateProduct, "Id": updateProduct.ProductId},
+		logger.Fields{logFieldProduct: updateProduct, logFieldID: updateProduct.ProductID},
 	)
 
 	return updateProduct, nil
@@ -267,7 +273,8 @@ func (p *mongoProductRepository) DeleteProductByID(
 	uuid string,
 ) error {
 	ctx, span := p.tracer.Start(ctx, "mongoProductRepository.DeleteProductByID")
-	span.SetAttributes(attribute2.String("Id", uuid))
+	span.SetAttributes(attribute2.String(logFieldID, uuid))
+
 	defer span.End()
 
 	id, err := uuid2.FromString(uuid)
@@ -288,7 +295,7 @@ func (p *mongoProductRepository) DeleteProductByID(
 
 	p.log.Infow(
 		fmt.Sprintf("product with id %s deleted", uuid),
-		logger.Fields{"Product": uuid},
+		logger.Fields{logFieldProduct: uuid},
 	)
 
 	return nil

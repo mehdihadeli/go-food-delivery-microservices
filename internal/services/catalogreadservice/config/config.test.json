@@ -5,13 +5,13 @@
   },
   "grpcOptions": {
     "name": "catalogsreadservice",
-    "port": ":3300",
+    "port": ":0",
     "host": "localhost",
     "development": true
   },
   "echoHttpOptions": {
     "name": "catalogreadservice",
-    "port": ":6000",
+    "port": ":0",
     "development": true,
     "timeout": 30,
     "basePath": "/api/v1",
@@ -63,9 +63,6 @@
     "jaegerExporterOptions": {
       "otlpEndpoint": "localhost:4320",
       "enabled": true
-    },
-    "zipkinExporterOptions": {
-      "url": "http://localhost:9411/api/v2/spans"
     },
     "otlpProviders": [
       {

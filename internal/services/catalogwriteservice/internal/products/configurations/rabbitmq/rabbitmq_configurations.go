@@ -1,17 +1,17 @@
-package rabbitmq
+package productrabbitmq
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/rabbitmq/configurations"
-	producerConfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/rabbitmq/producer/configurations"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1/events/integrationevents"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/configurations"
+	producerConfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/producer/configurations"
 )
 
 func ConfigProductsRabbitMQ(
 	builder configurations.RabbitMQConfigurationBuilder,
 ) {
 	builder.AddProducer(
-		integrationevents.ProductCreatedV1{},
-		func(builder producerConfigurations.RabbitMQProducerConfigurationBuilder) {
+		productsv1.ProductCreatedV1{},
+		func(_ producerConfigurations.RabbitMQProducerConfigurationBuilder) {
 		},
 	)
 }

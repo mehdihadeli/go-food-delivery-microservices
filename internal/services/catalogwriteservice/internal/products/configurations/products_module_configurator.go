@@ -1,14 +1,13 @@
-package configurations
+package productconfigurations
 
 import (
-	fxcontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp/contracts"
-	grpcServer "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/grpc"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations/endpoints"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations/mappings"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations/mediator"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/grpc"
+	fxcontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
+	grpcServer "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/grpc"
+	productendpoints "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations/endpoints"
+	productmappings "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations/mappings"
+	productmediator "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations/mediator"
+	productgrpc "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/grpc"
 	productsservice "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/grpc/genproto"
-
 	googleGrpc "google.golang.org/grpc"
 )
 
@@ -26,14 +25,11 @@ func NewProductsModuleConfigurator(
 
 func (c *ProductsModuleConfigurator) ConfigureProductsModule() error {
 	// config products mappings
-	err := mappings.ConfigureProductsMappings()
-	if err != nil {
-		return err
-	}
+	c.ResolveFunc(productmappings.ConfigureProductsMappings)
 
 	// register products request handler on mediator
 	c.ResolveFuncWithParamTag(
-		mediator.RegisterMediatorHandlers,
+		productmediator.RegisterMediatorHandlers,
 		`group:"product-handlers"`,
 	)
 
@@ -43,13 +39,13 @@ func (c *ProductsModuleConfigurator) ConfigureProductsModule() error {
 func (c *ProductsModuleConfigurator) MapProductsEndpoints() error {
 	// config endpoints
 	c.ResolveFuncWithParamTag(
-		endpoints.RegisterEndpoints,
+		productendpoints.RegisterEndpoints,
 		`group:"product-routes"`,
 	)
 
 	// config Products Grpc Endpoints
 	c.ResolveFunc(
-		func(catalogsGrpcServer grpcServer.GrpcServer, grpcService *grpc.ProductGrpcServiceServer) error {
+		func(catalogsGrpcServer grpcServer.Server, grpcService *productgrpc.ServiceServer) error {
 			catalogsGrpcServer.GrpcServiceBuilder().
 				RegisterRoutes(func(server *googleGrpc.Server) {
 					productsservice.RegisterProductsServiceServer(

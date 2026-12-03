@@ -1,13 +1,17 @@
-package v1
+package creatingproductv1
 
 import (
 	"time"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/cqrs"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
-
 	validation "github.com/go-ozzo/ozzo-validation"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	uuid "github.com/satori/go.uuid"
+)
+
+const (
+	maxNameLength        = 255
+	maxDescriptionLength = 5000
 )
 
 // https://echo.labstack.com/guide/request/
@@ -22,7 +26,7 @@ type CreateProduct struct {
 	CreatedAt   time.Time
 }
 
-// NewCreateProduct Create a new product
+// NewCreateProduct Create a new product.
 func NewCreateProduct(
 	name string,
 	description string,
@@ -40,19 +44,24 @@ func NewCreateProduct(
 	return command
 }
 
-// NewCreateProductWithValidation Create a new product with inline validation - for defensive programming and ensuring validation even without using middleware
+// NewCreateProductWithValidation Create a new product with inline validation - for defensive programming and ensuring validation even without using middleware.
 func NewCreateProductWithValidation(
 	name string,
 	description string,
 	price float64,
 ) (*CreateProduct, error) {
 	command := NewCreateProduct(name, description, price)
-	err := command.Validate()
+	if err := command.Validate(); err != nil {
+		return nil, err
+	}
 
-	return command, err
+	return command, nil
 }
 
-func (c *CreateProduct) isTxRequest(){
+// IsTxRequest for enabling transactions on the mediatr pipeline
+//
+//nolint:unused // satisfies cqrs.TxRequest, the pipeline reads it via an interface assertion
+func (c *CreateProduct) isTxRequest() {
 }
 
 func (c *CreateProduct) Validate() error {
@@ -62,12 +71,12 @@ func (c *CreateProduct) Validate() error {
 		validation.Field(
 			&c.Name,
 			validation.Required,
-			validation.Length(0, 255),
+			validation.Length(0, maxNameLength),
 		),
 		validation.Field(
 			&c.Description,
 			validation.Required,
-			validation.Length(0, 5000),
+			validation.Length(0, maxDescriptionLength),
 		),
 		validation.Field(
 			&c.Price,

@@ -26,7 +26,6 @@ const docTemplate = `{
                     "application/json"
                 ],
                 "produces": [
-                    "application/json"
                 ],
                 "tags": [
                     "Products"
@@ -61,13 +60,10 @@ const docTemplate = `{
             "post": {
                 "description": "Create new product item",
                 "consumes": [
-                    "application/json"
                 ],
                 "produces": [
-                    "application/json"
                 ],
                 "tags": [
-                    "Products"
                 ],
                 "summary": "Create product",
                 "parameters": [
@@ -95,13 +91,10 @@ const docTemplate = `{
             "get": {
                 "description": "Search products",
                 "consumes": [
-                    "application/json"
                 ],
                 "produces": [
-                    "application/json"
                 ],
                 "tags": [
-                    "Products"
                 ],
                 "summary": "Search products",
                 "parameters": [
@@ -125,13 +118,10 @@ const docTemplate = `{
             "get": {
                 "description": "Get product by id",
                 "consumes": [
-                    "application/json"
                 ],
                 "produces": [
-                    "application/json"
                 ],
                 "tags": [
-                    "Products"
                 ],
                 "summary": "Get product by id",
                 "parameters": [
@@ -155,13 +145,10 @@ const docTemplate = `{
             "put": {
                 "description": "Update existing product",
                 "consumes": [
-                    "application/json"
                 ],
                 "produces": [
-                    "application/json"
                 ],
                 "tags": [
-                    "Products"
                 ],
                 "summary": "Update product",
                 "parameters": [
@@ -191,13 +178,10 @@ const docTemplate = `{
             "delete": {
                 "description": "Delete existing product",
                 "consumes": [
-                    "application/json"
                 ],
                 "produces": [
-                    "application/json"
                 ],
                 "tags": [
-                    "Products"
                 ],
                 "summary": "Delete product",
                 "parameters": [

@@ -4,33 +4,32 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp/contracts"
-	echocontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/customecho/contracts"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/config"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/configurations"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/configurations/catalogs/infrastructure"
-
 	"github.com/labstack/echo/v4"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
+	echocontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/customecho/contracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/config"
+	productconfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/configurations"
+	catalogsinfrastructure "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/configurations/catalogs/infrastructure"
 )
 
-type CatalogsServiceConfigurator struct {
+type ServiceConfigurator struct {
 	contracts.Application
-	infrastructureConfigurator *infrastructure.InfrastructureConfigurator
-	productsModuleConfigurator *configurations.ProductsModuleConfigurator
+	infrastructureConfigurator *catalogsinfrastructure.InfrastructureConfigurator
+	productsModuleConfigurator *productconfigurations.ProductsModuleConfigurator
 }
 
-func NewCatalogsServiceConfigurator(app contracts.Application) *CatalogsServiceConfigurator {
-	infraConfigurator := infrastructure.NewInfrastructureConfigurator(app)
-	productModuleConfigurator := configurations.NewProductsModuleConfigurator(app)
+func NewServiceConfigurator(app contracts.Application) *ServiceConfigurator {
+	infraConfigurator := catalogsinfrastructure.NewInfrastructureConfigurator(app)
+	productModuleConfigurator := productconfigurations.NewProductsModuleConfigurator(app)
 
-	return &CatalogsServiceConfigurator{
+	return &ServiceConfigurator{
 		Application:                app,
 		infrastructureConfigurator: infraConfigurator,
 		productsModuleConfigurator: productModuleConfigurator,
 	}
 }
 
-func (ic *CatalogsServiceConfigurator) ConfigureCatalogs() {
+func (ic *ServiceConfigurator) ConfigureCatalogs() {
 	// Shared
 	// Infrastructure
 	ic.infrastructureConfigurator.ConfigInfrastructures()
@@ -43,10 +42,10 @@ func (ic *CatalogsServiceConfigurator) ConfigureCatalogs() {
 	ic.productsModuleConfigurator.ConfigureProductsModule()
 }
 
-func (ic *CatalogsServiceConfigurator) MapCatalogsEndpoints() {
+func (ic *ServiceConfigurator) MapCatalogsEndpoints() {
 	// Shared
 	ic.ResolveFunc(
-		func(catalogsServer echocontracts.EchoHttpServer, cfg *config.Config) error {
+		func(catalogsServer echocontracts.EchoHTTPServer, cfg *config.Config) error {
 			catalogsServer.SetupDefaultMiddlewares()
 
 			// config catalogs root endpoint

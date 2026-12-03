@@ -1,47 +1,46 @@
-package v1
+package gettingproductbyidv1
 
 import (
 	"context"
 	"fmt"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/cqrs"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/gormdbcontext"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/gormdbcontext"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	dtoV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproductbyid/v1/dtos"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
-
+	dtoV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtosv1"
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
+	productmodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
 type GetProductByIDHandler struct {
-	fxparams.ProductHandlerParams
+	productfxparams.ProductHandlerParams
 }
 
 func NewGetProductByIDHandler(
-	params fxparams.ProductHandlerParams,
-) cqrs.RequestHandlerWithRegisterer[*GetProductById, *dtos.GetProductByIdResponseDto] {
+	params productfxparams.ProductHandlerParams,
+) cqrs.RequestHandlerWithRegisterer[*GetProductByID, *GetProductByIDResponseDto] {
 	return &GetProductByIDHandler{
 		ProductHandlerParams: params,
 	}
 }
 
 func (c *GetProductByIDHandler) RegisterHandler() error {
-	return mediatr.RegisterRequestHandler[*GetProductById, *dtos.GetProductByIdResponseDto](
+	return mediatr.RegisterRequestHandler[*GetProductByID, *GetProductByIDResponseDto](
 		c,
 	)
 }
 
 func (c *GetProductByIDHandler) Handle(
 	ctx context.Context,
-	query *GetProductById,
-) (*dtos.GetProductByIdResponseDto, error) {
-	product, err := gormdbcontext.FindModelByID[*datamodels.ProductDataModel, *models.Product](
+	query *GetProductByID,
+) (*GetProductByIDResponseDto, error) {
+	product, err := gormdbcontext.FindModelByID[*datamodels.ProductDataModel, *productmodels.Product](
 		ctx,
+		c.Mapper,
 		c.CatalogsDBContext,
 		query.ProductID,
 	)
@@ -49,7 +48,7 @@ func (c *GetProductByIDHandler) Handle(
 		return nil, err
 	}
 
-	productDto, err := mapper.Map[*dtoV1.ProductDto](product)
+	productDto, err := mapper.Map[*dtoV1.ProductDto](c.Mapper, product)
 	if err != nil {
 		return nil, customErrors.NewApplicationErrorWrap(
 			err,
@@ -65,5 +64,5 @@ func (c *GetProductByIDHandler) Handle(
 		logger.Fields{"Id": query.ProductID.String()},
 	)
 
-	return &dtos.GetProductByIdResponseDto{Product: productDto}, nil
+	return &GetProductByIDResponseDto{Product: productDto}, nil
 }

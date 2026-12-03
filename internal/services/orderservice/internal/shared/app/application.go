@@ -1,16 +1,15 @@
 package app
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config/environment"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders"
-
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	ordersconfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders"
 	"go.uber.org/fx"
 )
 
 type OrdersApplication struct {
-	*orders.OrdersServiceConfigurator
+	*ordersconfigurations.OrdersServiceConfigurator
 }
 
 func NewOrdersApplication(
@@ -21,7 +20,8 @@ func NewOrdersApplication(
 	environment environment.Environment,
 ) *OrdersApplication {
 	app := fxapp.NewApplication(providers, decorates, options, logger, environment)
+
 	return &OrdersApplication{
-		OrdersServiceConfigurator: orders.NewOrdersServiceConfigurator(app),
+		OrdersServiceConfigurator: ordersconfigurations.NewOrdersServiceConfigurator(app),
 	}
 }

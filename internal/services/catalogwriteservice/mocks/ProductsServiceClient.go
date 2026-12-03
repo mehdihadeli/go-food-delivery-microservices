@@ -95,8 +95,8 @@ func (_c *ProductsServiceClient_CreateProduct_Call) RunAndReturn(run func(contex
 	return _c
 }
 
-// GetProductById provides a mock function with given fields: ctx, in, opts
-func (_m *ProductsServiceClient) GetProductById(ctx context.Context, in *productsservice.GetProductByIdReq, opts ...grpc.CallOption) (*productsservice.GetProductByIdRes, error) {
+// GetProductByID provides a mock function with given fields: ctx, in, opts
+func (_m *ProductsServiceClient) GetProductByID(ctx context.Context, in *productsservice.GetProductByIdReq, opts ...grpc.CallOption) (*productsservice.GetProductByIdRes, error) {
 	_va := make([]interface{}, len(opts))
 	for _i := range opts {
 		_va[_i] = opts[_i]
@@ -128,21 +128,21 @@ func (_m *ProductsServiceClient) GetProductById(ctx context.Context, in *product
 	return r0, r1
 }
 
-// ProductsServiceClient_GetProductById_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductById'
-type ProductsServiceClient_GetProductById_Call struct {
+// ProductsServiceClient_GetProductByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductByID'
+type ProductsServiceClient_GetProductByID_Call struct {
 	*mock.Call
 }
 
-// GetProductById is a helper method to define mock.On call
+// GetProductByID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - in *products_service.GetProductByIdReq
 //   - opts ...grpc.CallOption
-func (_e *ProductsServiceClient_Expecter) GetProductById(ctx interface{}, in interface{}, opts ...interface{}) *ProductsServiceClient_GetProductById_Call {
-	return &ProductsServiceClient_GetProductById_Call{Call: _e.mock.On("GetProductById",
+func (_e *ProductsServiceClient_Expecter) GetProductByID(ctx interface{}, in interface{}, opts ...interface{}) *ProductsServiceClient_GetProductByID_Call {
+	return &ProductsServiceClient_GetProductByID_Call{Call: _e.mock.On("GetProductByID",
 		append([]interface{}{ctx, in}, opts...)...)}
 }
 
-func (_c *ProductsServiceClient_GetProductById_Call) Run(run func(ctx context.Context, in *productsservice.GetProductByIdReq, opts ...grpc.CallOption)) *ProductsServiceClient_GetProductById_Call {
+func (_c *ProductsServiceClient_GetProductByID_Call) Run(run func(ctx context.Context, in *productsservice.GetProductByIdReq, opts ...grpc.CallOption)) *ProductsServiceClient_GetProductByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		variadicArgs := make([]grpc.CallOption, len(args)-2)
 		for i, a := range args[2:] {
@@ -155,12 +155,12 @@ func (_c *ProductsServiceClient_GetProductById_Call) Run(run func(ctx context.Co
 	return _c
 }
 
-func (_c *ProductsServiceClient_GetProductById_Call) Return(_a0 *productsservice.GetProductByIdRes, _a1 error) *ProductsServiceClient_GetProductById_Call {
+func (_c *ProductsServiceClient_GetProductByID_Call) Return(_a0 *productsservice.GetProductByIdRes, _a1 error) *ProductsServiceClient_GetProductByID_Call {
 	_c.Call.Return(_a0, _a1)
 	return _c
 }
 
-func (_c *ProductsServiceClient_GetProductById_Call) RunAndReturn(run func(context.Context, *productsservice.GetProductByIdReq, ...grpc.CallOption) (*productsservice.GetProductByIdRes, error)) *ProductsServiceClient_GetProductById_Call {
+func (_c *ProductsServiceClient_GetProductByID_Call) RunAndReturn(run func(context.Context, *productsservice.GetProductByIdReq, ...grpc.CallOption) (*productsservice.GetProductByIdRes, error)) *ProductsServiceClient_GetProductByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -240,7 +240,8 @@ func (_c *ProductsServiceClient_UpdateProduct_Call) RunAndReturn(run func(contex
 func NewProductsServiceClient(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *ProductsServiceClient {
+},
+) *ProductsServiceClient {
 	mock := &ProductsServiceClient{}
 	mock.Mock.Test(t)
 

@@ -1,13 +1,13 @@
-package infrastructure
+package catalogsinfrastructure
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp/contracts"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	loggingpipelines "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger/pipelines"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/metrics"
-	metricspipelines "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/metrics/mediatr/pipelines"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
-	tracingpipelines "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/mediatr/pipelines"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	loggingpipelines "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/pipelines"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/metrics"
+	metricspipelines "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/metrics/mediatr/pipelines"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
+	tracingpipelines "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/mediatr/pipelines"
 
 	"github.com/mehdihadeli/go-mediatr"
 )

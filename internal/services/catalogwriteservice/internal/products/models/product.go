@@ -1,4 +1,4 @@
-package models
+package productmodels
 
 import (
 	"time"
@@ -6,9 +6,9 @@ import (
 	uuid "github.com/satori/go.uuid"
 )
 
-// Product model
+// Product model.
 type Product struct {
-	Id          uuid.UUID
+	ID          uuid.UUID `json:"Id"`
 	Name        string
 	Description string
 	Price       float64

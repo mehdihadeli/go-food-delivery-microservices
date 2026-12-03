@@ -1,24 +1,22 @@
-package v1
+package updatingproductv1
 
 import (
 	"net/http"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/web/route"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1/dtos"
-
 	"emperror.dev/errors"
 	"github.com/labstack/echo/v4"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
 type updateProductEndpoint struct {
-	fxparams.ProductRouteParams
+	productfxparams.ProductRouteParams
 }
 
 func NewUpdateProductEndpoint(
-	params fxparams.ProductRouteParams,
+	params productfxparams.ProductRouteParams,
 ) route.Endpoint {
 	return &updateProductEndpoint{ProductRouteParams: params}
 }
@@ -33,15 +31,15 @@ func (ep *updateProductEndpoint) MapEndpoint() {
 // @Description Update existing product
 // @Accept json
 // @Produce json
-// @Param UpdateProductRequestDto body dtos.UpdateProductRequestDto true "Product data"
+// @Param UpdateProductRequestDto body UpdateProductRequestDto true "Product data"
 // @Param id path string true "Product ID"
 // @Success 204
-// @Router /api/v1/products/{id} [put]
+// @Router /api/v1/products/{id} [put].
 func (ep *updateProductEndpoint) handler() echo.HandlerFunc {
 	return func(c echo.Context) error {
 		ctx := c.Request().Context()
 
-		request := &dtos.UpdateProductRequestDto{}
+		request := &UpdateProductRequestDto{}
 		if err := c.Bind(request); err != nil {
 			badRequestErr := customErrors.NewBadRequestErrorWrap(
 				err,

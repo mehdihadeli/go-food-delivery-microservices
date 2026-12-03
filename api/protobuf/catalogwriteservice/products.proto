@@ -9,7 +9,7 @@ option go_package = "./;products_service";
 service ProductsService {
   rpc CreateProduct(CreateProductReq) returns (CreateProductRes);
   rpc UpdateProduct(UpdateProductReq) returns (UpdateProductRes);
-  rpc GetProductById(GetProductByIdReq) returns (GetProductByIdRes);
+  rpc GetProductByID(GetProductByIdReq) returns (GetProductByIdRes);
 }
 
 message Product {

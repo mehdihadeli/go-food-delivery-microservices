@@ -1,18 +1,17 @@
-package repositories
+package productrepositories
 
 import (
 	"context"
 	"encoding/json"
 	"fmt"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/attribute"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/contracts/data"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/models"
-
 	"emperror.dev/errors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/attribute"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/utils"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productcontracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 	"github.com/redis/go-redis/v9"
 	attribute2 "go.opentelemetry.io/otel/attribute"
 )
@@ -31,7 +30,7 @@ func NewRedisProductRepository(
 	log logger.Logger,
 	redisClient redis.UniversalClient,
 	tracer tracing.AppTracer,
-) data.ProductCacheRepository {
+) productcontracts.ProductCacheRepository {
 	return &redisProductRepository{
 		log:         log,
 		redisClient: redisClient,
@@ -42,13 +41,14 @@ func NewRedisProductRepository(
 func (r *redisProductRepository) PutProduct(
 	ctx context.Context,
 	key string,
-	product *models.Product,
+	product *productmodels.Product,
 ) error {
 	ctx, span := r.tracer.Start(ctx, "redisRepository.PutProduct")
 	span.SetAttributes(
-		attribute2.String("PrefixKey", r.getRedisProductPrefixKey()),
+		attribute2.String(logFieldPrefixKey, r.getRedisProductPrefixKey()),
 	)
-	span.SetAttributes(attribute2.String("Key", key))
+
+	span.SetAttributes(attribute2.String(logFieldKey, key))
 	defer span.End()
 
 	productBytes, err := json.Marshal(product)
@@ -57,7 +57,7 @@ func (r *redisProductRepository) PutProduct(
 			span,
 			errors.WrapIf(
 				err,
-				"error marshalling product",
+				"error marshaling product",
 			),
 		)
 	}
@@ -75,7 +75,7 @@ func (r *redisProductRepository) PutProduct(
 		)
 	}
 
-	span.SetAttributes(attribute.Object("Product", product))
+	span.SetAttributes(attribute.Object(logFieldProduct, product))
 
 	r.log.Infow(
 		fmt.Sprintf(
@@ -84,25 +84,26 @@ func (r *redisProductRepository) PutProduct(
 			r.getRedisProductPrefixKey(),
 		),
 		logger.Fields{
-			"Product":   product,
-			"Id":        product.ProductId,
-			"Key":       key,
-			"PrefixKey": r.getRedisProductPrefixKey(),
+			logFieldProduct:   product,
+			logFieldID:        product.ProductID,
+			logFieldKey:       key,
+			logFieldPrefixKey: r.getRedisProductPrefixKey(),
 		},
 	)
 
 	return nil
 }
 
-func (r *redisProductRepository) GetProductById(
+func (r *redisProductRepository) GetProductByID(
 	ctx context.Context,
 	key string,
-) (*models.Product, error) {
+) (*productmodels.Product, error) {
 	ctx, span := r.tracer.Start(ctx, "redisRepository.GetProductById")
 	span.SetAttributes(
-		attribute2.String("PrefixKey", r.getRedisProductPrefixKey()),
+		attribute2.String(logFieldPrefixKey, r.getRedisProductPrefixKey()),
 	)
-	span.SetAttributes(attribute2.String("Key", key))
+
+	span.SetAttributes(attribute2.String(logFieldKey, key))
 	defer span.End()
 
 	productBytes, err := r.redisClient.HGet(ctx, r.getRedisProductPrefixKey(), key).
@@ -124,12 +125,12 @@ func (r *redisProductRepository) GetProductById(
 		)
 	}
 
-	var product models.Product
+	var product productmodels.Product
 	if err := json.Unmarshal(productBytes, &product); err != nil {
 		return nil, utils.TraceErrStatusFromSpan(span, err)
 	}
 
-	span.SetAttributes(attribute.Object("Product", product))
+	span.SetAttributes(attribute.Object(logFieldProduct, product))
 
 	r.log.Infow(
 		fmt.Sprintf(
@@ -138,10 +139,10 @@ func (r *redisProductRepository) GetProductById(
 			r.getRedisProductPrefixKey(),
 		),
 		logger.Fields{
-			"Product":   product,
-			"Id":        product.ProductId,
-			"Key":       key,
-			"PrefixKey": r.getRedisProductPrefixKey(),
+			logFieldProduct:   product,
+			logFieldID:        product.ProductID,
+			logFieldKey:       key,
+			logFieldPrefixKey: r.getRedisProductPrefixKey(),
 		},
 	)
 
@@ -154,9 +155,10 @@ func (r *redisProductRepository) DeleteProduct(
 ) error {
 	ctx, span := r.tracer.Start(ctx, "redisRepository.DeleteProduct")
 	span.SetAttributes(
-		attribute2.String("PrefixKey", r.getRedisProductPrefixKey()),
+		attribute2.String(logFieldPrefixKey, r.getRedisProductPrefixKey()),
 	)
-	span.SetAttributes(attribute2.String("Key", key))
+
+	span.SetAttributes(attribute2.String(logFieldKey, key))
 	defer span.End()
 
 	if err := r.redisClient.HDel(ctx, r.getRedisProductPrefixKey(), key).Err(); err != nil {
@@ -178,7 +180,7 @@ func (r *redisProductRepository) DeleteProduct(
 			key,
 			r.getRedisProductPrefixKey(),
 		),
-		logger.Fields{"Key": key, "PrefixKey": r.getRedisProductPrefixKey()},
+		logger.Fields{logFieldKey: key, logFieldPrefixKey: r.getRedisProductPrefixKey()},
 	)
 
 	return nil
@@ -186,8 +188,9 @@ func (r *redisProductRepository) DeleteProduct(
 
 func (r *redisProductRepository) DeleteAllProducts(ctx context.Context) error {
 	ctx, span := r.tracer.Start(ctx, "redisRepository.DeleteAllProducts")
+
 	span.SetAttributes(
-		attribute2.String("PrefixKey", r.getRedisProductPrefixKey()),
+		attribute2.String(logFieldPrefixKey, r.getRedisProductPrefixKey()),
 	)
 	defer span.End()
 
@@ -203,7 +206,7 @@ func (r *redisProductRepository) DeleteAllProducts(ctx context.Context) error {
 
 	r.log.Infow(
 		"all products deleted",
-		logger.Fields{"PrefixKey": r.getRedisProductPrefixKey()},
+		logger.Fields{logFieldPrefixKey: r.getRedisProductPrefixKey()},
 	)
 
 	return nil

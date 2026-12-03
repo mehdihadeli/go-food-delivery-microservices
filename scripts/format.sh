@@ -7,17 +7,26 @@
 set -e
 
 readonly service="$1"
+shift
 
-if [ "$service" = "pkg" ]; then
-      cd "./internal/pkg"
-# Check if input is not empty or null
-elif [ -n "$service"  ]; then
-    cd "./internal/services/$service"
+source "$(dirname "$0")/modules.sh"
+
+readonly module="$(module_path "$service")"
+if [ -n "$module" ]; then
+    cd "$module"
+fi
+
+# Formats the given files (relative to the module), or the whole module when none
+# are given. The pre-commit hook passes only the staged files.
+if [ "$#" -gt 0 ]; then
+    targets=("$@")
+else
+    targets=(".")
 fi
 
 # https://github.com/segmentio/golines
 # # will do `gofmt` internally
-golines -m 120 -w --ignore-generated .
+golines -m 120 -w --ignore-generated "${targets[@]}"
 
 
 # # https://pkg.go.dev/golang.org/x/tools/cmd/goimports
@@ -31,11 +40,11 @@ golines -m 120 -w --ignore-generated .
 # -rm-unused, -set-alias have some errors ---> goimports-reviser -rm-unused -set-alias -format -recursive ./...
 # goimports-reviser -company-prefixes "github.com/mehdihadeli" -project-name "github.com/mehdihadeli/go-food-delivery-microservices" -rm-unused -set-alias -imports-order "std,general,company,project,blanked,dotted" -recursive ./...
 
-gci write --skip-generated -s standard -s "prefix(github.com/mehdihadeli/go-food-delivery-microservices)" -s default -s blank -s dot --custom-order  .
+gci write --skip-generated -s standard -s default --custom-order "${targets[@]}"
 
 # https://golang.org/cmd/gofmt/
 # gofmt -w .
 
 # https://github.com/mvdan/gofumpt
 # will do `gofmt` internally
-gofumpt -l -w .
+gofumpt -l -w "${targets[@]}"

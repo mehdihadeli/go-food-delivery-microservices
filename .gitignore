@@ -17,9 +17,6 @@
 # Dependency directories (remove the comment below to include it)
 # vendor/
 
-# Go workspace file
-go.work
-
 # Tools
 .idea
 .idea/*
@@ -190,3 +187,6 @@ dist
 .cycle/
 
 .env
+
+# SQLite files written by local runs and SQLite-backed tests
+*.db

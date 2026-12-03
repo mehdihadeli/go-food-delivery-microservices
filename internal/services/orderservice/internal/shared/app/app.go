@@ -1,6 +1,6 @@
 package app
 
-import "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders"
+import ordersconfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders"
 
 type App struct{}
 
@@ -11,7 +11,7 @@ func NewApp() *App {
 func (a *App) Run() {
 	// configure dependencies
 	appBuilder := NewOrdersApplicationBuilder()
-	appBuilder.ProvideModule(orders.OrderServiceModule)
+	appBuilder.ProvideModule(ordersconfigurations.OrderServiceModule)
 
 	app := appBuilder.Build()
 

@@ -9,20 +9,19 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config/environment"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger/external/fxlog"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger/zap"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
-	gormPostgres "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/gormdbcontext"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/scopes"
+	"emperror.dev/errors"
+	"github.com/brianvoe/gofakeit/v6"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/external/fxlog"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/zap"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
+	gormPostgres "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/gormdbcontext"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/scopes"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations/mappings"
 	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
-
-	"emperror.dev/errors"
-	"github.com/brianvoe/gofakeit/v6"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/fx"
@@ -35,6 +34,7 @@ type DBContextTestSuite struct {
 	suite.Suite
 	items      []*datamodel.ProductDataModel
 	dbContext  *CatalogsGormDBContext
+	Mapper     *mapper.Mapper
 	app        *fxtest.App
 	dbFilePath string
 }
@@ -48,23 +48,24 @@ func TestDBContextTestSuite(t *testing.T) {
 func (s *DBContextTestSuite) Test_FindProductByID() {
 	s.Require().NotNil(s.dbContext)
 
-	id := s.items[0].Id
+	id := s.items[0].ID
 
-	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *models.Product](
+	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
+		s.Mapper,
 		s.dbContext,
 		id,
 	)
 	s.Require().NoError(err)
 	s.Require().NotNil(p)
 
-	s.Assert().Equal(p.Id, id)
+	s.Assert().Equal(p.ID, id)
 }
 
 func (s *DBContextTestSuite) Test_ExistsProductByID() {
 	s.Require().NotNil(s.dbContext)
 
-	id := s.items[0].Id
+	id := s.items[0].ID
 
 	exist := gormdbcontext.Exists[*datamodel.ProductDataModel](
 		context.Background(),
@@ -91,7 +92,7 @@ func (s *DBContextTestSuite) Test_NoneExistsProductByID() {
 func (s *DBContextTestSuite) Test_DeleteProductByID() {
 	s.Require().NotNil(s.dbContext)
 
-	id := s.items[0].Id
+	id := s.items[0].ID
 
 	err := gormdbcontext.DeleteDataModelByID[*datamodel.ProductDataModel](
 		context.Background(),
@@ -100,8 +101,9 @@ func (s *DBContextTestSuite) Test_DeleteProductByID() {
 	)
 	s.Require().NoError(err)
 
-	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *models.Product](
+	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
+		s.Mapper,
 		s.dbContext,
 		id,
 	)
@@ -127,39 +129,42 @@ func (s *DBContextTestSuite) Test_DeleteProductByID() {
 func (s *DBContextTestSuite) Test_CreateProduct() {
 	s.Require().NotNil(s.dbContext)
 
-	item := &models.Product{
-		Id:          uuid.NewV4(),
+	item := &productmodels.Product{
+		ID:          uuid.NewV4(),
 		Name:        gofakeit.Name(),
 		Description: gofakeit.AdjectiveDescriptive(),
 		Price:       gofakeit.Price(100, 1000),
 	}
 
-	res, err := gormdbcontext.AddModel[*datamodel.ProductDataModel, *models.Product](
+	res, err := gormdbcontext.AddModel[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
+		s.Mapper,
 		s.dbContext,
 		item,
 	)
 	s.Require().NoError(err)
 
-	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *models.Product](
+	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
+		s.Mapper,
 		s.dbContext,
-		item.Id,
+		item.ID,
 	)
 	s.Require().NoError(err)
 	s.Require().NotNil(p)
 
-	s.Assert().Equal(p.Id, item.Id)
-	s.Assert().Equal(p.Id, res.Id)
+	s.Assert().Equal(p.ID, item.ID)
+	s.Assert().Equal(p.ID, res.ID)
 }
 
 func (s *DBContextTestSuite) Test_UpdateProduct() {
 	s.Require().NotNil(s.dbContext)
 
-	id := s.items[0].Id
+	id := s.items[0].ID
 
-	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *models.Product](
+	p, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
+		s.Mapper,
 		s.dbContext,
 		id,
 	)
@@ -169,15 +174,17 @@ func (s *DBContextTestSuite) Test_UpdateProduct() {
 	item := p
 	item.Name = newName
 
-	res, err := gormdbcontext.UpdateModel[*datamodel.ProductDataModel, *models.Product](
+	res, err := gormdbcontext.UpdateModel[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
+		s.Mapper,
 		s.dbContext,
 		item,
 	)
 	s.Require().NoError(err)
 
-	p2, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *models.Product](
+	p2, err := gormdbcontext.FindModelByID[*datamodel.ProductDataModel, *productmodels.Product](
 		context.Background(),
+		s.Mapper,
 		s.dbContext,
 		id,
 	)
@@ -190,7 +197,8 @@ func (s *DBContextTestSuite) Test_UpdateProduct() {
 // TestSuite Hooks
 
 func (s *DBContextTestSuite) SetupTest() {
-	err := mappings.ConfigureProductsMappings()
+	s.Mapper = mapper.NewMapper()
+	err := productmappings.ConfigureProductsMappings(s.Mapper)
 	s.Require().NoError(err)
 
 	var gormDBContext *CatalogsGormDBContext
@@ -199,9 +207,9 @@ func (s *DBContextTestSuite) SetupTest() {
 	app := fxtest.New(
 		s.T(),
 		config.ModuleFunc(environment.Test),
-		zap.Module,
-		fxlog.FxLogger,
-		gormPostgres.Module,
+		zap.Module(),
+		fxlog.FxLogger(),
+		gormPostgres.Module(),
 		fx.Decorate(
 			func(cfg *gormPostgres.GormOptions) (*gormPostgres.GormOptions, error) {
 				// using sql-lite with a database file
@@ -217,7 +225,7 @@ func (s *DBContextTestSuite) SetupTest() {
 
 	s.app = app
 	s.dbContext = gormDBContext
-	s.dbFilePath = gormOptions.Dns()
+	s.dbFilePath = gormOptions.DNS()
 
 	s.initDB()
 }
@@ -225,8 +233,6 @@ func (s *DBContextTestSuite) SetupTest() {
 func (s *DBContextTestSuite) TearDownTest() {
 	err := s.cleanupDB()
 	s.Require().NoError(err)
-
-	mapper.ClearMappings()
 
 	s.app.RequireStop()
 }
@@ -264,14 +270,14 @@ func migrateGorm(db *gorm.DB) error {
 func seedData(gormDB *gorm.DB) ([]*datamodel.ProductDataModel, error) {
 	products := []*datamodel.ProductDataModel{
 		{
-			Id:          uuid.NewV4(),
+			ID:          uuid.NewV4(),
 			Name:        gofakeit.Name(),
 			CreatedAt:   time.Now(),
 			Description: gofakeit.AdjectiveDescriptive(),
 			Price:       gofakeit.Price(100, 1000),
 		},
 		{
-			Id:          uuid.NewV4(),
+			ID:          uuid.NewV4(),
 			Name:        gofakeit.Name(),
 			CreatedAt:   time.Now(),
 			Description: gofakeit.AdjectiveDescriptive(),

@@ -5,12 +5,12 @@ set -e
 
 readonly service="$1"
 
+source "$(dirname "$0")/modules.sh"
+
 echo "start building $service"
 
-if [ "$service" = "pkg" ]; then
-    cd "./internal/pkg" && go build ./...
-# Check if input is not empty or null
-elif [ -n "$service"  ]; then
-    cd "./internal/services/$service" && go build ./...
+readonly module="$(module_path "$service")"
+if [ -n "$module" ]; then
+    cd "$module" && go build ./...
 fi
 

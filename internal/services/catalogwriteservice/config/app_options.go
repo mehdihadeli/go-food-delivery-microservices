@@ -3,11 +3,10 @@ package config
 import (
 	"strings"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config/environment"
-	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/reflection/typemapper"
-
 	"github.com/iancoleman/strcase"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
+	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 )
 
 type AppOptions struct {
@@ -15,9 +14,10 @@ type AppOptions struct {
 	ServiceName  string `mapstructure:"serviceName"  env:"serviceName"`
 }
 
-func NewAppOptions(environment environment.Environment) (*AppOptions, error) {
+func NewAppOptions(env environment.Environment) (*AppOptions, error) {
 	optionName := strcase.ToLowerCamel(typeMapper.GetGenericTypeNameByT[AppOptions]())
-	cfg, err := config.BindConfigKey[*AppOptions](optionName, environment)
+
+	cfg, err := config.BindConfigKey[*AppOptions](optionName, env)
 	if err != nil {
 		return nil, err
 	}

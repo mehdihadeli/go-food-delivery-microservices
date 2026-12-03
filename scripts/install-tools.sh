@@ -13,21 +13,35 @@ go install github.com/samlitowitz/goimportcycle/cmd/goimportcycle@latest
 go install -v github.com/incu6us/goimports-reviser/v3@latest
 
 # https://github.com/daixiang0/gci
-go install github.com/daixiang0/gci@latest
+# https://github.com/mvdan/gofumpt
+# https://github.com/segmentio/golines
+# Pinned to the versions the pre-commit hook and the CI format gate use. Bump
+# them in ci.yml's env block too.
+go install github.com/daixiang0/gci@v0.13.6
 
 # https://pkg.go.dev/golang.org/x/tools/cmd/goimports
 go install golang.org/x/tools/cmd/goimports@latest
 
-# https://github.com/mvdan/gofumpt
-go install mvdan.cc/gofumpt@latest
+go install mvdan.cc/gofumpt@v0.7.0
 
-# https://github.com/segmentio/golines
-go install github.com/segmentio/golines@latest
+go install github.com/segmentio/golines@v0.12.2
 
-# https://golangci-lint.run/usage/install/#install-from-source
-go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+# https://golangci-lint.run/docs/welcome/install/local/
+# The /v2 module path is required: the unversioned path still resolves to v1,
+# which rejects configuration in the v2 format and refuses to lint a go 1.27
+# module. It is also built from source here so it is compiled by this toolchain,
+# for the same reason - a prebuilt binary is built with an older Go.
+go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+
+# https://github.com/arch-go/arch-go
+# The /v2 module path is the one that carries the v2 tags; the unversioned path
+# resolves to an unreleased build. Each service keeps its rules in arch-go.yml.
+go install github.com/arch-go/arch-go/v2@v2.1.2
 
 go install github.com/mgechev/revive@latest
+
+# https://github.com/kisielk/errcheck
+go install github.com/kisielk/errcheck@latest
 
 # https://github.com/dominikh/go-tools
 go install honnef.co/go/tools/cmd/staticcheck@latest

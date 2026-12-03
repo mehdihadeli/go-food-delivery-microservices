@@ -4,43 +4,48 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/config/environment"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp/contracts"
-	echocontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/customecho/contracts"
-	migrationcontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/migration/contracts"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/config"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/configurations/catalogs/infrastructure"
-
 	"github.com/labstack/echo/v4"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
+	echocontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/customecho/contracts"
+	migrationcontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/migration/contracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/config"
+	productconfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations"
+	catalogsinfrastructure "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/configurations/catalogs/infrastructure"
 	"gorm.io/gorm"
 )
 
-type CatalogsServiceConfigurator struct {
+type ServiceConfigurator struct {
 	contracts.Application
-	infrastructureConfigurator *infrastructure.InfrastructureConfigurator
-	productsModuleConfigurator *configurations.ProductsModuleConfigurator
+	infrastructureConfigurator *catalogsinfrastructure.InfrastructureConfigurator
+	productsModuleConfigurator *productconfigurations.ProductsModuleConfigurator
 }
 
 func NewCatalogsServiceConfigurator(
 	app contracts.Application,
-) *CatalogsServiceConfigurator {
-	infraConfigurator := infrastructure.NewInfrastructureConfigurator(app)
-	productModuleConfigurator := configurations.NewProductsModuleConfigurator(
+) *ServiceConfigurator {
+	infraConfigurator := catalogsinfrastructure.NewInfrastructureConfigurator(app)
+	productModuleConfigurator := productconfigurations.NewProductsModuleConfigurator(
 		app,
 	)
 
-	return &CatalogsServiceConfigurator{
+	return &ServiceConfigurator{
 		Application:                app,
 		infrastructureConfigurator: infraConfigurator,
 		productsModuleConfigurator: productModuleConfigurator,
 	}
 }
 
-func (ic *CatalogsServiceConfigurator) ConfigureCatalogs() error {
-	// Shared
+func (ic *ServiceConfigurator) ConfigureCatalogs() error {
 	// Infrastructure
 	ic.infrastructureConfigurator.ConfigInfrastructures()
+
+	// Modules
+	// Product module
+	err := ic.productsModuleConfigurator.ConfigureProductsModule()
+	if err != nil {
+		return err
+	}
 
 	// Shared
 	// Catalogs configurations
@@ -62,17 +67,13 @@ func (ic *CatalogsServiceConfigurator) ConfigureCatalogs() error {
 		},
 	)
 
-	// Modules
-	// Product module
-	err := ic.productsModuleConfigurator.ConfigureProductsModule()
-
-	return err
+	return nil
 }
 
-func (ic *CatalogsServiceConfigurator) MapCatalogsEndpoints() error {
+func (ic *ServiceConfigurator) MapCatalogsEndpoints() error {
 	// Shared
 	ic.ResolveFunc(
-		func(catalogsServer echocontracts.EchoHttpServer, options *config.AppOptions) error {
+		func(catalogsServer echocontracts.EchoHTTPServer, options *config.AppOptions) error {
 			catalogsServer.SetupDefaultMiddlewares()
 
 			// config catalogs root endpoint

@@ -1,46 +1,53 @@
-package projections
+package orderprojections
 
 import (
 	"context"
 	"fmt"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/messaging/producer"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/es/contracts/projection"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/es/models"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/attribute"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/contracts/repositories"
-	dtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/dtos/v1"
-	createOrderDomainEventsV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creating_order/v1/events/domain_events"
-	createOrderIntegrationEventsV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creating_order/v1/events/integration_events"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/read_models"
-
 	"emperror.dev/errors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/producer"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/contracts/projection"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/attribute"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/utils"
+	creatingorderdomainevents "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1/domainevents"
+	creatingorderintegrationevents "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1/integrationevents"
+	orderreadmodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordercontracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
 	attribute2 "go.opentelemetry.io/otel/attribute"
 )
 
+const (
+	logKeyID        = "Id"
+	logKeyMessageID = "MessageId"
+)
+
 type mongoOrderProjection struct {
-	mongoOrderRepository repositories.OrderMongoRepository
+	mongoOrderRepository ordercontracts.OrderMongoRepository
 	rabbitmqProducer     producer.Producer
 	logger               logger.Logger
 	tracer               tracing.AppTracer
+	mapper               *mapper.Mapper
 }
 
 func NewMongoOrderProjection(
-	mongoOrderRepository repositories.OrderMongoRepository,
+	mongoOrderRepository ordercontracts.OrderMongoRepository,
 	rabbitmqProducer producer.Producer,
 	logger logger.Logger,
 	tracer tracing.AppTracer,
+	m *mapper.Mapper,
 ) projection.IProjection {
 	return &mongoOrderProjection{
 		mongoOrderRepository: mongoOrderRepository,
 		rabbitmqProducer:     rabbitmqProducer,
 		logger:               logger,
 		tracer:               tracer,
+		mapper:               m,
 	}
 }
 
@@ -50,7 +57,7 @@ func (m mongoOrderProjection) ProcessEvent(
 ) error {
 	// Handling and projecting event to elastic read model
 	switch evt := streamEvent.Event.(type) {
-	case *createOrderDomainEventsV1.OrderCreatedV1:
+	case *creatingorderdomainevents.OrderCreatedV1:
 		return m.onOrderCreated(ctx, evt)
 	}
 
@@ -59,14 +66,15 @@ func (m mongoOrderProjection) ProcessEvent(
 
 func (m *mongoOrderProjection) onOrderCreated(
 	ctx context.Context,
-	evt *createOrderDomainEventsV1.OrderCreatedV1,
+	evt *creatingorderdomainevents.OrderCreatedV1,
 ) error {
 	ctx, span := m.tracer.Start(ctx, "mongoOrderProjection.onOrderCreated")
 	span.SetAttributes(attribute.Object("Event", evt))
-	span.SetAttributes(attribute2.String("OrderId", evt.OrderId.String()))
+
+	span.SetAttributes(attribute2.String("OrderId", evt.OrderID.String()))
 	defer span.End()
 
-	items, err := mapper.Map[[]*read_models.ShopItemReadModel](evt.ShopItems)
+	items, err := mapper.Map[[]*orderreadmodels.ShopItemReadModel](m.mapper, evt.ShopItems)
 	if err != nil {
 		return errors.WrapIf(
 			err,
@@ -74,13 +82,14 @@ func (m *mongoOrderProjection) onOrderCreated(
 		)
 	}
 
-	orderRead := read_models.NewOrderReadModel(
-		evt.OrderId,
+	orderRead := orderreadmodels.NewOrderReadModel(
+		evt.OrderID,
 		items,
 		evt.AccountEmail,
 		evt.DeliveryAddress,
 		evt.DeliveredTime,
 	)
+
 	_, err = m.mongoOrderRepository.CreateOrder(ctx, orderRead)
 	if err != nil {
 		return utils.TraceStatusFromSpan(
@@ -92,7 +101,7 @@ func (m *mongoOrderProjection) onOrderCreated(
 		)
 	}
 
-	orderReadDto, err := mapper.Map[*dtosV1.OrderReadDto](orderRead)
+	orderReadDto, err := mapper.Map[*ordersdtosv1.OrderReadDto](m.mapper, orderRead)
 	if err != nil {
 		return utils.TraceErrStatusFromSpan(
 			span,
@@ -103,7 +112,7 @@ func (m *mongoOrderProjection) onOrderCreated(
 		)
 	}
 
-	orderCreatedEvent := createOrderIntegrationEventsV1.NewOrderCreatedV1(orderReadDto)
+	orderCreatedEvent := creatingorderintegrationevents.NewOrderCreatedV1(orderReadDto)
 
 	err = m.rabbitmqProducer.PublishMessage(ctx, orderCreatedEvent, nil)
 	if err != nil {
@@ -119,17 +128,17 @@ func (m *mongoOrderProjection) onOrderCreated(
 	m.logger.Infow(
 		fmt.Sprintf(
 			"[mongoOrderProjection.onOrderCreated] OrderCreated message with messageId `%s` published to the rabbitmq broker",
-			orderCreatedEvent.MessageId,
+			orderCreatedEvent.MessageID,
 		),
-		logger.Fields{"MessageId": orderCreatedEvent.MessageId, "Id": orderCreatedEvent.OrderId},
+		logger.Fields{logKeyID: orderCreatedEvent.OrderID, logKeyMessageID: orderCreatedEvent.MessageID},
 	)
 
 	m.logger.Infow(
 		fmt.Sprintf(
 			"[mongoOrderProjection.onOrderCreated] order with id '%s' created",
-			orderCreatedEvent.Id,
+			orderCreatedEvent.ID,
 		),
-		logger.Fields{"Id": orderRead.Id, "MessageId": orderCreatedEvent.MessageId},
+		logger.Fields{logKeyID: orderRead.ID, logKeyMessageID: orderCreatedEvent.MessageID},
 	)
 
 	return nil

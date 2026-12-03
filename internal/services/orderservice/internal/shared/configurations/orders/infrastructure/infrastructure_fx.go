@@ -1,21 +1,20 @@
-package infrastructure
+package ordersinfrastructure
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/elasticsearch"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/eventstroredb"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/grpc"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/health"
-	customEcho "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/customecho"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mongodb"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/metrics"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/rabbitmq"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/rabbitmq/configurations"
-	rabbitmq2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/configurations/rabbitmq"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/contracts/params"
-
 	"github.com/go-playground/validator"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/elasticsearch"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/eventstroredb"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/grpc"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/health"
+	customEcho "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/customecho"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mongodb"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/metrics"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/configurations"
+	rabbitmq2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/configurations/rabbitmq"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/orderparams"
 	"go.uber.org/fx"
 )
 
@@ -24,13 +23,13 @@ import (
 var Module = fx.Module(
 	"infrastructurefx",
 	// Modules
-	core.Module,
-	customEcho.Module,
-	grpc.Module,
+	core.Module(),
+	customEcho.Module(),
+	grpc.Module(),
 	mongodb.Module,
-	elasticsearch.Module,
+	elasticsearch.Module(),
 	eventstroredb.ModuleFunc(
-		func(params params.OrderProjectionParams) eventstroredb.ProjectionBuilderFuc {
+		func(params orderparams.OrderProjectionParams) eventstroredb.ProjectionBuilderFuc {
 			return func(builder eventstroredb.ProjectionsBuilder) {
 				builder.AddProjections(params.Projections)
 			}
@@ -43,9 +42,9 @@ var Module = fx.Module(
 			}
 		},
 	),
-	health.Module,
-	tracing.Module,
-	metrics.Module,
+	health.Module(),
+	tracing.Module(),
+	metrics.Module(),
 
 	// Other provides
 	fx.Provide(validator.New),

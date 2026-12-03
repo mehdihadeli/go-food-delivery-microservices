@@ -5,10 +5,10 @@ package mocks
 import (
 	context "context"
 
-	read_models "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/read_models"
+	read_models "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
 	mock "github.com/stretchr/testify/mock"
 
-	utils "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
+	utils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 
 	uuid "github.com/satori/go.uuid"
 )

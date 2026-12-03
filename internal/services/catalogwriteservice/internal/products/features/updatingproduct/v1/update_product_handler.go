@@ -1,31 +1,28 @@
-package v1
+package updatingproductv1
 
 import (
 	"context"
 	"fmt"
 	"net/http"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/cqrs"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/gormdbcontext"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/gormdbcontext"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	dto "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1/events/integrationevents"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
-
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
+	productmodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
 type updateProductHandler struct {
-	fxparams.ProductHandlerParams
+	productfxparams.ProductHandlerParams
 	cqrs.HandlerRegisterer
 }
 
 func NewUpdateProductHandler(
-	params fxparams.ProductHandlerParams,
+	params productfxparams.ProductHandlerParams,
 ) cqrs.RequestHandlerWithRegisterer[*UpdateProduct, *mediatr.Unit] {
 	return &updateProductHandler{
 		ProductHandlerParams: params,
@@ -38,16 +35,13 @@ func (c *updateProductHandler) RegisterHandler() error {
 	)
 }
 
-// IsTxRequest for enabling transactions on the mediatr pipeline
-func (c *updateProductHandler) isTxRequest() {
-}
-
 func (c *updateProductHandler) Handle(
 	ctx context.Context,
 	command *UpdateProduct,
 ) (*mediatr.Unit, error) {
-	product, err := gormdbcontext.FindModelByID[*datamodels.ProductDataModel, *models.Product](
+	product, err := gormdbcontext.FindModelByID[*datamodels.ProductDataModel, *productmodels.Product](
 		ctx,
+		c.Mapper,
 		c.CatalogsDBContext,
 		command.ProductID,
 	)
@@ -56,7 +50,7 @@ func (c *updateProductHandler) Handle(
 			err,
 			http.StatusNotFound,
 			fmt.Sprintf(
-				"product with id `%s` not found",
+				"product with id %#q not found",
 				command.ProductID,
 			),
 		)
@@ -67,8 +61,9 @@ func (c *updateProductHandler) Handle(
 	product.Description = command.Description
 	product.UpdatedAt = command.UpdatedAt
 
-	updatedProduct, err := gormdbcontext.UpdateModel[*datamodels.ProductDataModel, *models.Product](
+	updatedProduct, err := gormdbcontext.UpdateModel[*datamodels.ProductDataModel, *productmodels.Product](
 		ctx,
+		c.Mapper,
 		c.CatalogsDBContext,
 		product,
 	)
@@ -79,15 +74,13 @@ func (c *updateProductHandler) Handle(
 		)
 	}
 
-	productDto, err := mapper.Map[*dto.ProductDto](updatedProduct)
-	if err != nil {
-		return nil, customErrors.NewApplicationErrorWrap(
-			err,
-			"error in the mapping ProductDto",
-		)
-	}
-
-	productUpdated := integrationevents.NewProductUpdatedV1(productDto)
+	productUpdated := productsv1.NewProductUpdatedV1(
+		updatedProduct.ID.String(),
+		updatedProduct.Name,
+		updatedProduct.Description,
+		updatedProduct.Price,
+		updatedProduct.UpdatedAt,
+	)
 
 	err = c.RabbitmqProducer.PublishMessage(ctx, productUpdated, nil)
 	if err != nil {
@@ -107,10 +100,10 @@ func (c *updateProductHandler) Handle(
 
 	c.Log.Infow(
 		fmt.Sprintf(
-			"ProductUpdated message with messageId `%s` published to the rabbitmq broker",
-			productUpdated.MessageId,
+			"ProductUpdated message with messageId %#q published to the rabbitmq broker",
+			productUpdated.MessageID,
 		),
-		logger.Fields{"MessageId": productUpdated.MessageId},
+		logger.Fields{"MessageId": productUpdated.MessageID},
 	)
 
 	return &mediatr.Unit{}, err

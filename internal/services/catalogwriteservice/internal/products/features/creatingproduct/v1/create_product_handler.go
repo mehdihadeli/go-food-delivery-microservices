@@ -1,38 +1,36 @@
-package v1
+package creatingproductv1
 
 import (
 	"context"
 	"fmt"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/cqrs"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/mapper"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/gormdbcontext"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/gormdbcontext"
 	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	dtosv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1/dtos"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1/events/integrationevents"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
-
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
+	productmodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
+const messageIDLogField = "MessageId"
+
 type createProductHandler struct {
-	fxparams.ProductHandlerParams
+	productfxparams.ProductHandlerParams
 }
 
 func NewCreateProductHandler(
-	params fxparams.ProductHandlerParams,
-) cqrs.RequestHandlerWithRegisterer[*CreateProduct, *dtos.CreateProductResponseDto] {
+	params productfxparams.ProductHandlerParams,
+) cqrs.RequestHandlerWithRegisterer[*CreateProduct, *CreateProductResponseDto] {
 	return &createProductHandler{
 		ProductHandlerParams: params,
 	}
 }
 
 func (c *createProductHandler) RegisterHandler() error {
-	return mediatr.RegisterRequestHandler[*CreateProduct, *dtos.CreateProductResponseDto](
+	return mediatr.RegisterRequestHandler[*CreateProduct, *CreateProductResponseDto](
 		c,
 	)
 }
@@ -40,19 +38,20 @@ func (c *createProductHandler) RegisterHandler() error {
 func (c *createProductHandler) Handle(
 	ctx context.Context,
 	command *CreateProduct,
-) (*dtos.CreateProductResponseDto, error) {
-	product := &models.Product{
-		Id:          command.ProductID,
+) (*CreateProductResponseDto, error) {
+	product := &productmodels.Product{
+		ID:          command.ProductID,
 		Name:        command.Name,
 		Description: command.Description,
 		Price:       command.Price,
 		CreatedAt:   command.CreatedAt,
 	}
 
-	var createProductResult *dtos.CreateProductResponseDto
+	var createProductResult *CreateProductResponseDto
 
-	result, err := gormdbcontext.AddModel[*datamodel.ProductDataModel, *models.Product](
+	result, err := gormdbcontext.AddModel[*datamodel.ProductDataModel, *productmodels.Product](
 		ctx,
+		c.Mapper,
 		c.CatalogsDBContext,
 		product,
 	)
@@ -60,16 +59,12 @@ func (c *createProductHandler) Handle(
 		return nil, err
 	}
 
-	productDto, err := mapper.Map[*dtosv1.ProductDto](result)
-	if err != nil {
-		return nil, customErrors.NewApplicationErrorWrap(
-			err,
-			"error in the mapping ProductDto",
-		)
-	}
-
-	productCreated := integrationevents.NewProductCreatedV1(
-		productDto,
+	productCreated := productsv1.NewProductCreatedV1(
+		result.ID.String(),
+		result.Name,
+		result.Description,
+		result.Price,
+		result.CreatedAt,
 	)
 
 	err = c.RabbitmqProducer.PublishMessage(ctx, productCreated, nil)
@@ -82,14 +77,14 @@ func (c *createProductHandler) Handle(
 
 	c.Log.Infow(
 		fmt.Sprintf(
-			"ProductCreated message with messageId `%s` published to the rabbitmq broker",
-			productCreated.MessageId,
+			"ProductCreated message with messageId %#q published to the rabbitmq broker",
+			productCreated.MessageID,
 		),
-		logger.Fields{"MessageId": productCreated.MessageId},
+		logger.Fields{messageIDLogField: productCreated.MessageID},
 	)
 
-	createProductResult = &dtos.CreateProductResponseDto{
-		ProductID: product.Id,
+	createProductResult = &CreateProductResponseDto{
+		ProductID: product.ID,
 	}
 
 	c.Log.Infow(
@@ -99,7 +94,7 @@ func (c *createProductHandler) Handle(
 		),
 		logger.Fields{
 			"Id":        command.ProductID,
-			"MessageId": productCreated.MessageId,
+			"MessageId": productCreated.MessageID,
 		},
 	)
 

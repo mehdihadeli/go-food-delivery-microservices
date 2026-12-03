@@ -1,7 +1,7 @@
-package endpoints
+package productendpoints
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/web/route"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
 )
 
 func RegisterEndpoints(endpoints []route.Endpoint) error {

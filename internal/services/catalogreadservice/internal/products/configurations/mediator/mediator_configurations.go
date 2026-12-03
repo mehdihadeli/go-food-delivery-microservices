@@ -1,32 +1,29 @@
-package mediator
+package productmediator
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/otel/tracing"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/contracts/data"
-	v1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/creating_product/v1"
-	createProductDtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/creating_product/v1/dtos"
-	deleteProductCommandV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/deleting_products/v1/commands"
-	getProductByIdDtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/get_product_by_id/v1/dtos"
-	getProductByIdQueryV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/get_product_by_id/v1/queries"
-	getProductsDtoV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/getting_products/v1/dtos"
-	getProductsQueryV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/getting_products/v1/queries"
-	searchProductsDtosV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/searching_products/v1/dtos"
-	searchProductsQueryV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/searching_products/v1/queries"
-	updateProductCommandV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/updating_products/v1/commands"
-
 	"emperror.dev/errors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
+	createProductV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/creatingproduct/v1"
+	deleteProductCommandV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/deletingproduct/v1"
+	getProductByIDV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/gettingproductbyid/v1"
+	getProductsV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/gettingproducts/v1"
+	searchProductsV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/searchingproduct/v1"
+	updateProductCommandV1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/updatingproduct/v1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productcontracts"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
 func ConfigProductsMediator(
 	logger logger.Logger,
-	mongoProductRepository data.ProductRepository,
-	cacheProductRepository data.ProductCacheRepository,
+	mongoProductRepository productcontracts.ProductRepository,
+	cacheProductRepository productcontracts.ProductCacheRepository,
 	tracer tracing.AppTracer,
+	m *mapper.Mapper,
 ) error {
-	err := mediatr.RegisterRequestHandler[*v1.CreateProduct, *createProductDtosV1.CreateProductResponseDto](
-		v1.NewCreateProductHandler(
+	err := mediatr.RegisterRequestHandler[*createProductV1.CreateProduct, *createProductV1.CreateProductResponseDto](
+		createProductV1.NewCreateProductHandler(
 			logger,
 			mongoProductRepository,
 			cacheProductRepository,
@@ -61,30 +58,32 @@ func ConfigProductsMediator(
 		return errors.WrapIf(err, "error while registering handlers in the mediator")
 	}
 
-	err = mediatr.RegisterRequestHandler[*getProductsQueryV1.GetProducts, *getProductsDtoV1.GetProductsResponseDto](
-		getProductsQueryV1.NewGetProductsHandler(logger, mongoProductRepository, tracer),
+	err = mediatr.RegisterRequestHandler[*getProductsV1.GetProducts, *getProductsV1.GetProductsResponseDto](
+		getProductsV1.NewGetProductsHandler(logger, mongoProductRepository, tracer, m),
 	)
 	if err != nil {
 		return errors.WrapIf(err, "error while registering handlers in the mediator")
 	}
 
-	err = mediatr.RegisterRequestHandler[*searchProductsQueryV1.SearchProducts, *searchProductsDtosV1.SearchProductsResponseDto](
-		searchProductsQueryV1.NewSearchProductsHandler(
+	err = mediatr.RegisterRequestHandler[*searchProductsV1.SearchProducts, *searchProductsV1.SearchProductsResponseDto](
+		searchProductsV1.NewSearchProductsHandler(
 			logger,
 			mongoProductRepository,
 			tracer,
+			m,
 		),
 	)
 	if err != nil {
 		return errors.WrapIf(err, "error while registering handlers in the mediator")
 	}
 
-	err = mediatr.RegisterRequestHandler[*getProductByIdQueryV1.GetProductById, *getProductByIdDtosV1.GetProductByIdResponseDto](
-		getProductByIdQueryV1.NewGetProductByIdHandler(
+	err = mediatr.RegisterRequestHandler[*getProductByIDV1.GetProductByID, *getProductByIDV1.GetProductByIDResponseDto](
+		getProductByIDV1.NewGetProductByIDHandler(
 			logger,
 			mongoProductRepository,
 			cacheProductRepository,
 			tracer,
+			m,
 		),
 	)
 	if err != nil {

@@ -5,7 +5,7 @@ package mocks
 import (
 	context "context"
 
-	utils "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/utils"
+	utils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 	models "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 
 	uuid "github.com/satori/go.uuid"
@@ -178,8 +178,8 @@ func (_c *ProductRepository_GetAllProducts_Call) RunAndReturn(run func(context.C
 	return _c
 }
 
-// GetProductById provides a mock function with given fields: ctx, _a1
-func (_m *ProductRepository) GetProductById(ctx context.Context, _a1 uuid.UUID) (*models.Product, error) {
+// GetProductByID provides a mock function with given fields: ctx, _a1
+func (_m *ProductRepository) GetProductByID(ctx context.Context, _a1 uuid.UUID) (*models.Product, error) {
 	ret := _m.Called(ctx, _a1)
 
 	var r0 *models.Product
@@ -204,31 +204,31 @@ func (_m *ProductRepository) GetProductById(ctx context.Context, _a1 uuid.UUID) 
 	return r0, r1
 }
 
-// ProductRepository_GetProductById_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductById'
-type ProductRepository_GetProductById_Call struct {
+// ProductRepository_GetProductByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductByID'
+type ProductRepository_GetProductByID_Call struct {
 	*mock.Call
 }
 
-// GetProductById is a helper method to define mock.On call
+// GetProductByID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - _a1 uuid.UUID
-func (_e *ProductRepository_Expecter) GetProductById(ctx interface{}, _a1 interface{}) *ProductRepository_GetProductById_Call {
-	return &ProductRepository_GetProductById_Call{Call: _e.mock.On("GetProductById", ctx, _a1)}
+func (_e *ProductRepository_Expecter) GetProductByID(ctx interface{}, _a1 interface{}) *ProductRepository_GetProductByID_Call {
+	return &ProductRepository_GetProductByID_Call{Call: _e.mock.On("GetProductByID", ctx, _a1)}
 }
 
-func (_c *ProductRepository_GetProductById_Call) Run(run func(ctx context.Context, _a1 uuid.UUID)) *ProductRepository_GetProductById_Call {
+func (_c *ProductRepository_GetProductByID_Call) Run(run func(ctx context.Context, _a1 uuid.UUID)) *ProductRepository_GetProductByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run(args[0].(context.Context), args[1].(uuid.UUID))
 	})
 	return _c
 }
 
-func (_c *ProductRepository_GetProductById_Call) Return(_a0 *models.Product, _a1 error) *ProductRepository_GetProductById_Call {
+func (_c *ProductRepository_GetProductByID_Call) Return(_a0 *models.Product, _a1 error) *ProductRepository_GetProductByID_Call {
 	_c.Call.Return(_a0, _a1)
 	return _c
 }
 
-func (_c *ProductRepository_GetProductById_Call) RunAndReturn(run func(context.Context, uuid.UUID) (*models.Product, error)) *ProductRepository_GetProductById_Call {
+func (_c *ProductRepository_GetProductByID_Call) RunAndReturn(run func(context.Context, uuid.UUID) (*models.Product, error)) *ProductRepository_GetProductByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -349,7 +349,8 @@ func (_c *ProductRepository_UpdateProduct_Call) RunAndReturn(run func(context.Co
 func NewProductRepository(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *ProductRepository {
+},
+) *ProductRepository {
 	mock := &ProductRepository{}
 	mock.Mock.Test(t)
 

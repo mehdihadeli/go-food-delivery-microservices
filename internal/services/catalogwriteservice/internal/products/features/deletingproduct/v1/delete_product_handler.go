@@ -1,26 +1,25 @@
-package v1
+package deletingproductv1
 
 import (
 	"context"
 	"fmt"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/core/cqrs"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/postgresgorm/gormdbcontext"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/gormdbcontext"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtos/v1/fxparams"
-	integrationEvents "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/deletingproduct/v1/events/integrationevents"
-
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
 type deleteProductHandler struct {
-	fxparams.ProductHandlerParams
+	productfxparams.ProductHandlerParams
 }
 
 func NewDeleteProductHandler(
-	params fxparams.ProductHandlerParams,
+	params productfxparams.ProductHandlerParams,
 ) cqrs.RequestHandlerWithRegisterer[*DeleteProduct, *mediatr.Unit] {
 	return &deleteProductHandler{
 		ProductHandlerParams: params,
@@ -33,10 +32,6 @@ func (c *deleteProductHandler) RegisterHandler() error {
 	)
 }
 
-// IsTxRequest for enabling transactions on the mediatr pipeline
-func (c *deleteProductHandler) isTxRequest() {
-}
-
 func (c *deleteProductHandler) Handle(
 	ctx context.Context,
 	command *DeleteProduct,
@@ -46,7 +41,7 @@ func (c *deleteProductHandler) Handle(
 		return nil, err
 	}
 
-	productDeleted := integrationEvents.NewProductDeletedV1(
+	productDeleted := productsv1.NewProductDeletedV1(
 		command.ProductID.String(),
 	)
 
@@ -60,9 +55,9 @@ func (c *deleteProductHandler) Handle(
 	c.Log.Infow(
 		fmt.Sprintf(
 			"ProductDeleted message with messageId '%s' published to the rabbitmq broker",
-			productDeleted.MessageId,
+			productDeleted.MessageID,
 		),
-		logger.Fields{"MessageId": productDeleted.MessageId},
+		logger.Fields{"MessageId": productDeleted.MessageID},
 	)
 
 	c.Log.Infow(

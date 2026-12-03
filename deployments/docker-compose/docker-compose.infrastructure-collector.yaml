@@ -240,7 +240,7 @@ services:
   # https://stackoverflow.com/questions/65272764/ports-are-not-available-listen-tcp-0-0-0-0-50070-bind-an-attempt-was-made-to
   # EVENTSTORE_MEM_DB=true, it tells the EventStoreDB container to use an in-memory database, which means that any data stored in EventStoreDB will not be persisted between container restarts. Once the container is stopped or restarted, all data will be lost.
   eventstore:
-    image: eventstore/eventstore:latest
+    image: eventstore/eventstore:21.10.8-buster-slim
     pull_policy: if_not_present
     container_name: eventstore
     restart: unless-stopped

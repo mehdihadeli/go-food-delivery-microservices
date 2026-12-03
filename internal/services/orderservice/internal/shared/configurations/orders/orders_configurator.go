@@ -1,29 +1,28 @@
-package orders
+package ordersconfigurations
 
 import (
 	"fmt"
 	"net/http"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/fxapp/contracts"
-	echocontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/pkg/http/customecho/contracts"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/config"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/configurations"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders/infrastructure"
-
 	"github.com/labstack/echo/v4"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
+	echocontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/customecho/contracts"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/config"
+	orderconfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/configurations"
+	ordersinfrastructure "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders/infrastructure"
 )
 
 type OrdersServiceConfigurator struct {
 	contracts.Application
-	infrastructureConfigurator *infrastructure.InfrastructureConfigurator
-	ordersModuleConfigurator   *configurations.OrdersModuleConfigurator
+	infrastructureConfigurator *ordersinfrastructure.InfrastructureConfigurator
+	ordersModuleConfigurator   *orderconfigurations.OrdersModuleConfigurator
 }
 
 func NewOrdersServiceConfigurator(
 	app contracts.Application,
 ) *OrdersServiceConfigurator {
-	infraConfigurator := infrastructure.NewInfrastructureConfigurator(app)
-	ordersModuleConfigurator := configurations.NewOrdersModuleConfigurator(app)
+	infraConfigurator := ordersinfrastructure.NewInfrastructureConfigurator(app)
+	ordersModuleConfigurator := orderconfigurations.NewOrdersModuleConfigurator(app)
 
 	return &OrdersServiceConfigurator{
 		Application:                app,
@@ -48,7 +47,7 @@ func (ic *OrdersServiceConfigurator) ConfigureOrders() {
 func (ic *OrdersServiceConfigurator) MapOrdersEndpoints() {
 	// Shared
 	ic.ResolveFunc(
-		func(ordersServer echocontracts.EchoHttpServer, cfg *config.Config) error {
+		func(ordersServer echocontracts.EchoHTTPServer, cfg *config.Config) error {
 			ordersServer.SetupDefaultMiddlewares()
 
 			// config orders root endpoint
