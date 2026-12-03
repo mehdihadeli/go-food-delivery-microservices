@@ -7,6 +7,6 @@ type ShopItemReadModel struct {
 	Price       float64 `json:"price,omitempty"       bson:"price,omitempty"`
 }
 
-func NewShopItemReadModel(title string, description string, quantity uint64, price float64) *ShopItemReadModel {
+func NewShopItemReadModel(title, description string, quantity uint64, price float64) *ShopItemReadModel {
 	return &ShopItemReadModel{Title: title, Description: description, Quantity: quantity, Price: price}
 }

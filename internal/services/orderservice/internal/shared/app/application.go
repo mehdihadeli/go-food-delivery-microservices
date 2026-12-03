@@ -4,8 +4,7 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders"
-
+	ordersconfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders"
 	"go.uber.org/fx"
 )
 
@@ -21,6 +20,7 @@ func NewOrdersApplication(
 	environment environment.Environment,
 ) *OrdersApplication {
 	app := fxapp.NewApplication(providers, decorates, options, logger, environment)
+
 	return &OrdersApplication{
 		OrdersServiceConfigurator: ordersconfigurations.NewOrdersServiceConfigurator(app),
 	}

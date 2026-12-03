@@ -14,13 +14,15 @@ func NewProjectionsBuilder() ProjectionsBuilder {
 	}
 }
 
-func (p *projectionsBuilder) AddProjection(projection projection.IProjection) ProjectionsBuilder {
-	p.projectionConfiguration.Projections = append(p.projectionConfiguration.Projections, projection)
+func (p *projectionsBuilder) AddProjection(proj projection.IProjection) ProjectionsBuilder {
+	p.projectionConfiguration.Projections = append(p.projectionConfiguration.Projections, proj)
+
 	return p
 }
 
 func (p *projectionsBuilder) AddProjections(projections []projection.IProjection) ProjectionsBuilder {
 	p.projectionConfiguration.Projections = append(p.projectionConfiguration.Projections, projections...)
+
 	return p
 }
 

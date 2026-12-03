@@ -1,6 +1,6 @@
 package productconsts
 
 const (
-	ProductIdIndex = "productId"
-	ProductId      = "productId"
+	ProductIDIndex = "productId"
+	ProductID      = "productId"
 )

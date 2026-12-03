@@ -14,9 +14,9 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/producer"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/types"
+	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/testcontainer/rabbitmq"
 	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/utils"
-
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/require"
 )
@@ -24,19 +24,17 @@ import (
 func Test_Publish_Message(t *testing.T) {
 	testUtils.SkipCI(t)
 
-	eventSerializer := json.NewDefaultMessageJsonSerializer(
-		json.NewDefaultJsonSerializer(),
+	eventSerializer := json.NewDefaultMessageJSONSerializer(
+		json.NewDefaultJSONSerializer(),
+		typeMapper.NewTypeMapper(),
 	)
 
 	ctx := context.Background()
 	tp, err := tracing.NewOtelTracing(
-		&tracing.TracingOptions{
+		&tracing.Options{
 			ServiceName:     "test",
 			Enabled:         true,
 			AlwaysOnSampler: true,
-			ZipkinExporterOptions: &tracing.ZipkinExporterOptions{
-				Url: "http://localhost:9411/api/v2/spans",
-			},
 		},
 		environment.Development,
 	)

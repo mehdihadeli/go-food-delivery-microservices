@@ -8,18 +8,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/brianvoe/gofakeit/v6"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/hypothesis"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/messaging"
 	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1"
+	creatingorderv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1"
 	integrationEvents "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1/integrationevents"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
+	orderreadmodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/testfixtures/integrationfixtures"
-
-	"github.com/brianvoe/gofakeit/v6"
 	"github.com/mehdihadeli/go-mediatr"
-
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
 )
@@ -105,7 +103,7 @@ var _ = Describe("Create Order Feature", func() {
 				// "Then" step for assertions
 				Expect(err).To(BeNil())
 				Expect(result).NotTo(BeNil())
-				Expect(command.OrderId).To(Equal(result.OrderId))
+				Expect(command.OrderID).To(Equal(result.OrderID))
 			})
 		})
 	})
@@ -149,7 +147,7 @@ var _ = Describe("Create Order Feature", func() {
 			It("Should retrieve created order in MongoDB Read database", func() {
 				// Use a utility function to wait until the order is available in MongoDB Read
 				err = testUtils.WaitUntilConditionMet(func() bool {
-					createdOrder, err = integrationFixture.OrderMongoRepository.GetOrderByOrderId(ctx, result.OrderId)
+					createdOrder, err = integrationFixture.OrderMongoRepository.GetOrderByOrderID(ctx, result.OrderID)
 					Expect(err).ToNot(HaveOccurred())
 					return createdOrder != nil
 				})

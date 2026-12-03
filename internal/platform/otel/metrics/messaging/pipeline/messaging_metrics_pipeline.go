@@ -5,13 +5,12 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/iancoleman/strcase"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/pipeline"
 	types2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/constants/telemetrytags"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/metrics"
 	attribute2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/attribute"
-
-	"github.com/iancoleman/strcase"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 )
@@ -25,7 +24,7 @@ func NewMessagingMetricsPipeline(
 	appMetrics metrics.AppMetrics,
 	opts ...Option,
 ) pipeline.ConsumerPipeline {
-	cfg := defaultConfig
+	cfg := newDefaultConfig()
 	for _, opt := range opts {
 		opt.apply(cfg)
 	}
@@ -114,9 +113,9 @@ func (m *messagingMetricsPipeline) Handle(
 	duration := time.Since(startTime).Milliseconds()
 
 	opt := metric.WithAttributes(
-		attribute.String(telemetrytags.App.MessageType, messageTypeName),
-		attribute.String(telemetrytags.App.MessageName, snakeTypeName),
-		attribute2.Object(telemetrytags.App.Message, message),
+		attribute.String(telemetrytags.App().MessageType, messageTypeName),
+		attribute.String(telemetrytags.App().MessageName, snakeTypeName),
+		attribute2.Object(telemetrytags.App().Message, message),
 	)
 
 	// Record metrics

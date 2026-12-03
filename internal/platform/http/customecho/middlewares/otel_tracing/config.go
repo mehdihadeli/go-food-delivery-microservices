@@ -29,12 +29,14 @@ func (o optionFunc) apply(c *config) {
 	o(c)
 }
 
-var defualtConfig = config{
-	tracerProvider:      otel.GetTracerProvider(),
-	propagators:         otel.GetTextMapPropagator(),
-	skipper:             middleware.DefaultSkipper,
-	instrumentationName: "echo",
-	serviceName:         "app",
+func defaultConfig() config {
+	return config{
+		tracerProvider:      otel.GetTracerProvider(),
+		propagators:         otel.GetTextMapPropagator(),
+		skipper:             middleware.DefaultSkipper,
+		instrumentationName: "echo",
+		serviceName:         "app",
+	}
 }
 
 // WithPropagators specifies propagators to use for extracting

@@ -72,17 +72,17 @@ func (_c *MessagePersistenceService_Add_Call) RunAndReturn(run func(context.Cont
 	return _c
 }
 
-// AddPublishMessage provides a mock function with given fields: messageEnvelope, ctx
-func (_m *MessagePersistenceService) AddPublishMessage(messageEnvelope types.MessageEnvelope, ctx context.Context) error {
-	ret := _m.Called(messageEnvelope, ctx)
+// AddPublishMessage provides a mock function with given fields: ctx, messageEnvelope
+func (_m *MessagePersistenceService) AddPublishMessage(ctx context.Context, messageEnvelope types.MessageEnvelope) error {
+	ret := _m.Called(ctx, messageEnvelope)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddPublishMessage")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(types.MessageEnvelope, context.Context) error); ok {
-		r0 = rf(messageEnvelope, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, types.MessageEnvelope) error); ok {
+		r0 = rf(ctx, messageEnvelope)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -96,15 +96,15 @@ type MessagePersistenceService_AddPublishMessage_Call struct {
 }
 
 // AddPublishMessage is a helper method to define mock.On call
-//   - messageEnvelope types.MessageEnvelope
 //   - ctx context.Context
-func (_e *MessagePersistenceService_Expecter) AddPublishMessage(messageEnvelope interface{}, ctx interface{}) *MessagePersistenceService_AddPublishMessage_Call {
-	return &MessagePersistenceService_AddPublishMessage_Call{Call: _e.mock.On("AddPublishMessage", messageEnvelope, ctx)}
+//   - messageEnvelope types.MessageEnvelope
+func (_e *MessagePersistenceService_Expecter) AddPublishMessage(ctx interface{}, messageEnvelope interface{}) *MessagePersistenceService_AddPublishMessage_Call {
+	return &MessagePersistenceService_AddPublishMessage_Call{Call: _e.mock.On("AddPublishMessage", ctx, messageEnvelope)}
 }
 
-func (_c *MessagePersistenceService_AddPublishMessage_Call) Run(run func(messageEnvelope types.MessageEnvelope, ctx context.Context)) *MessagePersistenceService_AddPublishMessage_Call {
+func (_c *MessagePersistenceService_AddPublishMessage_Call) Run(run func(ctx context.Context, messageEnvelope types.MessageEnvelope)) *MessagePersistenceService_AddPublishMessage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(types.MessageEnvelope), args[1].(context.Context))
+		run(args[0].(context.Context), args[1].(types.MessageEnvelope))
 	})
 	return _c
 }
@@ -114,22 +114,22 @@ func (_c *MessagePersistenceService_AddPublishMessage_Call) Return(_a0 error) *M
 	return _c
 }
 
-func (_c *MessagePersistenceService_AddPublishMessage_Call) RunAndReturn(run func(types.MessageEnvelope, context.Context) error) *MessagePersistenceService_AddPublishMessage_Call {
+func (_c *MessagePersistenceService_AddPublishMessage_Call) RunAndReturn(run func(context.Context, types.MessageEnvelope) error) *MessagePersistenceService_AddPublishMessage_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// AddReceivedMessage provides a mock function with given fields: messageEnvelope, ctx
-func (_m *MessagePersistenceService) AddReceivedMessage(messageEnvelope types.MessageEnvelope, ctx context.Context) error {
-	ret := _m.Called(messageEnvelope, ctx)
+// AddReceivedMessage provides a mock function with given fields: ctx, messageEnvelope
+func (_m *MessagePersistenceService) AddReceivedMessage(ctx context.Context, messageEnvelope types.MessageEnvelope) error {
+	ret := _m.Called(ctx, messageEnvelope)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddReceivedMessage")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(types.MessageEnvelope, context.Context) error); ok {
-		r0 = rf(messageEnvelope, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, types.MessageEnvelope) error); ok {
+		r0 = rf(ctx, messageEnvelope)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -143,15 +143,15 @@ type MessagePersistenceService_AddReceivedMessage_Call struct {
 }
 
 // AddReceivedMessage is a helper method to define mock.On call
-//   - messageEnvelope types.MessageEnvelope
 //   - ctx context.Context
-func (_e *MessagePersistenceService_Expecter) AddReceivedMessage(messageEnvelope interface{}, ctx interface{}) *MessagePersistenceService_AddReceivedMessage_Call {
-	return &MessagePersistenceService_AddReceivedMessage_Call{Call: _e.mock.On("AddReceivedMessage", messageEnvelope, ctx)}
+//   - messageEnvelope types.MessageEnvelope
+func (_e *MessagePersistenceService_Expecter) AddReceivedMessage(ctx interface{}, messageEnvelope interface{}) *MessagePersistenceService_AddReceivedMessage_Call {
+	return &MessagePersistenceService_AddReceivedMessage_Call{Call: _e.mock.On("AddReceivedMessage", ctx, messageEnvelope)}
 }
 
-func (_c *MessagePersistenceService_AddReceivedMessage_Call) Run(run func(messageEnvelope types.MessageEnvelope, ctx context.Context)) *MessagePersistenceService_AddReceivedMessage_Call {
+func (_c *MessagePersistenceService_AddReceivedMessage_Call) Run(run func(ctx context.Context, messageEnvelope types.MessageEnvelope)) *MessagePersistenceService_AddReceivedMessage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(types.MessageEnvelope), args[1].(context.Context))
+		run(args[0].(context.Context), args[1].(types.MessageEnvelope))
 	})
 	return _c
 }
@@ -161,7 +161,7 @@ func (_c *MessagePersistenceService_AddReceivedMessage_Call) Return(_a0 error) *
 	return _c
 }
 
-func (_c *MessagePersistenceService_AddReceivedMessage_Call) RunAndReturn(run func(types.MessageEnvelope, context.Context) error) *MessagePersistenceService_AddReceivedMessage_Call {
+func (_c *MessagePersistenceService_AddReceivedMessage_Call) RunAndReturn(run func(context.Context, types.MessageEnvelope) error) *MessagePersistenceService_AddReceivedMessage_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -377,12 +377,12 @@ func (_c *MessagePersistenceService_GetByFilter_Call) RunAndReturn(run func(cont
 	return _c
 }
 
-// GetById provides a mock function with given fields: ctx, id
-func (_m *MessagePersistenceService) GetById(ctx context.Context, id uuid.UUID) (*persistmessage.StoreMessage, error) {
+// GetByID provides a mock function with given fields: ctx, id
+func (_m *MessagePersistenceService) GetByID(ctx context.Context, id uuid.UUID) (*persistmessage.StoreMessage, error) {
 	ret := _m.Called(ctx, id)
 
 	if len(ret) == 0 {
-		panic("no return value specified for GetById")
+		panic("no return value specified for GetByID")
 	}
 
 	var r0 *persistmessage.StoreMessage
@@ -407,46 +407,46 @@ func (_m *MessagePersistenceService) GetById(ctx context.Context, id uuid.UUID) 
 	return r0, r1
 }
 
-// MessagePersistenceService_GetById_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetById'
-type MessagePersistenceService_GetById_Call struct {
+// MessagePersistenceService_GetByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetByID'
+type MessagePersistenceService_GetByID_Call struct {
 	*mock.Call
 }
 
-// GetById is a helper method to define mock.On call
+// GetByID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id uuid.UUID
-func (_e *MessagePersistenceService_Expecter) GetById(ctx interface{}, id interface{}) *MessagePersistenceService_GetById_Call {
-	return &MessagePersistenceService_GetById_Call{Call: _e.mock.On("GetById", ctx, id)}
+func (_e *MessagePersistenceService_Expecter) GetByID(ctx interface{}, id interface{}) *MessagePersistenceService_GetByID_Call {
+	return &MessagePersistenceService_GetByID_Call{Call: _e.mock.On("GetByID", ctx, id)}
 }
 
-func (_c *MessagePersistenceService_GetById_Call) Run(run func(ctx context.Context, id uuid.UUID)) *MessagePersistenceService_GetById_Call {
+func (_c *MessagePersistenceService_GetByID_Call) Run(run func(ctx context.Context, id uuid.UUID)) *MessagePersistenceService_GetByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run(args[0].(context.Context), args[1].(uuid.UUID))
 	})
 	return _c
 }
 
-func (_c *MessagePersistenceService_GetById_Call) Return(_a0 *persistmessage.StoreMessage, _a1 error) *MessagePersistenceService_GetById_Call {
+func (_c *MessagePersistenceService_GetByID_Call) Return(_a0 *persistmessage.StoreMessage, _a1 error) *MessagePersistenceService_GetByID_Call {
 	_c.Call.Return(_a0, _a1)
 	return _c
 }
 
-func (_c *MessagePersistenceService_GetById_Call) RunAndReturn(run func(context.Context, uuid.UUID) (*persistmessage.StoreMessage, error)) *MessagePersistenceService_GetById_Call {
+func (_c *MessagePersistenceService_GetByID_Call) RunAndReturn(run func(context.Context, uuid.UUID) (*persistmessage.StoreMessage, error)) *MessagePersistenceService_GetByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// Process provides a mock function with given fields: messageID, ctx
-func (_m *MessagePersistenceService) Process(messageID string, ctx context.Context) error {
-	ret := _m.Called(messageID, ctx)
+// Process provides a mock function with given fields: ctx, messageID
+func (_m *MessagePersistenceService) Process(ctx context.Context, messageID string) error {
+	ret := _m.Called(ctx, messageID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Process")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(string, context.Context) error); ok {
-		r0 = rf(messageID, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, string) error); ok {
+		r0 = rf(ctx, messageID)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -460,15 +460,15 @@ type MessagePersistenceService_Process_Call struct {
 }
 
 // Process is a helper method to define mock.On call
-//   - messageID string
 //   - ctx context.Context
-func (_e *MessagePersistenceService_Expecter) Process(messageID interface{}, ctx interface{}) *MessagePersistenceService_Process_Call {
-	return &MessagePersistenceService_Process_Call{Call: _e.mock.On("Process", messageID, ctx)}
+//   - messageID string
+func (_e *MessagePersistenceService_Expecter) Process(ctx interface{}, messageID interface{}) *MessagePersistenceService_Process_Call {
+	return &MessagePersistenceService_Process_Call{Call: _e.mock.On("Process", ctx, messageID)}
 }
 
-func (_c *MessagePersistenceService_Process_Call) Run(run func(messageID string, ctx context.Context)) *MessagePersistenceService_Process_Call {
+func (_c *MessagePersistenceService_Process_Call) Run(run func(ctx context.Context, messageID string)) *MessagePersistenceService_Process_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(string), args[1].(context.Context))
+		run(args[0].(context.Context), args[1].(string))
 	})
 	return _c
 }
@@ -478,7 +478,7 @@ func (_c *MessagePersistenceService_Process_Call) Return(_a0 error) *MessagePers
 	return _c
 }
 
-func (_c *MessagePersistenceService_Process_Call) RunAndReturn(run func(string, context.Context) error) *MessagePersistenceService_Process_Call {
+func (_c *MessagePersistenceService_Process_Call) RunAndReturn(run func(context.Context, string) error) *MessagePersistenceService_Process_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -638,7 +638,8 @@ func (_c *MessagePersistenceService_Update_Call) RunAndReturn(run func(context.C
 func NewMessagePersistenceService(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *MessagePersistenceService {
+},
+) *MessagePersistenceService {
 	mock := &MessagePersistenceService{}
 	mock.Mock.Test(t)
 

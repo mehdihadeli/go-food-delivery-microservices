@@ -6,7 +6,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
-
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxtest"
 )
@@ -35,13 +34,13 @@ func NewTestApplication(
 	provides []interface{},
 	decorates []interface{},
 	options []fx.Option,
-	logger logger.Logger,
+	log logger.Logger,
 	env environment.Environment,
 ) contracts.Application {
 	return &testApplication{
 		tb:        tb,
 		env:       env,
-		logger:    logger,
+		logger:    log,
 		options:   options,
 		provides:  provides,
 		decorates: decorates,
@@ -80,6 +79,7 @@ func (a *testApplication) Stop(ctx context.Context) error {
 	if a.fxtestApp == nil {
 		a.logger.Fatal("Failed to stop because application not started.")
 	}
+
 	return a.fxtestApp.Stop(ctx)
 }
 
@@ -87,12 +87,11 @@ func (a *testApplication) Wait() <-chan fx.ShutdownSignal {
 	if a.fxtestApp == nil {
 		a.logger.Fatal("Failed to wait because application not started.")
 	}
+
 	return a.fxtestApp.Wait()
 }
 
 func (a *testApplication) createFxTest() *fxtest.App {
-	// a.fixTestEnvironmentWorkingDirectory()
-
 	// build phase of container will do in this stage, containing provides and invokes but app not started yet and will be started in the future with `fxApp.Register`
 	fxTestApp := CreateFxTestApp(
 		a.tb,
@@ -108,7 +107,7 @@ func (a *testApplication) createFxTest() *fxtest.App {
 	return fxTestApp
 }
 
-//func (a *testApplication) fixTestEnvironmentWorkingDirectory() {
+// func (a *testApplication) fixTestEnvironmentWorkingDirectory() {
 //	currentWD, _ := os.Getwd()
 //	a.logger.Infof("Current test working directory is: %s", currentWD)
 //

@@ -57,9 +57,6 @@
     "alwaysOnSampler": true,
     "jaegerExporterOptions": {
       "otlpEndpoint": "localhost:4317"
-    },
-    "zipkinExporterOptions": {
-      "url": "http://localhost:9411/api/v2/spans"
     }
   },
   "metricsOptions": {

@@ -8,13 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/creatingproduct/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/testfixtures/integrationfixtures"
-
 	"github.com/brianvoe/gofakeit/v6"
+	creatingproductv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/creatingproduct/v1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/testfixtures/integrationfixtures"
 	"github.com/mehdihadeli/go-mediatr"
 	uuid "github.com/satori/go.uuid"
-
 	. "github.com/smartystreets/goconvey/convey"
 )
 
@@ -55,14 +53,14 @@ func TestCreateProduct(t *testing.T) {
 								Convey(
 									"And the product ID should not be empty and same as commandId",
 									func() {
-										So(result.Id, ShouldEqual, command.Id)
+										So(result.ID, ShouldEqual, command.ID)
 
 										Convey(
 											"And product detail should be retrievable from the database",
 											func() {
-												createdProduct, err := integrationTestSharedFixture.ProductRepository.GetProductById(
+												createdProduct, err := integrationTestSharedFixture.ProductRepository.GetProductByID(
 													ctx,
-													result.Id,
+													result.ID,
 												)
 												So(err, ShouldBeNil)
 												So(createdProduct, ShouldNotBeNil)

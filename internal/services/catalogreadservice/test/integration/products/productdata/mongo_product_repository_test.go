@@ -8,14 +8,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/brianvoe/gofakeit/v6"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/testfixtures/integrationfixtures"
-
-	"github.com/brianvoe/gofakeit/v6"
 	uuid "github.com/satori/go.uuid"
-
 	. "github.com/smartystreets/goconvey/convey"
 )
 
@@ -29,8 +27,8 @@ func TestProductPostgresRepository(t *testing.T) {
 		Convey("When we create the new product in the database", func() {
 			ctx := context.Background()
 			product := &productmodels.Product{
-				Id:          uuid.NewV4().String(),
-				ProductId:   uuid.NewV4().String(),
+				ID:          uuid.NewV4().String(),
+				ProductID:   uuid.NewV4().String(),
 				Name:        gofakeit.Name(),
 				Description: gofakeit.AdjectiveDescriptive(),
 				Price:       gofakeit.Price(100, 1000),
@@ -44,9 +42,9 @@ func TestProductPostgresRepository(t *testing.T) {
 				So(err, ShouldBeNil)
 
 				Convey("And we should be able to retrieve the product by ID", func() {
-					retrievedProduct, err := integrationTestSharedFixture.ProductRepository.GetProductById(
+					retrievedProduct, err := integrationTestSharedFixture.ProductRepository.GetProductByID(
 						ctx,
-						createdProduct.Id,
+						createdProduct.ID,
 					)
 
 					Convey("And retrieved product should match the created product", func() {
@@ -54,7 +52,7 @@ func TestProductPostgresRepository(t *testing.T) {
 						So(err, ShouldBeNil)
 
 						// Assert that the retrieved product matches the created product.
-						So(retrievedProduct.Id, ShouldEqual, createdProduct.Id)
+						So(retrievedProduct.ID, ShouldEqual, createdProduct.ID)
 					})
 				})
 			})
@@ -63,7 +61,7 @@ func TestProductPostgresRepository(t *testing.T) {
 		Convey("When we delete the existing product", func() {
 			ctx := context.Background()
 
-			id := integrationTestSharedFixture.Items[0].Id
+			id := integrationTestSharedFixture.Items[0].ID
 			err := integrationTestSharedFixture.ProductRepository.DeleteProductByID(ctx, id)
 
 			Convey("Then the product should be deleted successfully", func() {
@@ -71,7 +69,7 @@ func TestProductPostgresRepository(t *testing.T) {
 				So(err, ShouldBeNil)
 
 				Convey("And when we attempt to retrieve the product by ID", func() {
-					product, err := integrationTestSharedFixture.ProductRepository.GetProductById(ctx, id)
+					product, err := integrationTestSharedFixture.ProductRepository.GetProductByID(ctx, id)
 
 					Convey("And error should occur indicating the product is not found", func() {
 						// Verify that there is an error.
@@ -91,8 +89,8 @@ func TestProductPostgresRepository(t *testing.T) {
 			Convey("Then the product should be updated successfully", func() {
 				ctx := context.Background()
 
-				id := integrationTestSharedFixture.Items[0].Id
-				existingProduct, err := integrationTestSharedFixture.ProductRepository.GetProductById(ctx, id)
+				id := integrationTestSharedFixture.Items[0].ID
+				existingProduct, err := integrationTestSharedFixture.ProductRepository.GetProductByID(ctx, id)
 
 				// Make sure the existing product exists and there is no error.
 				So(err, ShouldBeNil)
@@ -108,7 +106,7 @@ func TestProductPostgresRepository(t *testing.T) {
 				So(err, ShouldBeNil)
 
 				// Retrieve the updated product from the database.
-				updatedProduct, err := integrationTestSharedFixture.ProductRepository.GetProductById(ctx, id)
+				updatedProduct, err := integrationTestSharedFixture.ProductRepository.GetProductByID(ctx, id)
 				So(err, ShouldBeNil)
 
 				// Verify that the updated product's name matches the new name.
@@ -119,7 +117,7 @@ func TestProductPostgresRepository(t *testing.T) {
 		Convey("When attempting to get a product that does not exist", func() {
 			ctx := context.Background()
 
-			res, err := integrationTestSharedFixture.ProductRepository.GetProductById(ctx, uuid.NewV4().String())
+			res, err := integrationTestSharedFixture.ProductRepository.GetProductByID(ctx, uuid.NewV4().String())
 
 			Convey("Then it should return a NotFound error and nil result", func() {
 				// Verify that there is an error.
@@ -136,8 +134,8 @@ func TestProductPostgresRepository(t *testing.T) {
 		Convey("When attempting to get an existing product from the database", func() {
 			ctx := context.Background()
 
-			id := integrationTestSharedFixture.Items[0].Id
-			res, err := integrationTestSharedFixture.ProductRepository.GetProductById(ctx, id)
+			id := integrationTestSharedFixture.Items[0].ID
+			res, err := integrationTestSharedFixture.ProductRepository.GetProductByID(ctx, id)
 
 			Convey("Then it should return the product and no error", func() {
 				// Ensure there is no error.
@@ -147,7 +145,7 @@ func TestProductPostgresRepository(t *testing.T) {
 				So(res, ShouldNotBeNil)
 
 				// Verify that the retrieved product's ID matches the expected ID.
-				So(res.Id, ShouldEqual, id)
+				So(res.ID, ShouldEqual, id)
 			})
 		})
 

@@ -2,37 +2,38 @@ package utils
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"reflect"
 
+	"github.com/ahmetb/go-linq/v3"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/metadata"
 	grpcerrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/grpc/grpcErrors"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	problemdetails "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/problemdetails"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/constants/telemetrytags"
 	errorUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils/errorutils"
-
-	"github.com/ahmetb/go-linq/v3"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	trace2 "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/semconv/v1.20.0/httpconv"
 	semconv "go.opentelemetry.io/otel/semconv/v1.21.0"
 	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/trace/noop"
 )
 
 type traceContextKeyType int
 
 const parentSpanKey traceContextKeyType = iota + 1
 
-// HttpTraceStatusFromSpan create an error span if we have an error and a successful span when error is nil
-func HttpTraceStatusFromSpan(span trace.Span, err error) error {
+// HTTPTraceStatusFromSpan create an error span if we have an error and a successful span when error is nil.
+func HTTPTraceStatusFromSpan(span trace.Span, err error) error {
 	isError := err != nil
 
 	if customErrors.IsCustomError(err) {
 		httpError := problemdetails.ParseError(err)
 
-		return HttpTraceStatusFromSpanWithCode(
+		return HTTPTraceStatusFromSpanWithCode(
 			span,
 			err,
 			httpError.GetStatus(),
@@ -64,8 +65,8 @@ func HttpTraceStatusFromSpan(span trace.Span, err error) error {
 
 		// https://opentelemetry.io/docs/instrumentation/go/manual/#record-errors
 		span.SetAttributes(
-			attribute.String(telemetrytags.Exceptions.Message, err.Error()),
-			attribute.String(telemetrytags.Exceptions.Stacktrace, stackTraceError),
+			attribute.String(telemetrytags.Exceptions().Message, err.Error()),
+			attribute.String(telemetrytags.Exceptions().Stacktrace, stackTraceError),
 		)
 		span.RecordError(err)
 	}
@@ -95,8 +96,8 @@ func TraceStatusFromSpan(span trace.Span, err error) error {
 
 		// https://opentelemetry.io/docs/instrumentation/go/manual/#record-errors
 		span.SetAttributes(
-			attribute.String(telemetrytags.Exceptions.Message, err.Error()),
-			attribute.String(telemetrytags.Exceptions.Stacktrace, stackTraceError),
+			attribute.String(telemetrytags.Exceptions().Message, err.Error()),
+			attribute.String(telemetrytags.Exceptions().Stacktrace, stackTraceError),
 		)
 		span.RecordError(err)
 	}
@@ -114,8 +115,8 @@ func TraceErrStatusFromSpan(span trace.Span, err error) error {
 
 		// https://opentelemetry.io/docs/instrumentation/go/manual/#record-errors
 		span.SetAttributes(
-			attribute.String(telemetrytags.Exceptions.Message, err.Error()),
-			attribute.String(telemetrytags.Exceptions.Stacktrace, stackTraceError),
+			attribute.String(telemetrytags.Exceptions().Message, err.Error()),
+			attribute.String(telemetrytags.Exceptions().Stacktrace, stackTraceError),
 		)
 		span.RecordError(err)
 	}
@@ -123,8 +124,8 @@ func TraceErrStatusFromSpan(span trace.Span, err error) error {
 	return err
 }
 
-// HttpTraceStatusFromSpanWithCode create an error span with specific status code if we have an error and a successful span when error is nil with a specific status
-func HttpTraceStatusFromSpanWithCode(
+// HTTPTraceStatusFromSpanWithCode create an error span with specific status code if we have an error and a successful span when error is nil with a specific status.
+func HTTPTraceStatusFromSpanWithCode(
 	span trace.Span,
 	err error,
 	code int,
@@ -134,8 +135,8 @@ func HttpTraceStatusFromSpanWithCode(
 
 		// https://opentelemetry.io/docs/instrumentation/go/manual/#record-errors
 		span.SetAttributes(
-			attribute.String(telemetrytags.Exceptions.Message, err.Error()),
-			attribute.String(telemetrytags.Exceptions.Stacktrace, stackTraceError),
+			attribute.String(telemetrytags.Exceptions().Message, err.Error()),
+			attribute.String(telemetrytags.Exceptions().Stacktrace, stackTraceError),
 		)
 		span.RecordError(err)
 	}
@@ -155,14 +156,14 @@ func HttpTraceStatusFromSpanWithCode(
 	return err
 }
 
-// HttpTraceStatusFromContext create an error span if we have an error and a successful span when error is nil
-func HttpTraceStatusFromContext(ctx context.Context, err error) error {
+// HTTPTraceStatusFromContext create an error span if we have an error and a successful span when error is nil.
+func HTTPTraceStatusFromContext(ctx context.Context, err error) error {
 	// https://opentelemetry.io/docs/instrumentation/go/manual/#record-errors
 	span := trace.SpanFromContext(ctx)
 
 	defer span.End()
 
-	return HttpTraceStatusFromSpan(span, err)
+	return HTTPTraceStatusFromSpan(span, err)
 }
 
 func TraceStatusFromContext(ctx context.Context, err error) error {
@@ -183,7 +184,7 @@ func TraceErrStatusFromContext(ctx context.Context, err error) error {
 	return TraceErrStatusFromSpan(span, err)
 }
 
-// GrpcTraceErrFromSpan setting span with status error with error message
+// GrpcTraceErrFromSpan setting span with status error with error message.
 func GrpcTraceErrFromSpan(span trace.Span, err error) error {
 	isError := err != nil
 
@@ -193,8 +194,8 @@ func GrpcTraceErrFromSpan(span trace.Span, err error) error {
 		stackTraceError := errorUtils.ErrorsWithStack(err)
 		// https://opentelemetry.io/docs/instrumentation/go/manual/#record-errors
 		span.SetAttributes(
-			attribute.String(telemetrytags.Exceptions.Message, err.Error()),
-			attribute.String(telemetrytags.Exceptions.Stacktrace, stackTraceError),
+			attribute.String(telemetrytags.Exceptions().Message, err.Error()),
+			attribute.String(telemetrytags.Exceptions().Stacktrace, stackTraceError),
 		)
 
 		if customErrors.IsCustomError(err) {
@@ -210,7 +211,7 @@ func GrpcTraceErrFromSpan(span trace.Span, err error) error {
 	return err
 }
 
-// GrpcTraceErrFromSpanWithCode setting span with status error with error message
+// GrpcTraceErrFromSpanWithCode setting span with status error with error message.
 func GrpcTraceErrFromSpanWithCode(span trace.Span, err error, code int) error {
 	isError := err != nil
 
@@ -220,8 +221,8 @@ func GrpcTraceErrFromSpanWithCode(span trace.Span, err error, code int) error {
 		stackTraceError := errorUtils.ErrorsWithStack(err)
 		// https://opentelemetry.io/docs/instrumentation/go/manual/#record-errors
 		span.SetAttributes(
-			attribute.String(telemetrytags.Exceptions.Message, err.Error()),
-			attribute.String(telemetrytags.Exceptions.Stacktrace, stackTraceError),
+			attribute.String(telemetrytags.Exceptions().Message, err.Error()),
+			attribute.String(telemetrytags.Exceptions().Stacktrace, stackTraceError),
 		)
 		span.SetAttributes(semconv.RPCGRPCStatusCodeKey.Int(code))
 		span.RecordError(err)
@@ -233,7 +234,7 @@ func GrpcTraceErrFromSpanWithCode(span trace.Span, err error, code int) error {
 func GetParentSpanContext(span trace.Span) trace.SpanContext {
 	readWriteSpan, ok := span.(trace2.ReadWriteSpan)
 	if !ok {
-		return *new(trace.SpanContext)
+		return trace.SpanContext{}
 	}
 
 	return readWriteSpan.Parent()
@@ -247,7 +248,7 @@ func ContextWithParentSpan(
 }
 
 func ParentSpanFromContext(ctx context.Context) trace.Span {
-	_, nopSpan := trace.NewNoopTracerProvider().Tracer("").Start(ctx, "")
+	_, nopSpan := noop.NewTracerProvider().Tracer("").Start(ctx, "")
 	if ctx == nil {
 		return nopSpan
 	}
@@ -284,8 +285,10 @@ func CopyFromParentSpanAttributeIfNotSet(
 ) {
 	if attributeValue != "" {
 		span.SetAttributes(attribute.String(attributeName, attributeValue))
+
 		return
 	}
+
 	CopyFromParentSpanAttribute(ctx, span, attributeName, parentAttributeName)
 }
 
@@ -294,14 +297,26 @@ func GetParentSpanAttribute(
 	parentAttributeName string,
 ) attribute.KeyValue {
 	parentSpan := ParentSpanFromContext(ctx)
+
 	readWriteSpan, ok := parentSpan.(trace2.ReadWriteSpan)
 	if !ok {
-		return *new(attribute.KeyValue)
+		return attribute.KeyValue{}
 	}
+
 	att := linq.From(readWriteSpan.Attributes()).
 		FirstWithT(func(att attribute.KeyValue) bool { return string(att.Key) == parentAttributeName })
 
-	return att.(attribute.KeyValue)
+	return mustKeyValue(att)
+}
+
+// mustKeyValue panics when att is not an attribute.KeyValue, matching the previous unchecked assertion.
+func mustKeyValue(att any) attribute.KeyValue {
+	kv, ok := att.(attribute.KeyValue)
+	if !ok {
+		panic(fmt.Sprintf("span attribute is not attribute.KeyValue: %T", att))
+	}
+
+	return kv
 }
 
 func GetSpanAttributeFromCurrentContext(
@@ -309,14 +324,16 @@ func GetSpanAttributeFromCurrentContext(
 	attributeName string,
 ) attribute.KeyValue {
 	span := trace.SpanFromContext(ctx)
+
 	readWriteSpan, ok := span.(trace2.ReadWriteSpan)
 	if !ok {
-		return *new(attribute.KeyValue)
+		return attribute.KeyValue{}
 	}
+
 	att := linq.From(readWriteSpan.Attributes()).
 		FirstWithT(func(att attribute.KeyValue) bool { return string(att.Key) == attributeName })
 
-	return att.(attribute.KeyValue)
+	return mustKeyValue(att)
 }
 
 func GetSpanAttribute(
@@ -325,30 +342,34 @@ func GetSpanAttribute(
 ) attribute.KeyValue {
 	readWriteSpan, ok := span.(trace2.ReadWriteSpan)
 	if !ok {
-		return *new(attribute.KeyValue)
+		return attribute.KeyValue{}
 	}
 
 	att := linq.From(readWriteSpan.Attributes()).
 		FirstWithT(func(att attribute.KeyValue) bool { return string(att.Key) == attributeName })
 
-	return att.(attribute.KeyValue)
+	return mustKeyValue(att)
 }
 
 func MapsToAttributes(maps map[string]interface{}) []attribute.KeyValue {
 	var att []attribute.KeyValue
 
 	for key, val := range maps {
-		switch val.(type) {
+		switch val := val.(type) {
 		case string:
-			att = append(att, attribute.String(key, val.(string)))
+			att = append(att, attribute.String(key, val))
 		case int64:
-			att = append(att, attribute.Int64(key, val.(int64)))
-		case int, int32:
-			att = append(att, attribute.Int(key, val.(int)))
-		case float64, float32:
-			att = append(att, attribute.Float64(key, val.(float64)))
+			att = append(att, attribute.Int64(key, val))
+		case int:
+			att = append(att, attribute.Int(key, val))
+		case int32:
+			att = append(att, attribute.Int64(key, int64(val)))
+		case float64:
+			att = append(att, attribute.Float64(key, val))
+		case float32:
+			att = append(att, attribute.Float64(key, float64(val)))
 		case bool:
-			att = append(att, attribute.Bool(key, val.(bool)))
+			att = append(att, attribute.Bool(key, val))
 		}
 	}
 
@@ -357,8 +378,11 @@ func MapsToAttributes(maps map[string]interface{}) []attribute.KeyValue {
 
 func MetadataToSet(meta metadata.Metadata) attribute.Set {
 	var keyValue []attribute.KeyValue
+
 	for key, val := range meta {
-		keyValue = append(keyValue, attribute.String(key, val.(string)))
+		if s, ok := val.(string); ok {
+			keyValue = append(keyValue, attribute.String(key, s))
+		}
 	}
 
 	return attribute.NewSet(keyValue...)

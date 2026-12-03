@@ -4,8 +4,7 @@ import (
 	"context"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
-
+	orderreadmodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -19,8 +18,8 @@ type orderReadRepository interface {
 		searchText string,
 		listQuery *utils.ListQuery,
 	) (*utils.ListResult[*orderreadmodels.OrderReadModel], error)
-	GetOrderById(ctx context.Context, uuid uuid.UUID) (*orderreadmodels.OrderReadModel, error)
-	GetOrderByOrderId(ctx context.Context, orderId uuid.UUID) (*orderreadmodels.OrderReadModel, error)
+	GetOrderByID(ctx context.Context, id uuid.UUID) (*orderreadmodels.OrderReadModel, error)
+	GetOrderByOrderID(ctx context.Context, orderID uuid.UUID) (*orderreadmodels.OrderReadModel, error)
 	CreateOrder(
 		ctx context.Context,
 		order *orderreadmodels.OrderReadModel,
@@ -29,7 +28,7 @@ type orderReadRepository interface {
 		ctx context.Context,
 		order *orderreadmodels.OrderReadModel,
 	) (*orderreadmodels.OrderReadModel, error)
-	DeleteOrderByID(ctx context.Context, uuid uuid.UUID) error
+	DeleteOrderByID(ctx context.Context, id uuid.UUID) error
 }
 
 type OrderElasticRepository interface {

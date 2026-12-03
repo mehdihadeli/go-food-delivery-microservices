@@ -9,7 +9,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	config2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/models"
-
 	"github.com/nolleh/caption_json_formatter"
 	"github.com/sirupsen/logrus"
 	"github.com/uptrace/opentelemetry-go-extra/otellogrus"
@@ -17,22 +16,31 @@ import (
 
 type logrusLogger struct {
 	level      string
-	encoding   string
 	logger     *logrus.Logger
 	logOptions *config2.LogOptions
 }
 
-// For mapping config logger
-var loggerLevelMap = map[string]logrus.Level{
-	"debug": logrus.DebugLevel,
-	"info":  logrus.InfoLevel,
-	"warn":  logrus.WarnLevel,
-	"error": logrus.ErrorLevel,
-	"panic": logrus.PanicLevel,
-	"fatal": logrus.FatalLevel,
+// For mapping config logger.
+func logrusLevelFromString(level string) (logrus.Level, bool) {
+	switch level {
+	case "debug":
+		return logrus.DebugLevel, true
+	case "info":
+		return logrus.InfoLevel, true
+	case "warn":
+		return logrus.WarnLevel, true
+	case "error":
+		return logrus.ErrorLevel, true
+	case "panic":
+		return logrus.PanicLevel, true
+	case "fatal":
+		return logrus.FatalLevel, true
+	default:
+		return 0, false
+	}
 }
 
-// NewLogrusLogger creates a new logrus logger
+// NewLogrusLogger creates a new logrus logger.
 func NewLogrusLogger(
 	cfg *config2.LogOptions,
 	env environment.Environment,
@@ -43,7 +51,7 @@ func NewLogrusLogger(
 	return logrusLogger
 }
 
-// InitLogger Init logger
+// InitLogger Init logger.
 func (l *logrusLogger) initLogger(env environment.Environment) {
 	logLevel := l.GetLoggerLevel()
 
@@ -83,7 +91,7 @@ func (l *logrusLogger) initLogger(env environment.Environment) {
 }
 
 func (l *logrusLogger) GetLoggerLevel() logrus.Level {
-	level, exist := loggerLevelMap[l.level]
+	level, exist := logrusLevelFromString(l.level)
 	if !exist {
 		return logrus.DebugLevel
 	}
@@ -172,14 +180,14 @@ func (l *logrusLogger) WithName(name string) {
 
 func (l *logrusLogger) GrpcMiddlewareAccessLogger(
 	method string,
-	time time.Duration,
+	duration time.Duration,
 	metaData map[string][]string,
 	err error,
 ) {
 	l.Info(
 		constants.GRPC,
 		logrus.WithField(constants.METHOD, method),
-		logrus.WithField(constants.TIME, time),
+		logrus.WithField(constants.TIME, duration),
 		logrus.WithField(constants.METADATA, metaData),
 		logrus.WithError(err),
 	)
@@ -189,7 +197,7 @@ func (l *logrusLogger) GrpcClientInterceptorLogger(
 	method string,
 	req interface{},
 	reply interface{},
-	time time.Duration,
+	duration time.Duration,
 	metaData map[string][]string,
 	err error,
 ) {
@@ -198,14 +206,14 @@ func (l *logrusLogger) GrpcClientInterceptorLogger(
 		logrus.WithField(constants.METHOD, method),
 		logrus.WithField(constants.REQUEST, req),
 		logrus.WithField(constants.REPLY, reply),
-		logrus.WithField(constants.TIME, time),
+		logrus.WithField(constants.TIME, duration),
 		logrus.WithField(constants.METADATA, metaData),
 		logrus.WithError(err),
 	)
 }
 
 func (l *logrusLogger) mapToFields(
-	fields map[string]interface{},
+	_ map[string]interface{},
 ) *logrus.Entry {
 	return l.logger.WithFields(logrus.Fields{"ss": 1})
 }

@@ -11,7 +11,7 @@ func NewApp() *App {
 func (a *App) Run() {
 	// configure dependencies
 	appBuilder := NewCatalogsReadApplicationBuilder()
-	appBuilder.ProvideModule(catalogs.CatalogsServiceModule)
+	appBuilder.ProvideModule(catalogs.ServiceModule())
 
 	app := appBuilder.Build()
 

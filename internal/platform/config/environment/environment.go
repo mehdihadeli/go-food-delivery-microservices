@@ -6,16 +6,15 @@ import (
 	"path/filepath"
 	"syscall"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/constants"
-
 	"emperror.dev/errors"
 	"github.com/joho/godotenv"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/constants"
 	"github.com/spf13/viper"
 )
 
 type Environment string
 
-var (
+const (
 	Development = Environment(constants.Dev)
 	Test        = Environment(constants.Test)
 	Production  = Environment(constants.Production)
@@ -103,8 +102,8 @@ func loadEnvFilesRecursive() error {
 	// Keep traversing up the directory hierarchy until you find an ".env" file
 	for {
 		envFilePath := filepath.Join(dir, ".env")
-		err := godotenv.Load(envFilePath)
 
+		err := godotenv.Load(envFilePath)
 		if err == nil {
 			// .env file found and loaded
 			return nil

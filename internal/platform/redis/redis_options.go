@@ -3,14 +3,9 @@ package redis
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
-	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"github.com/iancoleman/strcase"
 )
 
-var optionName = strcase.ToLowerCamel(typeMapper.GetGenericTypeNameByT[RedisOptions]())
-
-type RedisOptions struct {
+type Options struct {
 	Host          string `mapstructure:"host"`
 	Port          int    `mapstructure:"port"`
 	Password      string `mapstructure:"password"`
@@ -19,6 +14,9 @@ type RedisOptions struct {
 	EnableTracing bool   `mapstructure:"enableTracing" default:"true"`
 }
 
-func provideConfig(environment environment.Environment) (*RedisOptions, error) {
-	return config.BindConfigKey[*RedisOptions](optionName, environment)
+func provideConfig(env environment.Environment) (*Options, error) {
+	// The config key is kept as "redisOptions" so existing configuration files still bind.
+	optionName := "redisOptions"
+
+	return config.BindConfigKey[*Options](optionName, env)
 }

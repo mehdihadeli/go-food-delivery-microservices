@@ -7,7 +7,7 @@ import (
 )
 
 type IMessage interface {
-	GeMessageId() string
+	GeMessageID() string
 	GetCreated() time.Time
 	// GetMessageTypeName get short type name of the message - we use message short type name instead of full type name because this message in other receiver packages could have different package name
 	GetMessageTypeName() string
@@ -15,22 +15,21 @@ type IMessage interface {
 }
 
 type Message struct {
-	MessageId string    `json:"messageId,omitempty"`
+	MessageID string    `json:"messageId,omitempty"`
 	Created   time.Time `json:"created"`
 	EventType string    `json:"eventType"`
-	isMessage bool
 }
 
-func NewMessage(messageId string) *Message {
-	return &Message{MessageId: messageId, Created: time.Now()}
+func NewMessage(messageID string) *Message {
+	return &Message{MessageID: messageID, Created: time.Now()}
 }
 
-func NewMessageWithTypeName(messageId string, eventTypeName string) *Message {
-	return &Message{MessageId: messageId, Created: time.Now(), EventType: eventTypeName}
+func NewMessageWithTypeName(messageID, eventTypeName string) *Message {
+	return &Message{MessageID: messageID, Created: time.Now(), EventType: eventTypeName}
 }
 
-func (m *Message) GeMessageId() string {
-	return m.MessageId
+func (m *Message) GeMessageID() string {
+	return m.MessageID
 }
 
 func (m *Message) GetCreated() time.Time {

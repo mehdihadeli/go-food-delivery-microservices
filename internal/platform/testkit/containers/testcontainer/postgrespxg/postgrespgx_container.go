@@ -6,17 +6,19 @@ import (
 	"testing"
 	"time"
 
+	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	postgres "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgrespgx"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/contracts"
-
-	"emperror.dev/errors"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
 // portPollInterval is how often the container readiness check probes the port.
-const portPollInterval = 2 * time.Second
+const (
+	portPollInterval         = 2 * time.Second
+	testcontainersCredential = "testcontainers"
+)
 
 // https://github.com/testcontainers/testcontainers-go/issues/1359
 // https://github.com/testcontainers/testcontainers-go/issues/1249
@@ -32,8 +34,8 @@ func NewPostgresPgxContainers(l logger.Logger) contracts.PostgresPgxContainer {
 			Database:  "test_db",
 			Port:      "5432/tcp",
 			Host:      "localhost",
-			UserName:  "testcontainers",
-			Password:  "testcontainers",
+			UserName:  testcontainersCredential,
+			Password:  testcontainersCredential,
 			Tag:       "latest",
 			ImageName: "postgres",
 			Name:      "postgresql-testcontainer",
@@ -46,7 +48,7 @@ func (g *postgresPgxTestContainers) PopulateContainerOptions(
 	ctx context.Context,
 	t *testing.T,
 	options ...*contracts.PostgresContainerOptions,
-) (*postgres.PostgresPgxOptions, error) {
+) (*postgres.PgxOptions, error) {
 	// https://github.com/testcontainers/testcontainers-go
 	// https://dev.to/remast/go-integration-tests-using-testcontainers-9o5
 	containerReq := g.getRunOptions(options...)
@@ -81,7 +83,7 @@ func (g *postgresPgxTestContainers) PopulateContainerOptions(
 
 	g.container = dbContainer
 
-	gormOptions := &postgres.PostgresPgxOptions{
+	gormOptions := &postgres.PgxOptions{
 		Port:     g.defaultOptions.HostPort,
 		Host:     host,
 		Password: g.defaultOptions.Password,
@@ -89,6 +91,7 @@ func (g *postgresPgxTestContainers) PopulateContainerOptions(
 		SSLMode:  false,
 		User:     g.defaultOptions.UserName,
 	}
+
 	return gormOptions, nil
 }
 
@@ -103,6 +106,9 @@ func (g *postgresPgxTestContainers) Start(
 	}
 
 	db, err := postgres.NewPgx(postgresPgxOptions)
+	if err != nil {
+		return nil, err
+	}
 
 	return db, nil
 }
@@ -111,6 +117,7 @@ func (g *postgresPgxTestContainers) Cleanup(ctx context.Context) error {
 	if err := g.container.Terminate(ctx); err != nil {
 		return errors.WrapIf(err, "failed to terminate container: %s")
 	}
+
 	return nil
 }
 
@@ -118,32 +125,8 @@ func (g *postgresPgxTestContainers) getRunOptions(
 	opts ...*contracts.PostgresContainerOptions,
 ) testcontainers.ContainerRequest {
 	if len(opts) > 0 && opts[0] != nil {
-		option := opts[0]
-		if option.ImageName != "" {
-			g.defaultOptions.ImageName = option.ImageName
-		}
-		if option.Host != "" {
-			g.defaultOptions.Host = option.Host
-		}
-		if option.Port != "" {
-			g.defaultOptions.Port = option.Port
-		}
-		if option.UserName != "" {
-			g.defaultOptions.UserName = option.UserName
-		}
-		if option.Password != "" {
-			g.defaultOptions.Password = option.Password
-		}
-		if option.Tag != "" {
-			g.defaultOptions.Tag = option.Tag
-		}
+		g.applyOptionOverrides(opts[0])
 	}
-
-	//hostFreePort, err := freeport.GetFreePort()
-	//if err != nil {
-	//	log.Fatal(err)
-	//}
-	//g.defaultOptions.HostPort = hostFreePort
 
 	containerReq := testcontainers.ContainerRequest{
 		Image:        fmt.Sprintf("%s:%s", g.defaultOptions.ImageName, g.defaultOptions.Tag),
@@ -159,4 +142,30 @@ func (g *postgresPgxTestContainers) getRunOptions(
 	}
 
 	return containerReq
+}
+
+func (g *postgresPgxTestContainers) applyOptionOverrides(option *contracts.PostgresContainerOptions) {
+	if option.ImageName != "" {
+		g.defaultOptions.ImageName = option.ImageName
+	}
+
+	if option.Host != "" {
+		g.defaultOptions.Host = option.Host
+	}
+
+	if option.Port != "" {
+		g.defaultOptions.Port = option.Port
+	}
+
+	if option.UserName != "" {
+		g.defaultOptions.UserName = option.UserName
+	}
+
+	if option.Password != "" {
+		g.defaultOptions.Password = option.Password
+	}
+
+	if option.Tag != "" {
+		g.defaultOptions.Tag = option.Tag
+	}
 }

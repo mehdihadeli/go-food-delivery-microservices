@@ -21,7 +21,7 @@ func (_m *ConsumerHandlerConfigurationBuilderFunc) EXPECT() *ConsumerHandlerConf
 }
 
 // Execute provides a mock function with given fields: _a0
-func (_m *ConsumerHandlerConfigurationBuilderFunc) Execute(_a0 consumer.ConsumerHandlerConfigurationBuilder) {
+func (_m *ConsumerHandlerConfigurationBuilderFunc) Execute(_a0 consumer.HandlerConfigurationBuilder) {
 	_m.Called(_a0)
 }
 
@@ -36,9 +36,9 @@ func (_e *ConsumerHandlerConfigurationBuilderFunc_Expecter) Execute(_a0 interfac
 	return &ConsumerHandlerConfigurationBuilderFunc_Execute_Call{Call: _e.mock.On("Execute", _a0)}
 }
 
-func (_c *ConsumerHandlerConfigurationBuilderFunc_Execute_Call) Run(run func(_a0 consumer.ConsumerHandlerConfigurationBuilder)) *ConsumerHandlerConfigurationBuilderFunc_Execute_Call {
+func (_c *ConsumerHandlerConfigurationBuilderFunc_Execute_Call) Run(run func(_a0 consumer.HandlerConfigurationBuilder)) *ConsumerHandlerConfigurationBuilderFunc_Execute_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(consumer.ConsumerHandlerConfigurationBuilder))
+		run(args[0].(consumer.HandlerConfigurationBuilder))
 	})
 	return _c
 }
@@ -48,7 +48,7 @@ func (_c *ConsumerHandlerConfigurationBuilderFunc_Execute_Call) Return() *Consum
 	return _c
 }
 
-func (_c *ConsumerHandlerConfigurationBuilderFunc_Execute_Call) RunAndReturn(run func(consumer.ConsumerHandlerConfigurationBuilder)) *ConsumerHandlerConfigurationBuilderFunc_Execute_Call {
+func (_c *ConsumerHandlerConfigurationBuilderFunc_Execute_Call) RunAndReturn(run func(consumer.HandlerConfigurationBuilder)) *ConsumerHandlerConfigurationBuilderFunc_Execute_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -58,7 +58,8 @@ func (_c *ConsumerHandlerConfigurationBuilderFunc_Execute_Call) RunAndReturn(run
 func NewConsumerHandlerConfigurationBuilderFunc(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *ConsumerHandlerConfigurationBuilderFunc {
+},
+) *ConsumerHandlerConfigurationBuilderFunc {
 	mock := &ConsumerHandlerConfigurationBuilderFunc{}
 	mock.Mock.Test(t)
 

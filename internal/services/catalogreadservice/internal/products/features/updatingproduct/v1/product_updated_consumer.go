@@ -3,8 +3,10 @@ package updatingproductv1
 import (
 	"context"
 	"fmt"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 
+	"emperror.dev/errors"
+	"github.com/go-playground/validator"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/consumer"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
@@ -12,9 +14,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/attribute"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/utils"
-
-	"emperror.dev/errors"
-	"github.com/go-playground/validator"
 	"github.com/mehdihadeli/go-mediatr"
 	uuid "github.com/satori/go.uuid"
 )
@@ -26,13 +25,13 @@ type productUpdatedConsumer struct {
 }
 
 func NewProductUpdatedConsumer(
-	logger logger.Logger,
-	validator *validator.Validate,
+	log logger.Logger,
+	validate *validator.Validate,
 	tracer tracing.AppTracer,
-) consumer.ConsumerHandler {
+) consumer.Handler {
 	return &productUpdatedConsumer{
-		logger:    logger,
-		validator: validator,
+		logger:    log,
+		validator: validate,
 		tracer:    tracer,
 	}
 }
@@ -47,10 +46,11 @@ func (c *productUpdatedConsumer) Handle(
 	}
 
 	ctx, span := c.tracer.Start(ctx, "productUpdatedConsumer.Handle")
+
 	span.SetAttributes(attribute.Object("Message", consumeContext.Message()))
 	defer span.End()
 
-	productUUID, err := uuid.FromString(message.ProductId)
+	productUUID, err := uuid.FromString(message.ProductID)
 	if err != nil {
 		c.logger.WarnMsg("uuid.FromString", err)
 		badRequestErr := customErrors.NewBadRequestErrorWrap(
@@ -63,6 +63,7 @@ func (c *productUpdatedConsumer) Handle(
 				utils.TraceErrStatusFromSpan(span, badRequestErr),
 			),
 		)
+
 		return err
 	}
 
@@ -83,6 +84,7 @@ func (c *productUpdatedConsumer) Handle(
 				utils.TraceErrStatusFromSpan(span, validationErr),
 			),
 		)
+
 		return err
 	}
 
@@ -95,11 +97,12 @@ func (c *productUpdatedConsumer) Handle(
 		c.logger.Errorw(
 			fmt.Sprintf(
 				"[updateProductConsumer_Consume.Send] id: {%s}, err: {%v}",
-				command.ProductId,
+				command.ProductID,
 				utils.TraceErrStatusFromSpan(span, err),
 			),
-			logger.Fields{"Id": command.ProductId},
+			logger.Fields{logFieldID: command.ProductID},
 		)
+
 		return err
 	}
 

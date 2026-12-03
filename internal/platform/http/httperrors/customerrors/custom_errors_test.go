@@ -1,166 +1,126 @@
 package customErrors
 
 import (
-	"fmt"
 	"net/http"
 	"testing"
 
+	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/contracts"
 	errorUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils/errorutils"
-
-	"emperror.dev/errors"
 	"github.com/stretchr/testify/assert"
 )
 
-func Test_Domain_Err(t *testing.T) {
-	rootErr2 := NewDomainErrorWrap(
-		nil,
-		fmt.Sprintf("domain_events event already exists in event registry"),
-	)
+// assertCodedErrorBehavior checks the behavior shared by the domain and application error kinds.
+func assertCodedErrorBehavior[T CustomError](
+	t *testing.T,
+	newErr func(err error, code int, message string) T,
+	isErr func(err error, code int) bool,
+	label string,
+	kind string,
+	rootErr2Code int,
+) {
+	t.Helper()
+
+	rootErr2 := newErr(nil, rootErr2Code, "domain_events event already exists in event registry")
 
 	// `NewPlain` doesn't add stack-trace but `New` will add stack-trace
-	rootErr := errors.NewPlain("handling domain_events errorUtils")
-	domainErr := NewDomainErrorWithCodeWrap(rootErr, 400, "this is a domain_events errorUtils")
-	err := errors.WithMessage(domainErr, "outer errorUtils wrapper")
+	rootErr := errors.NewPlain("handling " + label + " errorUtils")
+	typedErr := newErr(rootErr, 400, "this is a "+label+" errorUtils")
+	err := errors.WithMessage(typedErr, "outer errorUtils wrapper")
 
-	assert.True(t, IsDomainError(err, 400))
-	assert.True(t, IsDomainError(rootErr2, 400))
+	assert.True(t, isErr(err, 400))
+	assert.True(t, isErr(rootErr2, rootErr2Code))
 	assert.True(t, IsCustomError(err))
 	assert.True(t, IsCustomError(rootErr2))
 
-	var domainError DomainError
-	errors.As(err, &domainError)
+	var target T
+	errors.As(err, &target)
 
-	_, isConflict := domainErr.(ConflictError)
-	_, isConflict2 := domainError.(ConflictError)
+	_, isConflict := any(typedErr).(ConflictError)
 	assert.False(t, isConflict)
+
+	_, isConflict2 := any(target).(ConflictError)
 	assert.False(t, isConflict2)
 
-	_, isDomainError := domainErr.(DomainError)
-	_, isDomainError2 := domainError.(DomainError)
-	assert.True(t, isDomainError)
-	assert.True(t, isDomainError2)
+	assert.True(t, isErr(typedErr, 400))
+	assert.True(t, isErr(target, 400))
+	assert.False(t, isErr(NewConflictError("conflict error"), 400))
 
-	assert.True(t, IsDomainError(domainErr, 400))
-	assert.True(t, IsDomainError(domainError, 400))
-	assert.False(t, IsDomainError(NewConflictError("conflict error"), 400))
-
-	assert.Equal(t, 400, domainError.Status())
-	assert.Equal(t, "this is a domain_events errorUtils", domainError.Message())
+	assert.Equal(t, 400, target.Status())
+	assert.Equal(t, "this is a "+label+" errorUtils", target.Message())
 	assert.Equal(
 		t,
-		"this is a domain_events errorUtils: domain error: handling domain_events errorUtils",
-		domainError.Error(),
+		"this is a "+label+" errorUtils: "+kind+": handling "+label+" errorUtils",
+		target.Error(),
 	)
-	assert.NotNil(t, domainError.Unwrap())
-	assert.NotNil(t, domainError.Cause())
+	assert.NotNil(t, target.Unwrap())
+	assert.NotNil(t, target.Cause())
 
-	var stackErr contracts.StackTracer
-	if ok := errors.As(err, &stackErr); ok {
-		// https://dave.cheney.net/2016/06/12/stack-traces-and-the-errors-package
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false)) // Just write errorUtils messages for
-		fmt.Println(
-			errorUtils.ErrorsWithStack(err),
-		) // write errorUtils messages with stacktrace
-	} else {
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false))
-	}
+	logErrorStack(t, err)
+}
+
+func Test_Domain_Err(t *testing.T) {
+	t.Parallel()
+
+	assertCodedErrorBehavior(
+		t,
+		NewDomainErrorWithCodeWrap,
+		IsDomainError,
+		"domain_events",
+		"domain error",
+		http.StatusBadRequest,
+	)
 }
 
 func Test_Application_Err(t *testing.T) {
-	rootErr2 := NewApplicationErrorWrap(
-		nil,
-		fmt.Sprintf("domain_events event already exists in event registry"),
-	)
+	t.Parallel()
 
-	// `NewPlain` doesn't add stack-trace but `New` will add stack-trace
-	rootErr := errors.NewPlain("handling application_exceptions errorUtils")
-	appErr := NewApplicationErrorWrapWithCode(
-		rootErr,
-		400,
-		"this is a application_exceptions errorUtils",
-	)
-	err := errors.WithMessage(appErr, "outer errorUtils wrapper")
-
-	assert.True(t, IsApplicationError(err, 400))
-	assert.True(t, IsApplicationError(rootErr2, 500))
-	assert.True(t, IsCustomError(err))
-	assert.True(t, IsCustomError(rootErr2))
-
-	var applicationError ApplicationError
-	errors.As(err, &applicationError)
-
-	_, isConflict := appErr.(ConflictError)
-	_, isConflict2 := applicationError.(ConflictError)
-	assert.False(t, isConflict)
-	assert.False(t, isConflict2)
-
-	_, isApplicationError := appErr.(ApplicationError)
-	_, isApplicationError2 := applicationError.(ApplicationError)
-	assert.True(t, isApplicationError)
-	assert.True(t, isApplicationError2)
-
-	assert.True(t, IsApplicationError(appErr, 400))
-	assert.True(t, IsApplicationError(applicationError, 400))
-	assert.False(t, IsApplicationError(NewConflictError("conflict error"), 400))
-
-	assert.Equal(t, 400, applicationError.Status())
-	assert.Equal(t, "this is a application_exceptions errorUtils", applicationError.Message())
-	assert.Equal(
+	assertCodedErrorBehavior(
 		t,
-		"this is a application_exceptions errorUtils: application error: handling application_exceptions errorUtils",
-		applicationError.Error(),
+		NewApplicationErrorWrapWithCode,
+		IsApplicationError,
+		"application_exceptions",
+		"application error",
+		http.StatusInternalServerError,
 	)
-	assert.NotNil(t, applicationError.Unwrap())
-	assert.NotNil(t, applicationError.Cause())
-
-	var stackErr contracts.StackTracer
-	if ok := errors.As(err, &stackErr); ok {
-		// https://dave.cheney.net/2016/06/12/stack-traces-and-the-errors-package
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false)) // Just write errorUtils messages for
-		fmt.Println(errorUtils.ErrorsWithStack(err))
-	} else {
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false))
-	}
 }
 
 func Test_Api_Err(t *testing.T) {
-	rootErr2 := NewApiErrorWrap(
+	t.Parallel()
+
+	rootErr2 := NewAPIErrorWrap(
 		nil,
 		http.StatusBadRequest,
-		fmt.Sprintf("domain_events event already exists in event registry"),
+		"domain_events event already exists in event registry",
 	)
 
 	// `NewPlain` doesn't add stack-trace but `New` will add stack-trace
 	rootErr := errors.NewPlain("handling api_exceptions errorUtils")
-	appErr := NewApiErrorWrap(
+	appErr := NewAPIErrorWrap(
 		rootErr,
 		400,
 		"this is a api_exceptions errorUtils",
 	)
 	err := errors.WithMessage(appErr, "outer errorUtils wrapper")
 
-	assert.True(t, IsApiError(err, 400))
-	assert.True(t, IsApiError(rootErr2, 500))
+	assert.True(t, IsAPIError(err, 400))
+	assert.True(t, IsAPIError(rootErr2, 500))
 	assert.True(t, IsCustomError(err))
 	assert.True(t, IsCustomError(rootErr2))
 
-	var apiError ApiError
+	var apiError APIError
+
 	errors.As(err, &apiError)
 
 	_, isConflict := appErr.(ConflictError)
-	_, isConflict2 := apiError.(ConflictError)
 	assert.False(t, isConflict)
+
+	_, isConflict2 := apiError.(ConflictError)
 	assert.False(t, isConflict2)
 
-	_, isApiError := appErr.(ApiError)
-	_, isApiError2 := apiError.(ApiError)
-	assert.True(t, isApiError)
-	assert.True(t, isApiError2)
-
-	assert.True(t, IsApiError(appErr, 400))
-	assert.True(t, IsApiError(apiError, 400))
-	assert.False(t, IsApiError(NewConflictError("conflict error"), 400))
+	assert.True(t, IsAPIError(appErr, 400))
+	assert.True(t, IsAPIError(apiError, 400))
+	assert.False(t, IsAPIError(NewConflictError("conflict error"), 400))
 
 	assert.Equal(t, 400, apiError.Status())
 	assert.Equal(t, "this is a api_exceptions errorUtils", apiError.Message())
@@ -172,21 +132,13 @@ func Test_Api_Err(t *testing.T) {
 	assert.NotNil(t, apiError.Unwrap())
 	assert.NotNil(t, apiError.Cause())
 
-	var stackErr contracts.StackTracer
-	if ok := errors.As(err, &stackErr); ok {
-		// https://dave.cheney.net/2016/06/12/stack-traces-and-the-errors-package
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false)) // Just write errorUtils messages for
-		fmt.Println(errorUtils.ErrorsWithStack(err))
-	} else {
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false))
-	}
+	logErrorStack(t, err)
 }
 
 func Test_BadRequest_Err(t *testing.T) {
-	rootErr2 := NewBadRequestErrorWrap(
-		nil,
-		fmt.Sprintf("domain_events event already exists in event registry"),
-	)
+	t.Parallel()
+
+	rootErr2 := NewBadRequestErrorWrap(nil, "domain_events event already exists in event registry")
 
 	// `NewPlain` doesn't add stack-trace but `New` will add stack-trace
 	rootErr := errors.NewPlain("handling bad request errorUtils")
@@ -196,27 +148,26 @@ func Test_BadRequest_Err(t *testing.T) {
 	assert.True(t, IsBadRequestError(err))
 	assert.True(t, IsCustomError(err))
 	assert.True(t, IsCustomError(rootErr2))
-	assert.True(t, IsCustomError(rootErr2))
 
 	var customError CustomError
-	var customError2 CustomError
+
 	errors.As(err, &customError)
+
+	var customError2 CustomError
+
 	errors.As(err, &customError2)
 
 	assert.NotNil(t, customError2)
 
 	var badRequestError BadRequestError
+
 	errors.As(err, &badRequestError)
 
 	_, isConflict := badErr.(ConflictError)
-	_, isConflict2 := badRequestError.(ConflictError)
 	assert.False(t, isConflict)
-	assert.False(t, isConflict2)
 
-	_, isBadRequest := badErr.(BadRequestError)
-	_, isBadRequest2 := badRequestError.(BadRequestError)
-	assert.True(t, isBadRequest)
-	assert.True(t, isBadRequest2)
+	_, isConflict2 := badRequestError.(ConflictError)
+	assert.False(t, isConflict2)
 
 	assert.True(t, IsBadRequestError(badErr))
 	assert.True(t, IsBadRequestError(badRequestError))
@@ -232,19 +183,12 @@ func Test_BadRequest_Err(t *testing.T) {
 	assert.NotNil(t, badRequestError.Unwrap())
 	assert.NotNil(t, badRequestError.Cause())
 
-	var stackErr contracts.StackTracer
-	if ok := errors.As(err, &stackErr); ok {
-		// https://dave.cheney.net/2016/06/12/stack-traces-and-the-errors-package
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false)) // Just write errorUtils messages for
-		fmt.Println(
-			errorUtils.ErrorsWithStack(err),
-		) // write errorUtils messages with stacktrace
-	} else {
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false))
-	}
+	logErrorStack(t, err)
 }
 
 func Test_NotFound_Err(t *testing.T) {
+	t.Parallel()
+
 	// `NewPlain` doesn't add stack-trace but `New` will add stack-trace
 	rootErr := errors.NewPlain("handling not found errorUtils")
 	notFoundErr := NewNotFoundErrorWrap(rootErr, "this is a not found errorUtils")
@@ -257,14 +201,10 @@ func Test_NotFound_Err(t *testing.T) {
 	errors.As(err, &notFound)
 
 	_, isConflict := notFoundErr.(ConflictError)
-	_, isConflict2 := notFound.(ConflictError)
 	assert.False(t, isConflict)
-	assert.False(t, isConflict2)
 
-	_, isNotFound := notFoundErr.(NotFoundError)
-	_, isNotFound2 := notFound.(NotFoundError)
-	assert.True(t, isNotFound)
-	assert.True(t, isNotFound2)
+	_, isConflict2 := notFound.(ConflictError)
+	assert.False(t, isConflict2)
 
 	assert.True(t, IsNotFoundError(notFoundErr))
 	assert.True(t, IsNotFoundError(notFound))
@@ -280,93 +220,74 @@ func Test_NotFound_Err(t *testing.T) {
 	assert.NotNil(t, notFound.Unwrap())
 	assert.NotNil(t, notFound.Cause())
 
-	var stackErr contracts.StackTracer
-	if ok := errors.As(err, &stackErr); ok {
-		// https://dave.cheney.net/2016/06/12/stack-traces-and-the-errors-package
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false)) // Just write errorUtils messages for
-		fmt.Println(
-			errorUtils.ErrorsWithStack(err),
-		) // write errorUtils messages with stacktrace
-	} else {
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false))
-	}
+	logErrorStack(t, err)
+}
+
+// assertStatusErrorBehavior checks the behavior shared by the fixed-status error kinds.
+func assertStatusErrorBehavior[T CustomError](
+	t *testing.T,
+	newErr func(err error, message string) T,
+	isErr func(err error) bool,
+	kind string,
+	status int,
+) {
+	t.Helper()
+
+	// `NewPlain` doesn't add stack-trace but `New` will add stack-trace
+	rootErr := errors.NewPlain("handling " + kind + " errorUtils")
+	typedErr := newErr(rootErr, "this is a "+kind+" errorUtils")
+	err := errors.WithMessage(typedErr, "outer errorUtils wrapper")
+
+	assert.True(t, isErr(err))
+	assert.True(t, IsCustomError(err))
+
+	var target T
+	errors.As(err, &target)
+
+	assert.True(t, isErr(target))
+	assert.False(t, isErr(NewConflictError("conflict error")))
+
+	assert.Equal(t, status, target.Status())
+	assert.Equal(t, "this is a "+kind+" errorUtils", target.Message())
+	assert.Equal(
+		t,
+		"this is a "+kind+" errorUtils: "+kind+" error: handling "+kind+" errorUtils",
+		target.Error(),
+	)
+	assert.NotNil(t, target.Unwrap())
+	assert.NotNil(t, target.Cause())
+
+	logErrorStack(t, err)
 }
 
 func Test_Internal_Server_Error(t *testing.T) {
-	// `NewPlain` doesn't add stack-trace but `New` will add stack-trace
-	rootErr := errors.NewPlain("handling internal server errorUtils")
-	internalServerErr := NewInternalServerErrorWrap(rootErr, "this is a internal server errorUtils")
-	err := errors.WithMessage(internalServerErr, "outer errorUtils wrapper")
+	t.Parallel()
 
-	assert.True(t, IsInternalServerError(err))
-	assert.True(t, IsCustomError(err))
-
-	var internalErr InternalServerError
-	errors.As(err, &internalErr)
-
-	assert.True(t, IsInternalServerError(internalErr))
-	assert.False(t, IsInternalServerError(NewConflictError("conflict error")))
-
-	assert.Equal(t, http.StatusInternalServerError, internalErr.Status())
-	assert.Equal(t, "this is a internal server errorUtils", internalErr.Message())
-	assert.Equal(
+	assertStatusErrorBehavior(
 		t,
-		"this is a internal server errorUtils: internal server error: handling internal server errorUtils",
-		internalErr.Error(),
+		NewInternalServerErrorWrap,
+		IsInternalServerError,
+		"internal server",
+		http.StatusInternalServerError,
 	)
-	assert.NotNil(t, internalErr.Unwrap())
-	assert.NotNil(t, internalErr.Cause())
-
-	var stackErr contracts.StackTracer
-	if ok := errors.As(err, &stackErr); ok {
-		// https://dave.cheney.net/2016/06/12/stack-traces-and-the-errors-package
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false)) // Just write errorUtils messages for
-		fmt.Println(errorUtils.ErrorsWithStack(err))
-	} else {
-		fmt.Println(errorUtils.ErrorsWithStack(err))
-	}
 }
 
 func Test_Forbidden_Error(t *testing.T) {
-	// `NewPlain` doesn't add stack-trace but `New` will add stack-trace
-	rootErr := errors.NewPlain("handling forbidden errorUtils")
-	forbiddenError := NewForbiddenErrorWrap(rootErr, "this is a forbidden errorUtils")
-	err := errors.WithMessage(forbiddenError, "outer errorUtils wrapper")
+	t.Parallel()
 
-	assert.True(t, IsForbiddenError(err))
-	assert.True(t, IsCustomError(err))
-
-	var forbiddenErr ForbiddenError
-	errors.As(err, &forbiddenErr)
-
-	assert.True(t, IsForbiddenError(forbiddenErr))
-	assert.False(t, IsForbiddenError(NewConflictError("conflict error")))
-
-	assert.Equal(t, http.StatusForbidden, forbiddenErr.Status())
-	assert.Equal(t, "this is a forbidden errorUtils", forbiddenErr.Message())
-	assert.Equal(
+	assertStatusErrorBehavior(
 		t,
-		"this is a forbidden errorUtils: forbidden error: handling forbidden errorUtils",
-		forbiddenErr.Error(),
+		NewForbiddenErrorWrap,
+		IsForbiddenError,
+		"forbidden",
+		http.StatusForbidden,
 	)
-	assert.NotNil(t, forbiddenErr.Unwrap())
-	assert.NotNil(t, forbiddenErr.Cause())
-
-	var stackErr contracts.StackTracer
-	if ok := errors.As(err, &stackErr); ok {
-		// https://dave.cheney.net/2016/06/12/stack-traces-and-the-errors-package
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false)) // Just write errorUtils messages for
-		fmt.Println(errorUtils.ErrorsWithStack(err))
-	} else {
-		fmt.Println(errorUtils.ErrorsWithStack(err))
-	}
 }
 
 func Test_Marshaling_Error(t *testing.T) {
-	rootErr2 := NewMarshalingErrorWrap(
-		nil,
-		fmt.Sprintf("domain_events event already exists in event registry"),
-	)
+	t.Parallel()
+
+	rootErr2 := NewMarshalingErrorWrap(nil, "domain_events event already exists in event registry")
 
 	rootErr := errors.NewPlain("handling marshaling errorUtils")
 	marshalErr := NewMarshalingErrorWrap(rootErr, "this is a marshaling errorUtils")
@@ -396,21 +317,13 @@ func Test_Marshaling_Error(t *testing.T) {
 	assert.NotNil(t, marshallingErr.Unwrap())
 	assert.NotNil(t, marshallingErr.Cause())
 
-	var stackErr contracts.StackTracer
-	if ok := errors.As(err, &stackErr); ok {
-		// https://dave.cheney.net/2016/06/12/stack-traces-and-the-errors-package
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false)) // Just write errorUtils messages for
-		fmt.Println(errorUtils.ErrorsWithStack(err))
-	} else {
-		fmt.Println(errorUtils.ErrorsWithStack(err))
-	}
+	logErrorStack(t, err)
 }
 
 func Test_Validation_Error(t *testing.T) {
-	rootErr2 := NewValidationErrorWrap(
-		nil,
-		fmt.Sprintf("domain_events event already exists in event registry"),
-	)
+	t.Parallel()
+
+	rootErr2 := NewValidationErrorWrap(nil, "domain_events event already exists in event registry")
 
 	rootErr := errors.New("handling validation errorUtils")
 	validationErr := NewValidationErrorWrap(rootErr, "this is a validation errorUtils")
@@ -425,9 +338,11 @@ func Test_Validation_Error(t *testing.T) {
 	assert.True(t, IsValidationError(rootErr2))
 
 	var customErr CustomError
-	var customErr2 CustomError
 
 	errors.As(err, &customErr)
+
+	var customErr2 CustomError
+
 	errors.As(rootErr2, &customErr2)
 
 	assert.NotNil(t, customErr)
@@ -443,21 +358,13 @@ func Test_Validation_Error(t *testing.T) {
 	assert.NotNil(t, customErr.Unwrap())
 	assert.NotNil(t, customErr.Cause())
 
-	var stackErr contracts.StackTracer
-	if ok := errors.As(err, &stackErr); ok {
-		// https://dave.cheney.net/2016/06/12/stack-traces-and-the-errors-package
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false)) // Just write errorUtils messages for
-		fmt.Println(errorUtils.ErrorsWithStack(err))
-	} else {
-		fmt.Println(errorUtils.ErrorsWithStack(err))
-	}
+	logErrorStack(t, err)
 }
 
 func Test_Conflict_Error(t *testing.T) {
-	rootErr2 := NewConflictErrorWrap(
-		nil,
-		fmt.Sprintf("domain_events event already exists in event registry"),
-	)
+	t.Parallel()
+
+	rootErr2 := NewConflictErrorWrap(nil, "domain_events event already exists in event registry")
 
 	// `NewPlain` doesn't add stack-trace but `New` will add stack-trace
 	rootErr := errors.NewPlain("handling conflict errorUtils")
@@ -482,22 +389,17 @@ func Test_Conflict_Error(t *testing.T) {
 	assert.NotNil(t, conflictError.Unwrap())
 	assert.NotNil(t, conflictError.Cause())
 
+	logErrorStack(t, err)
+}
+
+func logErrorStack(t *testing.T, err error) {
+	t.Helper()
+
+	t.Log(errorUtils.ErrorsWithoutStack(err, false))
+
 	var stackErr contracts.StackTracer
+	// https://dave.cheney.net/2016/06/12/stack-traces-and-the-errors-package
 	if ok := errors.As(err, &stackErr); ok {
-		// https://dave.cheney.net/2016/06/12/stack-traces-and-the-errors-package
-		fmt.Println(errorUtils.ErrorsWithoutStack(err, false)) // Just write errorUtils messages for
-		fmt.Println(errorUtils.ErrorsWithStack(err))
-	} else {
-		fmt.Println(errorUtils.ErrorsWithStack(err))
+		t.Log(errorUtils.ErrorsWithStack(err))
 	}
-}
-
-func myfoo(e error) error {
-	// https://itnext.io/golang-error-handling-best-practice-a36f47b0b94c
-	// Note: Do not repeat Wrap, it will record redundancy call stacks, we usually care about root stack trace
-	return errors.WithMessage(e, "foo failed") // or grpc_errors.WrapIf()
-}
-
-func mybar(e error) error {
-	return errors.WithMessage(myfoo(e), "bar failed") // or grpc_errors.WrapIf()
 }

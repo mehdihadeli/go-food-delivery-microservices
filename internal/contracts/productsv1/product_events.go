@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
-
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -22,7 +21,7 @@ import (
 // now share this file, so the two spellings cannot diverge again.
 type ProductCreatedV1 struct {
 	*types.Message
-	ProductId   string    `json:"productId,omitempty"`
+	ProductID   string    `json:"productId,omitempty"`
 	Name        string    `json:"name,omitempty"`
 	Description string    `json:"description,omitempty"`
 	Price       float64   `json:"price,omitempty"`
@@ -30,7 +29,7 @@ type ProductCreatedV1 struct {
 }
 
 func NewProductCreatedV1(
-	productId string,
+	productID string,
 	name string,
 	description string,
 	price float64,
@@ -38,7 +37,7 @@ func NewProductCreatedV1(
 ) *ProductCreatedV1 {
 	return &ProductCreatedV1{
 		Message:     types.NewMessage(uuid.NewV4().String()),
-		ProductId:   productId,
+		ProductID:   productID,
 		Name:        name,
 		Description: description,
 		Price:       price,
@@ -49,7 +48,7 @@ func NewProductCreatedV1(
 // ProductUpdatedV1 is published after an existing product is changed.
 type ProductUpdatedV1 struct {
 	*types.Message
-	ProductId   string    `json:"productId,omitempty"`
+	ProductID   string    `json:"productId,omitempty"`
 	Name        string    `json:"name,omitempty"`
 	Description string    `json:"description,omitempty"`
 	Price       float64   `json:"price,omitempty"`
@@ -57,7 +56,7 @@ type ProductUpdatedV1 struct {
 }
 
 func NewProductUpdatedV1(
-	productId string,
+	productID string,
 	name string,
 	description string,
 	price float64,
@@ -65,7 +64,7 @@ func NewProductUpdatedV1(
 ) *ProductUpdatedV1 {
 	return &ProductUpdatedV1{
 		Message:     types.NewMessage(uuid.NewV4().String()),
-		ProductId:   productId,
+		ProductID:   productID,
 		Name:        name,
 		Description: description,
 		Price:       price,
@@ -76,12 +75,12 @@ func NewProductUpdatedV1(
 // ProductDeletedV1 is published after a product is removed.
 type ProductDeletedV1 struct {
 	*types.Message
-	ProductId string `json:"productId,omitempty"`
+	ProductID string `json:"productId,omitempty"`
 }
 
-func NewProductDeletedV1(productId string) *ProductDeletedV1 {
+func NewProductDeletedV1(productID string) *ProductDeletedV1 {
 	return &ProductDeletedV1{
 		Message:   types.NewMessage(uuid.NewV4().String()),
-		ProductId: productId,
+		ProductID: productID,
 	}
 }

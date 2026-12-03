@@ -8,6 +8,7 @@ package products_service
 
 import (
 	context "context"
+
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
@@ -21,7 +22,7 @@ const _ = grpc.SupportPackageIsVersion7
 const (
 	ProductsService_CreateProduct_FullMethodName  = "/products_service.ProductsService/CreateProduct"
 	ProductsService_UpdateProduct_FullMethodName  = "/products_service.ProductsService/UpdateProduct"
-	ProductsService_GetProductById_FullMethodName = "/products_service.ProductsService/GetProductById"
+	ProductsService_GetProductByID_FullMethodName = "/products_service.ProductsService/GetProductByID"
 )
 
 // ProductsServiceClient is the client API for ProductsService service.
@@ -30,7 +31,7 @@ const (
 type ProductsServiceClient interface {
 	CreateProduct(ctx context.Context, in *CreateProductReq, opts ...grpc.CallOption) (*CreateProductRes, error)
 	UpdateProduct(ctx context.Context, in *UpdateProductReq, opts ...grpc.CallOption) (*UpdateProductRes, error)
-	GetProductById(ctx context.Context, in *GetProductByIdReq, opts ...grpc.CallOption) (*GetProductByIdRes, error)
+	GetProductByID(ctx context.Context, in *GetProductByIdReq, opts ...grpc.CallOption) (*GetProductByIdRes, error)
 }
 
 type productsServiceClient struct {
@@ -59,9 +60,9 @@ func (c *productsServiceClient) UpdateProduct(ctx context.Context, in *UpdatePro
 	return out, nil
 }
 
-func (c *productsServiceClient) GetProductById(ctx context.Context, in *GetProductByIdReq, opts ...grpc.CallOption) (*GetProductByIdRes, error) {
+func (c *productsServiceClient) GetProductByID(ctx context.Context, in *GetProductByIdReq, opts ...grpc.CallOption) (*GetProductByIdRes, error) {
 	out := new(GetProductByIdRes)
-	err := c.cc.Invoke(ctx, ProductsService_GetProductById_FullMethodName, in, out, opts...)
+	err := c.cc.Invoke(ctx, ProductsService_GetProductByID_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -74,21 +75,22 @@ func (c *productsServiceClient) GetProductById(ctx context.Context, in *GetProdu
 type ProductsServiceServer interface {
 	CreateProduct(context.Context, *CreateProductReq) (*CreateProductRes, error)
 	UpdateProduct(context.Context, *UpdateProductReq) (*UpdateProductRes, error)
-	GetProductById(context.Context, *GetProductByIdReq) (*GetProductByIdRes, error)
+	GetProductByID(context.Context, *GetProductByIdReq) (*GetProductByIdRes, error)
 }
 
 // UnimplementedProductsServiceServer should be embedded to have forward compatible implementations.
-type UnimplementedProductsServiceServer struct {
-}
+type UnimplementedProductsServiceServer struct{}
 
 func (UnimplementedProductsServiceServer) CreateProduct(context.Context, *CreateProductReq) (*CreateProductRes, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateProduct not implemented")
 }
+
 func (UnimplementedProductsServiceServer) UpdateProduct(context.Context, *UpdateProductReq) (*UpdateProductRes, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateProduct not implemented")
 }
-func (UnimplementedProductsServiceServer) GetProductById(context.Context, *GetProductByIdReq) (*GetProductByIdRes, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetProductById not implemented")
+
+func (UnimplementedProductsServiceServer) GetProductByID(context.Context, *GetProductByIdReq) (*GetProductByIdRes, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetProductByID not implemented")
 }
 
 // UnsafeProductsServiceServer may be embedded to opt out of forward compatibility for this service.
@@ -138,20 +140,20 @@ func _ProductsService_UpdateProduct_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ProductsService_GetProductById_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _ProductsService_GetProductByID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetProductByIdReq)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ProductsServiceServer).GetProductById(ctx, in)
+		return srv.(ProductsServiceServer).GetProductByID(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ProductsService_GetProductById_FullMethodName,
+		FullMethod: ProductsService_GetProductByID_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ProductsServiceServer).GetProductById(ctx, req.(*GetProductByIdReq))
+		return srv.(ProductsServiceServer).GetProductByID(ctx, req.(*GetProductByIdReq))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -172,8 +174,8 @@ var ProductsService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ProductsService_UpdateProduct_Handler,
 		},
 		{
-			MethodName: "GetProductById",
-			Handler:    _ProductsService_GetProductById_Handler,
+			MethodName: "GetProductByID",
+			Handler:    _ProductsService_GetProductByID_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

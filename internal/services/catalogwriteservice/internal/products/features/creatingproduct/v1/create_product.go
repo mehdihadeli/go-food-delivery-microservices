@@ -3,11 +3,15 @@ package creatingproductv1
 import (
 	"time"
 
+	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-
-	validation "github.com/go-ozzo/ozzo-validation"
 	uuid "github.com/satori/go.uuid"
+)
+
+const (
+	maxNameLength        = 255
+	maxDescriptionLength = 5000
 )
 
 // https://echo.labstack.com/guide/request/
@@ -22,7 +26,7 @@ type CreateProduct struct {
 	CreatedAt   time.Time
 }
 
-// NewCreateProduct Create a new product
+// NewCreateProduct Create a new product.
 func NewCreateProduct(
 	name string,
 	description string,
@@ -40,7 +44,7 @@ func NewCreateProduct(
 	return command
 }
 
-// NewCreateProductWithValidation Create a new product with inline validation - for defensive programming and ensuring validation even without using middleware
+// NewCreateProductWithValidation Create a new product with inline validation - for defensive programming and ensuring validation even without using middleware.
 func NewCreateProductWithValidation(
 	name string,
 	description string,
@@ -67,12 +71,12 @@ func (c *CreateProduct) Validate() error {
 		validation.Field(
 			&c.Name,
 			validation.Required,
-			validation.Length(0, 255),
+			validation.Length(0, maxNameLength),
 		),
 		validation.Field(
 			&c.Description,
 			validation.Required,
-			validation.Length(0, 5000),
+			validation.Length(0, maxDescriptionLength),
 		),
 		validation.Field(
 			&c.Price,

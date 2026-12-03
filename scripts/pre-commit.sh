@@ -34,10 +34,22 @@ if [ "${#staged[@]}" -eq 0 ]; then
     exit 0
 fi
 
-partial="$(git diff --name-only -- "${staged[@]}")"
-if [ -n "$partial" ]; then
+# Intersect in bash rather than passing every staged path to git, which exceeds
+# the command-line length limit on Windows for large commits.
+mapfile -t unstaged < <(git diff --name-only)
+declare -A unstaged_set=()
+for file in "${unstaged[@]}"; do
+    unstaged_set["$file"]=1
+done
+partial=()
+for file in "${staged[@]}"; do
+    if [[ -n "${unstaged_set[$file]:-}" ]]; then
+        partial+=("$file")
+    fi
+done
+if [ "${#partial[@]}" -gt 0 ]; then
     echo "pre-commit: these staged files also have unstaged changes:" >&2
-    printf '  %s\n' $partial >&2
+    printf '  %s\n' "${partial[@]}" >&2
     echo "Stage the whole file (git add <file>), or set the rest aside with 'git stash push --keep-index', and commit again." >&2
     exit 1
 fi
@@ -69,14 +81,15 @@ for module in "${affected[@]}"; do
             relative+=("${file#"$dir"/}")
         fi
     done <<<"${files_by_module[$module]}"
-    if [ "${#relative[@]}" -gt 0 ]; then
-        ./scripts/format.sh "$module" "${relative[@]}"
-    fi
+    # Chunked so a large commit stays under the command-line length limit.
+    for ((i = 0; i < ${#relative[@]}; i += 100)); do
+        ./scripts/format.sh "$module" "${relative[@]:i:100}"
+    done
 done
 
 # Only the staged files are re-staged. The partial-staging check above guarantees
 # that formatting did not touch anything else.
-git add -- "${staged[@]}"
+printf '%s\0' "${staged[@]}" | git add --pathspec-from-file=- --pathspec-file-nul
 
 # A change to a shared module can break every service that imports it, so those
 # services are linted as well.

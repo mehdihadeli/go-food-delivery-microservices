@@ -1,6 +1,6 @@
 package bun
 
-type BunConfig struct {
+type Config struct {
 	Host     string `mapstructure:"host"`
 	Port     int    `mapstructure:"port"`
 	User     string `mapstructure:"user"`

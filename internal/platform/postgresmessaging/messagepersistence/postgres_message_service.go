@@ -10,9 +10,10 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/serializer"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
-
 	uuid "github.com/satori/go.uuid"
 )
+
+var errMessageEnvelopeMessageNil = errors.New("messageEnvelope.Message is nil")
 
 type postgresMessagePersistenceService struct {
 	messagingDBContext *PostgresMessagePersistenceDBContext
@@ -20,29 +21,29 @@ type postgresMessagePersistenceService struct {
 	logger             logger.Logger
 }
 
-func (m *postgresMessagePersistenceService) Process(messageID string, ctx context.Context) error {
-	// TODO implement me
+func (m *postgresMessagePersistenceService) Process(_ context.Context, _ string) error {
+	// Not implemented yet: always panics.
 	panic("implement me")
 }
 
-func (m *postgresMessagePersistenceService) ProcessAll(ctx context.Context) error {
-	// TODO implement me
+func (m *postgresMessagePersistenceService) ProcessAll(_ context.Context) error {
+	// Not implemented yet: always panics.
 	panic("implement me")
 }
 
 func (m *postgresMessagePersistenceService) AddPublishMessage(
-	messageEnvelope types.MessageEnvelope,
-	ctx context.Context,
+	_ context.Context,
+	_ types.MessageEnvelope,
 ) error {
-	// TODO implement me
+	// Not implemented yet: always panics.
 	panic("implement me")
 }
 
 func (m *postgresMessagePersistenceService) AddReceivedMessage(
-	messageEnvelope types.MessageEnvelope,
-	ctx context.Context,
+	_ context.Context,
+	_ types.MessageEnvelope,
 ) error {
-	// TODO implement me
+	// Not implemented yet: always panics.
 	panic("implement me")
 }
 
@@ -52,13 +53,14 @@ func (m *postgresMessagePersistenceService) AddMessageCore(
 	deliveryType persistmessage.MessageDeliveryType,
 ) error {
 	if messageEnvelope.Message == nil {
-		return errors.New("messageEnvelope.Message is nil")
+		return errMessageEnvelopeMessageNil
 	}
 
 	var id string
+
 	switch message := messageEnvelope.Message.(type) {
 	case types.IMessage:
-		id = message.GeMessageId()
+		id = message.GeMessageID()
 	// case IInternalCommand:
 	//	id = message.InternalCommandId
 	default:
@@ -70,13 +72,13 @@ func (m *postgresMessagePersistenceService) AddMessageCore(
 		return err
 	}
 
-	uuidId, err := uuid.FromString(id)
+	uuidID, err := uuid.FromString(id)
 	if err != nil {
 		return err
 	}
 
 	storeMessage := persistmessage.NewStoreMessage(
-		uuidId,
+		uuidID,
 		messageEnvelope.Message.GetMessageFullTypeName(),
 		string(data.Data),
 		deliveryType,
@@ -151,12 +153,12 @@ func (m *postgresMessagePersistenceService) ChangeState(
 	messageID uuid.UUID,
 	status persistmessage.MessageStatus,
 ) error {
-	storeMessage, err := m.GetById(ctx, messageID)
+	storeMessage, err := m.GetByID(ctx, messageID)
 	if err != nil {
 		return customErrors.NewNotFoundErrorWrap(
 			err,
 			fmt.Sprintf(
-				"storeMessage with id `%s` not found in the database",
+				"storeMessage with id %#q not found in the database",
 				messageID.String(),
 			),
 		)
@@ -178,6 +180,7 @@ func (m *postgresMessagePersistenceService) GetAllActive(
 	}
 
 	dbContext := m.messagingDBContext.WithTxIfExists(ctx)
+
 	result := dbContext.DB().Where(predicate).Find(&storeMessages)
 	if result.Error != nil {
 		return nil, result.Error
@@ -202,8 +205,8 @@ func (m *postgresMessagePersistenceService) GetByFilter(
 	return storeMessages, nil
 }
 
-func (m *postgresMessagePersistenceService) GetById(
-	ctx context.Context,
+func (m *postgresMessagePersistenceService) GetByID(
+	_ context.Context,
 	id uuid.UUID,
 ) (*persistmessage.StoreMessage, error) {
 	var storeMessage *persistmessage.StoreMessage
@@ -217,7 +220,7 @@ func (m *postgresMessagePersistenceService) GetById(
 		return nil, customErrors.NewNotFoundErrorWrap(
 			result.Error,
 			fmt.Sprintf(
-				"storeMessage with id `%s` not found in the database",
+				"storeMessage with id %#q not found in the database",
 				id.String(),
 			),
 		)
@@ -234,12 +237,12 @@ func (m *postgresMessagePersistenceService) Remove(
 ) (bool, error) {
 	id := storeMessage.ID
 
-	storeMessage, err := m.GetById(ctx, id)
+	storeMessage, err := m.GetByID(ctx, id)
 	if err != nil {
 		return false, customErrors.NewNotFoundErrorWrap(
 			err,
 			fmt.Sprintf(
-				"storeMessage with id `%s` not found in the database",
+				"storeMessage with id %#q not found in the database",
 				id.String(),
 			),
 		)
@@ -252,7 +255,7 @@ func (m *postgresMessagePersistenceService) Remove(
 		return false, customErrors.NewInternalServerErrorWrap(
 			result.Error,
 			fmt.Sprintf(
-				"error in deleting storeMessage with id `%s` in the database",
+				"error in deleting storeMessage with id %#q in the database",
 				id.String(),
 			),
 		)

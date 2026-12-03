@@ -8,7 +8,9 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/config"
 )
 
-var RabbitmqDockerTestContainerOptionsDecorator = func(t *testing.T, ctx context.Context) interface{} {
+func DockerTestContainerOptionsDecorator(ctx context.Context, t *testing.T) interface{} {
+	t.Helper()
+
 	return func(c *config.RabbitmqOptions, logger logger.Logger) (*config.RabbitmqOptions, error) {
 		rabbitmqHostOptions, err := NewRabbitMQDockerTest(logger).PopulateContainerOptions(ctx, t)
 		c.RabbitmqHostOptions = rabbitmqHostOptions

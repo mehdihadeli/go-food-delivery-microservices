@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"time"
 
+	"emperror.dev/errors"
 	messageHeader "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/messageheader"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/otel/tracing"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/metadata"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/constants"
 	tracingHeaders "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/tracing_headers"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/utils"
-
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/baggage"
@@ -30,9 +30,12 @@ func StartConsumerSpan(
 	ctx context.Context,
 	meta *metadata.Metadata,
 	payload string,
-	consumerTracingOptions *ConsumerTracingOptions,
-) (context.Context, trace.Span) {
-	ctx = addAfterBaggage(ctx, meta)
+	consumerTracingOptions *TracingOptions,
+) (context.Context, trace.Span, error) {
+	ctx, err := addAfterBaggage(ctx, meta)
+	if err != nil {
+		return ctx, nil, errors.WrapIf(err, "failed to add baggage to consumer context")
+	}
 
 	// If there's a span context in the message, use that as the parent context.
 	// extracts the tracing from the header and puts it into the context
@@ -43,7 +46,7 @@ func StartConsumerSpan(
 
 	// https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/trace/semantic_conventions/messaging.md#span-name
 	// SpanName = Destination ShortTypeName + Operation ShortTypeName
-	ctx, span := tracing.MessagingTracer.Start(
+	ctx, span := tracing.MessagingTracer().Start(
 		parentSpanContext,
 		fmt.Sprintf("%s %s", consumerTracingOptions.Destination, "receive"),
 		opts...)
@@ -54,7 +57,7 @@ func StartConsumerSpan(
 	time.Sleep(1 * time.Second)
 
 	// we don't want next trace (AfterConsume) becomes child of this span, so we should not use new ctx for (AfterConsume) span. if already exists a span on ctx next span will be a child of that span
-	return ctx, span
+	return ctx, span, nil
 }
 
 func FinishConsumerSpan(span trace.Span, err error) error {
@@ -62,14 +65,14 @@ func FinishConsumerSpan(span trace.Span, err error) error {
 
 	if err != nil {
 		span.AddEvent(fmt.Sprintf("failed to consume message '%s' from the broker", messageName))
-		_ = utils.TraceErrStatusFromSpan(span, err)
+		err = utils.TraceErrStatusFromSpan(span, err)
 	}
 
 	span.SetAttributes(
-		attribute.Key(constants.SpanId).String(span.SpanContext().SpanID().String()), // current span id
+		attribute.Key(constants.SpanID).String(span.SpanContext().SpanID().String()), // current span id
 	)
 
-	span.AddEvent(fmt.Sprintf("message '%s' consumed from the broker succesfully", messageName))
+	span.AddEvent(fmt.Sprintf("message '%s' consumed from the broker successfully", messageName))
 	span.End()
 
 	return err
@@ -78,29 +81,29 @@ func FinishConsumerSpan(span trace.Span, err error) error {
 func getTraceOptions(
 	meta *metadata.Metadata,
 	payload string,
-	consumerTracingOptions *ConsumerTracingOptions,
+	consumerTracingOptions *TracingOptions,
 ) []trace.SpanStartOption {
-	correlationId := messageHeader.GetCorrelationId(*meta)
+	correlationID := messageHeader.GetCorrelationID(*meta)
 
 	// https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/trace/semantic_conventions/messaging.md#topic-with-multiple-consumers
 	// https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/trace/semantic_conventions/messaging.md#batch-receiving
 	attrs := []attribute.KeyValue{
-		semconv.MessageIDKey.String(messageHeader.GetMessageId(*meta)),
-		semconv.MessagingMessageConversationID(correlationId),
+		semconv.MessageIDKey.String(messageHeader.GetMessageID(*meta)),
+		semconv.MessagingMessageConversationID(correlationID),
 		semconv.MessagingOperationReceive,
-		attribute.Key(constants.TraceId).String(tracingHeaders.GetTracingTraceId(*meta)),
+		attribute.Key(constants.TraceID).String(tracingHeaders.GetTracingTraceID(*meta)),
 		attribute.Key(constants.Traceparent).String(tracingHeaders.GetTracingTraceparent(*meta)),
-		attribute.Key(constants.ParentSpanId).String(tracingHeaders.GetTracingParentSpanId(*meta)),
+		attribute.Key(constants.ParentSpanID).String(tracingHeaders.GetTracingParentSpanID(*meta)),
 		attribute.Key(constants.Timestamp).Int64(time.Now().UnixMilli()),
 		attribute.Key(tracing.MessageType).String(messageHeader.GetMessageType(*meta)),
 		attribute.Key(tracing.MessageName).String(messageHeader.GetMessageName(*meta)),
 		attribute.Key(tracing.Payload).String(payload),
-		attribute.String(tracing.Headers, meta.ToJson()),
+		attribute.String(tracing.Headers, meta.ToJSON()),
 		semconv.MessagingDestinationName(consumerTracingOptions.Destination),
 		semconv.MessagingSystemKey.String(consumerTracingOptions.MessagingSystem),
 	}
 
-	if consumerTracingOptions.OtherAttributes != nil && len(consumerTracingOptions.OtherAttributes) > 0 {
+	if len(consumerTracingOptions.OtherAttributes) > 0 {
 		attrs = append(attrs, consumerTracingOptions.OtherAttributes...)
 	}
 
@@ -108,17 +111,28 @@ func getTraceOptions(
 		trace.WithAttributes(attrs...),
 		trace.WithSpanKind(trace.SpanKindConsumer),
 	}
+
 	return opts
 }
 
-func addAfterBaggage(ctx context.Context, meta *metadata.Metadata) context.Context {
-	correlationId := messageHeader.GetCorrelationId(*meta)
+func addAfterBaggage(ctx context.Context, meta *metadata.Metadata) (context.Context, error) {
+	correlationID := messageHeader.GetCorrelationID(*meta)
 
-	correlationIdBag, _ := baggage.NewMember(string(semconv.MessagingMessageConversationIDKey), correlationId)
-	messageIdBag, _ := baggage.NewMember(string(semconv.MessageIDKey), messageHeader.GetMessageId(*meta))
-	b, _ := baggage.New(correlationIdBag, messageIdBag)
-	ctx = baggage.ContextWithBaggage(ctx, b)
+	correlationIDBag, err := baggage.NewMember(string(semconv.MessagingMessageConversationIDKey), correlationID)
+	if err != nil {
+		return ctx, errors.WrapIf(err, "failed to create correlation id baggage member")
+	}
+
+	messageIDBag, err := baggage.NewMember(string(semconv.MessageIDKey), messageHeader.GetMessageID(*meta))
+	if err != nil {
+		return ctx, errors.WrapIf(err, "failed to create message id baggage member")
+	}
+
+	b, err := baggage.New(correlationIDBag, messageIDBag)
+	if err != nil {
+		return ctx, errors.WrapIf(err, "failed to create baggage")
+	}
 
 	// new context including baggage
-	return ctx
+	return baggage.ContextWithBaggage(ctx, b), nil
 }

@@ -9,9 +9,11 @@ type config struct {
 	limit  int64
 }
 
-var defualtConfig = config{
-	period: 1 * time.Hour,
-	limit:  1000,
+func defaultConfig() config {
+	return config{
+		period: 1 * time.Hour,
+		limit:  1000,
+	}
 }
 
 type Option interface {

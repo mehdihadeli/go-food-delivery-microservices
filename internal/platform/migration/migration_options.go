@@ -1,11 +1,10 @@
 package migration
 
 import (
+	"github.com/iancoleman/strcase"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"github.com/iancoleman/strcase"
 )
 
 type CommandType string
@@ -15,7 +14,7 @@ const (
 	Down CommandType = "down"
 )
 
-type MigrationOptions struct {
+type Options struct {
 	Host          string `mapstructure:"host"`
 	Port          int    `mapstructure:"port"`
 	User          string `mapstructure:"user"`
@@ -27,8 +26,8 @@ type MigrationOptions struct {
 	SkipMigration bool   `mapstructure:"skipMigration"`
 }
 
-func ProvideConfig(environment environment.Environment) (*MigrationOptions, error) {
-	optionName := strcase.ToLowerCamel(typeMapper.GetGenericTypeNameByT[MigrationOptions]())
+func ProvideConfig(env environment.Environment) (*Options, error) {
+	optionName := strcase.ToLowerCamel(typeMapper.GetGenericTypeNameByT[Options]())
 
-	return config.BindConfigKey[*MigrationOptions](optionName, environment)
+	return config.BindConfigKey[*Options](optionName, env)
 }

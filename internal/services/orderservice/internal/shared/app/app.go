@@ -1,6 +1,6 @@
 package app
 
-import "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders"
+import ordersconfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders"
 
 type App struct{}
 

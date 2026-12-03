@@ -11,7 +11,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/metrics"
 	customAttribute "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/attribute"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
 	"github.com/mehdihadeli/go-mediatr"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
@@ -26,7 +25,7 @@ func NewMediatorMetricsPipeline(
 	appMetrics metrics.AppMetrics,
 	opts ...Option,
 ) mediatr.PipelineBehavior {
-	cfg := defaultConfig
+	cfg := newDefaultConfig()
 	for _, opt := range opts {
 		opt.apply(cfg)
 	}
@@ -45,33 +44,7 @@ func (r *mediatorMetricsPipeline) Handle(
 	payloadSnakeTypeName := typemapper.GetSnakeTypeName(request)
 	typeName := typemapper.GetTypeName(request)
 
-	nameTag := telemetrytags.App.RequestName
-	typeNameTag := telemetrytags.App.RequestType
-	payloadTag := telemetrytags.App.Request
-	resultSnakeTypeNameTag := telemetrytags.App.RequestResultName
-	resultTag := telemetrytags.App.RequestResult
-
-	if cqrs.IsCommand(request) {
-		nameTag = telemetrytags.App.CommandName
-		typeNameTag = telemetrytags.App.CommandType
-		payloadTag = telemetrytags.App.Command
-		resultSnakeTypeNameTag = telemetrytags.App.CommandResultName
-		resultTag = telemetrytags.App.CommandResult
-
-	} else if cqrs.IsQuery(request) {
-		nameTag = telemetrytags.App.QueryName
-		typeNameTag = telemetrytags.App.QueryType
-		payloadTag = telemetrytags.App.Query
-		resultSnakeTypeNameTag = telemetrytags.App.QueryResultName
-		resultTag = telemetrytags.App.QueryResult
-
-	} else if events.IsEvent(request) {
-		nameTag = telemetrytags.App.EventName
-		typeNameTag = telemetrytags.App.EventType
-		payloadTag = telemetrytags.App.Event
-		resultSnakeTypeNameTag = telemetrytags.App.EventResultName
-		resultTag = telemetrytags.App.EventResult
-	}
+	nameTag, typeNameTag, payloadTag, resultSnakeTypeNameTag, resultTag := requestTags(request)
 
 	successRequestsCounter, err := r.meter.Int64Counter(
 		fmt.Sprintf("%s.success_total", payloadSnakeTypeName),
@@ -164,4 +137,36 @@ func (r *mediatorMetricsPipeline) Handle(
 	durationValueRecorder.Record(ctx, duration, opt)
 
 	return response, err
+}
+
+func requestTags(request interface{}) (nameTag, typeNameTag, payloadTag, resultSnakeTypeNameTag, resultTag string) {
+	app := telemetrytags.App()
+	nameTag = app.RequestName
+	typeNameTag = app.RequestType
+	payloadTag = app.Request
+	resultSnakeTypeNameTag = app.RequestResultName
+	resultTag = app.RequestResult
+
+	switch {
+	case cqrs.IsCommand(request):
+		nameTag = app.CommandName
+		typeNameTag = app.CommandType
+		payloadTag = app.Command
+		resultSnakeTypeNameTag = app.CommandResultName
+		resultTag = app.CommandResult
+	case cqrs.IsQuery(request):
+		nameTag = app.QueryName
+		typeNameTag = app.QueryType
+		payloadTag = app.Query
+		resultSnakeTypeNameTag = app.QueryResultName
+		resultTag = app.QueryResult
+	case events.IsEvent(request):
+		nameTag = app.EventName
+		typeNameTag = app.EventType
+		payloadTag = app.Event
+		resultSnakeTypeNameTag = app.EventResultName
+		resultTag = app.EventResult
+	}
+
+	return nameTag, typeNameTag, payloadTag, resultSnakeTypeNameTag, resultTag
 }

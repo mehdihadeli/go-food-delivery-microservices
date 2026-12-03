@@ -9,6 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"emperror.dev/errors"
+	"github.com/brianvoe/gofakeit/v6"
+	"github.com/goccy/go-json"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/external/fxlog"
@@ -17,10 +20,6 @@ import (
 	gormPostgres "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/scopes"
-
-	"emperror.dev/errors"
-	"github.com/brianvoe/gofakeit/v6"
-	"github.com/goccy/go-json"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/fx"
@@ -68,6 +67,7 @@ type GormDBContextTestSuite struct {
 	dbContext  contracts.GormDBContext
 	app        *fxtest.App
 	dbFilePath string
+	mapper     *mapper.Mapper
 }
 
 // In order for 'go test' to run this suite, we need to create
@@ -83,6 +83,7 @@ func (s *GormDBContextTestSuite) Test_FindProductByID() {
 
 	p, err := FindModelByID[*ProductDataModel, *Product](
 		context.Background(),
+		s.mapper,
 		s.dbContext,
 		id,
 	)
@@ -134,6 +135,7 @@ func (s *GormDBContextTestSuite) Test_DeleteProductByID() {
 
 	p, err := FindModelByID[*ProductDataModel, *Product](
 		context.Background(),
+		s.mapper,
 		s.dbContext,
 		id,
 	)
@@ -166,11 +168,12 @@ func (s *GormDBContextTestSuite) Test_CreateProduct() {
 		Price:       gofakeit.Price(100, 1000),
 	}
 
-	res, err := AddModel[*ProductDataModel, *Product](context.Background(), s.dbContext, item)
+	res, err := AddModel[*ProductDataModel, *Product](context.Background(), s.mapper, s.dbContext, item)
 	s.Require().NoError(err)
 
 	p, err := FindModelByID[*ProductDataModel, *Product](
 		context.Background(),
+		s.mapper,
 		s.dbContext,
 		item.Id,
 	)
@@ -188,6 +191,7 @@ func (s *GormDBContextTestSuite) Test_UpdateProduct() {
 
 	p, err := FindModelByID[*ProductDataModel, *Product](
 		context.Background(),
+		s.mapper,
 		s.dbContext,
 		id,
 	)
@@ -197,11 +201,12 @@ func (s *GormDBContextTestSuite) Test_UpdateProduct() {
 	item := p
 	item.Name = newName
 
-	res, err := UpdateModel[*ProductDataModel, *Product](context.Background(), s.dbContext, item)
+	res, err := UpdateModel[*ProductDataModel, *Product](context.Background(), s.mapper, s.dbContext, item)
 	s.Require().NoError(err)
 
 	p2, err := FindModelByID[*ProductDataModel, *Product](
 		context.Background(),
+		s.mapper,
 		s.dbContext,
 		id,
 	)
@@ -214,7 +219,8 @@ func (s *GormDBContextTestSuite) Test_UpdateProduct() {
 // TestSuite Hooks
 
 func (s *GormDBContextTestSuite) SetupTest() {
-	err := ConfigureProductsMappings()
+	s.mapper = mapper.NewMapper()
+	err := ConfigureProductsMappings(s.mapper)
 	s.Require().NoError(err)
 
 	var gormDBContext contracts.GormDBContext
@@ -223,9 +229,9 @@ func (s *GormDBContextTestSuite) SetupTest() {
 	app := fxtest.New(
 		s.T(),
 		config.ModuleFunc(environment.Test),
-		zap.Module,
-		fxlog.FxLogger,
-		gormPostgres.Module,
+		zap.Module(),
+		fxlog.FxLogger(),
+		gormPostgres.Module(),
 		fx.Provide(NewGormDBContext),
 		fx.Decorate(
 			func(cfg *gormPostgres.GormOptions) (*gormPostgres.GormOptions, error) {
@@ -241,7 +247,7 @@ func (s *GormDBContextTestSuite) SetupTest() {
 
 	s.app = app
 	s.dbContext = gormDBContext
-	s.dbFilePath = gormOptions.Dns()
+	s.dbFilePath = gormOptions.DNS()
 
 	s.initDB()
 }
@@ -250,7 +256,7 @@ func (s *GormDBContextTestSuite) TearDownTest() {
 	err := s.cleanupDB()
 	s.Require().NoError(err)
 
-	mapper.ClearMappings()
+	s.mapper.ClearMappings()
 
 	s.app.RequireStop()
 }
@@ -312,13 +318,13 @@ func seedData(gormDB *gorm.DB) ([]*ProductDataModel, error) {
 	return products, nil
 }
 
-func ConfigureProductsMappings() error {
-	err := mapper.CreateMap[*ProductDataModel, *Product]()
+func ConfigureProductsMappings(m *mapper.Mapper) error {
+	err := mapper.CreateMap[*ProductDataModel, *Product](m)
 	if err != nil {
 		return err
 	}
 
-	err = mapper.CreateMap[*Product, *ProductDataModel]()
+	err = mapper.CreateMap[*Product, *ProductDataModel](m)
 	if err != nil {
 		return err
 	}

@@ -4,21 +4,19 @@
 package creatingproductv1
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"testing"
 	"time"
 
+	"emperror.dev/errors"
+	"github.com/brianvoe/gofakeit/v6"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/gormdbcontext"
 	datamodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
 	creatingproductv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
-
-	"emperror.dev/errors"
-	"github.com/brianvoe/gofakeit/v6"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/suite"
@@ -45,6 +43,7 @@ func (c *createProductHandlerUnitTests) SetupTest() {
 			Tracer:            c.Tracer,
 			RabbitmqProducer:  c.Bus,
 			Log:               c.Log,
+			Mapper:            c.Mapper,
 		},
 	)
 }
@@ -75,12 +74,13 @@ func (c *createProductHandlerUnitTests) Test_Handle_Should_Create_New_Product_Wi
 
 	res, err := gormdbcontext.FindModelByID[*datamodels.ProductDataModel, *productmodels.Product](
 		c.Ctx,
+		c.Mapper,
 		c.CatalogDBContext,
 		id,
 	)
 	c.Require().NoError(err)
 
-	c.Assert().Equal(res.Id, id)
+	c.Assert().Equal(res.ID, id)
 }
 
 func (c *createProductHandlerUnitTests) Test_Handle_Should_Return_Error_For_Duplicate_Item() {
@@ -154,7 +154,7 @@ func (c *createProductHandlerUnitTests) Test_Handle_Should_Return_Error_For_Erro
 		Price:       gofakeit.Price(100, 1000),
 	}
 
-	mapper.ClearMappings()
+	c.Mapper.ClearMappings()
 
 	c.BeginTx()
 

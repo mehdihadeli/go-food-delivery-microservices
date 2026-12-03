@@ -8,16 +8,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/brianvoe/gofakeit/v6"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
-
-	"github.com/brianvoe/gofakeit/v6"
-	uuid "github.com/satori/go.uuid"
-
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
+	uuid "github.com/satori/go.uuid"
 )
 
 var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
@@ -44,7 +42,7 @@ var _ = Describe("Product Repository Suite", func() {
 		By("Seeding the required data")
 		integrationFixture.SetupTest()
 
-		id = integrationFixture.Items[0].Id
+		id = integrationFixture.Items[0].ID
 	})
 
 	_ = AfterEach(func() {
@@ -76,7 +74,7 @@ var _ = Describe("Product Repository Suite", func() {
 			product = &productmodels.Product{
 				Name:        gofakeit.Name(),
 				Description: gofakeit.AdjectiveDescriptive(),
-				Id:          uuid.NewV4(),
+				ID:          uuid.NewV4(),
 				Price:       gofakeit.Price(100, 1000),
 				CreatedAt:   time.Now(),
 			}
@@ -98,17 +96,17 @@ var _ = Describe("Product Repository Suite", func() {
 			})
 
 			It("Should have the same Id as the input product", func() {
-				Expect(createdProduct.Id).To(Equal(product.Id))
+				Expect(createdProduct.ID).To(Equal(product.ID))
 			})
 
 			It("Should be able to retrieve the created product from the database", func() {
-				retrievedProduct, err := integrationFixture.ProductRepository.GetProductById(
+				retrievedProduct, err := integrationFixture.ProductRepository.GetProductByID(
 					ctx,
-					createdProduct.Id,
+					createdProduct.ID,
 				)
 				Expect(err).NotTo(HaveOccurred())
 				Expect(retrievedProduct).NotTo(BeNil())
-				Expect(retrievedProduct.Id).To(Equal(createdProduct.Id))
+				Expect(retrievedProduct.ID).To(Equal(createdProduct.ID))
 			})
 		})
 	})
@@ -116,7 +114,7 @@ var _ = Describe("Product Repository Suite", func() {
 	// "Scenario" step for testing updating an existing product in the database
 	Describe("Updating an existing product in the database", func() {
 		BeforeEach(func() {
-			existingProduct, err = integrationFixture.ProductRepository.GetProductById(ctx, id)
+			existingProduct, err = integrationFixture.ProductRepository.GetProductByID(ctx, id)
 			Expect(err).To(BeNil())
 			Expect(existingProduct).NotTo(BeNil())
 		})
@@ -135,9 +133,9 @@ var _ = Describe("Product Repository Suite", func() {
 			})
 
 			It("Should be able to retrieve the updated product from the database", func() {
-				updatedProduct, err = integrationFixture.ProductRepository.GetProductById(
+				updatedProduct, err = integrationFixture.ProductRepository.GetProductByID(
 					ctx,
-					existingProduct.Id,
+					existingProduct.ID,
 				)
 				Expect(err).To(BeNil())
 				Expect(updatedProduct).NotTo(BeNil())
@@ -151,7 +149,7 @@ var _ = Describe("Product Repository Suite", func() {
 	Describe("Deleting an existing product from the database", func() {
 		BeforeEach(func() {
 			// Ensure that the product with 'id' exists in the database
-			product, err := integrationFixture.ProductRepository.GetProductById(ctx, id)
+			product, err := integrationFixture.ProductRepository.GetProductByID(ctx, id)
 			Expect(err).To(BeNil())
 			Expect(product).NotTo(BeNil())
 		})
@@ -168,7 +166,7 @@ var _ = Describe("Product Repository Suite", func() {
 			})
 
 			It("Should delete given product from the database", func() {
-				product, err := integrationFixture.ProductRepository.GetProductById(ctx, id)
+				product, err := integrationFixture.ProductRepository.GetProductByID(ctx, id)
 				Expect(err).To(HaveOccurred())
 				Expect(customErrors.IsNotFoundError(err)).To(BeTrue())
 				Expect(product).To(BeNil())
@@ -180,7 +178,7 @@ var _ = Describe("Product Repository Suite", func() {
 	Describe("Retrieving an existing product from the database", func() {
 		BeforeEach(func() {
 			// Ensure that the product with 'id' exists in the database
-			product, err := integrationFixture.ProductRepository.GetProductById(ctx, id)
+			product, err := integrationFixture.ProductRepository.GetProductByID(ctx, id)
 			Expect(err).To(BeNil())
 			Expect(product).NotTo(BeNil())
 		})
@@ -188,7 +186,7 @@ var _ = Describe("Product Repository Suite", func() {
 		// "When" step
 		When("GetProductById function of ProductRepository executed", func() {
 			BeforeEach(func() {
-				existingProduct, err = integrationFixture.ProductRepository.GetProductById(ctx, id)
+				existingProduct, err = integrationFixture.ProductRepository.GetProductByID(ctx, id)
 			})
 			It("should not return an error", func() {
 				Expect(err).NotTo(HaveOccurred())
@@ -196,7 +194,7 @@ var _ = Describe("Product Repository Suite", func() {
 			})
 
 			It("should retrieve correct data from database by Id", func() {
-				Expect(existingProduct.Id).To(Equal(id))
+				Expect(existingProduct.ID).To(Equal(id))
 			})
 		})
 	})
@@ -205,7 +203,7 @@ var _ = Describe("Product Repository Suite", func() {
 	Describe("Retrieving a product that does not exist in the database", func() {
 		BeforeEach(func() {
 			// Ensure that the product with 'id' exists in the database
-			product, err := integrationFixture.ProductRepository.GetProductById(ctx, id)
+			product, err := integrationFixture.ProductRepository.GetProductByID(ctx, id)
 			Expect(err).To(BeNil())
 			Expect(product).NotTo(BeNil())
 		})
@@ -215,7 +213,7 @@ var _ = Describe("Product Repository Suite", func() {
 			BeforeEach(func() {
 				// Use a random UUID that does not exist in the database
 				nonexistentID := uuid.NewV4()
-				existingProduct, err = integrationFixture.ProductRepository.GetProductById(ctx, nonexistentID)
+				existingProduct, err = integrationFixture.ProductRepository.GetProductByID(ctx, nonexistentID)
 			})
 
 			// "Then" step

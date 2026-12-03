@@ -261,12 +261,12 @@ func (_c *Serializer_Unmarshal_Call) RunAndReturn(run func([]byte, interface{}) 
 	return _c
 }
 
-// UnmarshalFromJson provides a mock function with given fields: data, v
-func (_m *Serializer) UnmarshalFromJson(data string, v interface{}) error {
+// UnmarshalFromJSON provides a mock function with given fields: data, v
+func (_m *Serializer) UnmarshalFromJSON(data string, v interface{}) error {
 	ret := _m.Called(data, v)
 
 	if len(ret) == 0 {
-		panic("no return value specified for UnmarshalFromJson")
+		panic("no return value specified for UnmarshalFromJSON")
 	}
 
 	var r0 error
@@ -279,51 +279,63 @@ func (_m *Serializer) UnmarshalFromJson(data string, v interface{}) error {
 	return r0
 }
 
-// Serializer_UnmarshalFromJson_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnmarshalFromJson'
-type Serializer_UnmarshalFromJson_Call struct {
+// Serializer_UnmarshalFromJSON_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnmarshalFromJSON'
+type Serializer_UnmarshalFromJSON_Call struct {
 	*mock.Call
 }
 
-// UnmarshalFromJson is a helper method to define mock.On call
+// UnmarshalFromJSON is a helper method to define mock.On call
 //   - data string
 //   - v interface{}
-func (_e *Serializer_Expecter) UnmarshalFromJson(data interface{}, v interface{}) *Serializer_UnmarshalFromJson_Call {
-	return &Serializer_UnmarshalFromJson_Call{Call: _e.mock.On("UnmarshalFromJson", data, v)}
+func (_e *Serializer_Expecter) UnmarshalFromJSON(data interface{}, v interface{}) *Serializer_UnmarshalFromJSON_Call {
+	return &Serializer_UnmarshalFromJSON_Call{Call: _e.mock.On("UnmarshalFromJSON", data, v)}
 }
 
-func (_c *Serializer_UnmarshalFromJson_Call) Run(run func(data string, v interface{})) *Serializer_UnmarshalFromJson_Call {
+func (_c *Serializer_UnmarshalFromJSON_Call) Run(run func(data string, v interface{})) *Serializer_UnmarshalFromJSON_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run(args[0].(string), args[1].(interface{}))
 	})
 	return _c
 }
 
-func (_c *Serializer_UnmarshalFromJson_Call) Return(_a0 error) *Serializer_UnmarshalFromJson_Call {
+func (_c *Serializer_UnmarshalFromJSON_Call) Return(_a0 error) *Serializer_UnmarshalFromJSON_Call {
 	_c.Call.Return(_a0)
 	return _c
 }
 
-func (_c *Serializer_UnmarshalFromJson_Call) RunAndReturn(run func(string, interface{}) error) *Serializer_UnmarshalFromJson_Call {
+func (_c *Serializer_UnmarshalFromJSON_Call) RunAndReturn(run func(string, interface{}) error) *Serializer_UnmarshalFromJSON_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// UnmarshalToMap provides a mock function with given fields: data, v
-func (_m *Serializer) UnmarshalToMap(data []byte, v *map[string]interface{}) error {
-	ret := _m.Called(data, v)
+// UnmarshalToMap provides a mock function with given fields: data
+func (_m *Serializer) UnmarshalToMap(data []byte) (map[string]interface{}, error) {
+	ret := _m.Called(data)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UnmarshalToMap")
 	}
 
-	var r0 error
-	if rf, ok := ret.Get(0).(func([]byte, *map[string]interface{}) error); ok {
-		r0 = rf(data, v)
+	var r0 map[string]interface{}
+	var r1 error
+	if rf, ok := ret.Get(0).(func([]byte) (map[string]interface{}, error)); ok {
+		return rf(data)
+	}
+	if rf, ok := ret.Get(0).(func([]byte) map[string]interface{}); ok {
+		r0 = rf(data)
 	} else {
-		r0 = ret.Error(0)
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(map[string]interface{})
+		}
 	}
 
-	return r0
+	if rf, ok := ret.Get(1).(func([]byte) error); ok {
+		r1 = rf(data)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
 }
 
 // Serializer_UnmarshalToMap_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnmarshalToMap'
@@ -333,71 +345,81 @@ type Serializer_UnmarshalToMap_Call struct {
 
 // UnmarshalToMap is a helper method to define mock.On call
 //   - data []byte
-//   - v *map[string]interface{}
-func (_e *Serializer_Expecter) UnmarshalToMap(data interface{}, v interface{}) *Serializer_UnmarshalToMap_Call {
-	return &Serializer_UnmarshalToMap_Call{Call: _e.mock.On("UnmarshalToMap", data, v)}
+func (_e *Serializer_Expecter) UnmarshalToMap(data interface{}) *Serializer_UnmarshalToMap_Call {
+	return &Serializer_UnmarshalToMap_Call{Call: _e.mock.On("UnmarshalToMap", data)}
 }
 
-func (_c *Serializer_UnmarshalToMap_Call) Run(run func(data []byte, v *map[string]interface{})) *Serializer_UnmarshalToMap_Call {
+func (_c *Serializer_UnmarshalToMap_Call) Run(run func(data []byte)) *Serializer_UnmarshalToMap_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].([]byte), args[1].(*map[string]interface{}))
+		run(args[0].([]byte))
 	})
 	return _c
 }
 
-func (_c *Serializer_UnmarshalToMap_Call) Return(_a0 error) *Serializer_UnmarshalToMap_Call {
-	_c.Call.Return(_a0)
+func (_c *Serializer_UnmarshalToMap_Call) Return(_a0 map[string]interface{}, _a1 error) *Serializer_UnmarshalToMap_Call {
+	_c.Call.Return(_a0, _a1)
 	return _c
 }
 
-func (_c *Serializer_UnmarshalToMap_Call) RunAndReturn(run func([]byte, *map[string]interface{}) error) *Serializer_UnmarshalToMap_Call {
+func (_c *Serializer_UnmarshalToMap_Call) RunAndReturn(run func([]byte) (map[string]interface{}, error)) *Serializer_UnmarshalToMap_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// UnmarshalToMapFromJson provides a mock function with given fields: data, v
-func (_m *Serializer) UnmarshalToMapFromJson(data string, v *map[string]interface{}) error {
-	ret := _m.Called(data, v)
+// UnmarshalToMapFromJSON provides a mock function with given fields: data
+func (_m *Serializer) UnmarshalToMapFromJSON(data string) (map[string]interface{}, error) {
+	ret := _m.Called(data)
 
 	if len(ret) == 0 {
-		panic("no return value specified for UnmarshalToMapFromJson")
+		panic("no return value specified for UnmarshalToMapFromJSON")
 	}
 
-	var r0 error
-	if rf, ok := ret.Get(0).(func(string, *map[string]interface{}) error); ok {
-		r0 = rf(data, v)
+	var r0 map[string]interface{}
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string) (map[string]interface{}, error)); ok {
+		return rf(data)
+	}
+	if rf, ok := ret.Get(0).(func(string) map[string]interface{}); ok {
+		r0 = rf(data)
 	} else {
-		r0 = ret.Error(0)
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(map[string]interface{})
+		}
 	}
 
-	return r0
+	if rf, ok := ret.Get(1).(func(string) error); ok {
+		r1 = rf(data)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
 }
 
-// Serializer_UnmarshalToMapFromJson_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnmarshalToMapFromJson'
-type Serializer_UnmarshalToMapFromJson_Call struct {
+// Serializer_UnmarshalToMapFromJSON_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UnmarshalToMapFromJSON'
+type Serializer_UnmarshalToMapFromJSON_Call struct {
 	*mock.Call
 }
 
-// UnmarshalToMapFromJson is a helper method to define mock.On call
+// UnmarshalToMapFromJSON is a helper method to define mock.On call
 //   - data string
-//   - v *map[string]interface{}
-func (_e *Serializer_Expecter) UnmarshalToMapFromJson(data interface{}, v interface{}) *Serializer_UnmarshalToMapFromJson_Call {
-	return &Serializer_UnmarshalToMapFromJson_Call{Call: _e.mock.On("UnmarshalToMapFromJson", data, v)}
+func (_e *Serializer_Expecter) UnmarshalToMapFromJSON(data interface{}) *Serializer_UnmarshalToMapFromJSON_Call {
+	return &Serializer_UnmarshalToMapFromJSON_Call{Call: _e.mock.On("UnmarshalToMapFromJSON", data)}
 }
 
-func (_c *Serializer_UnmarshalToMapFromJson_Call) Run(run func(data string, v *map[string]interface{})) *Serializer_UnmarshalToMapFromJson_Call {
+func (_c *Serializer_UnmarshalToMapFromJSON_Call) Run(run func(data string)) *Serializer_UnmarshalToMapFromJSON_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(string), args[1].(*map[string]interface{}))
+		run(args[0].(string))
 	})
 	return _c
 }
 
-func (_c *Serializer_UnmarshalToMapFromJson_Call) Return(_a0 error) *Serializer_UnmarshalToMapFromJson_Call {
-	_c.Call.Return(_a0)
+func (_c *Serializer_UnmarshalToMapFromJSON_Call) Return(_a0 map[string]interface{}, _a1 error) *Serializer_UnmarshalToMapFromJSON_Call {
+	_c.Call.Return(_a0, _a1)
 	return _c
 }
 
-func (_c *Serializer_UnmarshalToMapFromJson_Call) RunAndReturn(run func(string, *map[string]interface{}) error) *Serializer_UnmarshalToMapFromJson_Call {
+func (_c *Serializer_UnmarshalToMapFromJSON_Call) RunAndReturn(run func(string) (map[string]interface{}, error)) *Serializer_UnmarshalToMapFromJSON_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -407,7 +429,8 @@ func (_c *Serializer_UnmarshalToMapFromJson_Call) RunAndReturn(run func(string, 
 func NewSerializer(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *Serializer {
+},
+) *Serializer {
 	mock := &Serializer{}
 	mock.Mock.Test(t)
 

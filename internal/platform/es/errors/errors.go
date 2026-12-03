@@ -1,16 +1,12 @@
 package errors
 
 import (
-	"fmt"
-
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-
 	"emperror.dev/errors"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 )
 
-var (
-	EventAlreadyExistsError = customErrors.NewConflictError(
-		fmt.Sprintf("domain_events event already exists in event registry"),
-	)
-	InvalidEventTypeError = errors.New("invalid event type")
-)
+var ErrInvalidEventType = errors.New("invalid event type")
+
+func EventAlreadyExistsError() error {
+	return customErrors.NewConflictError("domain_events event already exists in event registry")
+}

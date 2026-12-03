@@ -2,16 +2,15 @@ package deletingproductv1
 
 import (
 	"context"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 
+	"emperror.dev/errors"
+	"github.com/go-playground/validator"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/consumer"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
-
-	"emperror.dev/errors"
-	"github.com/go-playground/validator"
 	"github.com/mehdihadeli/go-mediatr"
 	uuid "github.com/satori/go.uuid"
 )
@@ -23,13 +22,13 @@ type productDeletedConsumer struct {
 }
 
 func NewProductDeletedConsumer(
-	logger logger.Logger,
-	validator *validator.Validate,
+	log logger.Logger,
+	validate *validator.Validate,
 	tracer tracing.AppTracer,
-) consumer.ConsumerHandler {
+) consumer.Handler {
 	return &productDeletedConsumer{
-		logger:    logger,
-		validator: validator,
+		logger:    log,
+		validator: validate,
 		tracer:    tracer,
 	}
 }
@@ -43,7 +42,7 @@ func (c *productDeletedConsumer) Handle(
 		return errors.New("error in casting message to productsv1.ProductDeletedV1")
 	}
 
-	productUUID, err := uuid.FromString(message.ProductId)
+	productUUID, err := uuid.FromString(message.ProductID)
 	if err != nil {
 		badRequestErr := customErrors.NewBadRequestErrorWrap(
 			err,

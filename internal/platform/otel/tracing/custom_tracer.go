@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/utils"
-
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/trace"
 )
@@ -33,5 +32,6 @@ func (c *appTracer) Start(
 func NewAppTracer(name string, options ...trace.TracerOption) AppTracer {
 	// without registering `NewOtelTracing` it uses global empty (NoopTracer) TraceProvider but after using `NewOtelTracing`, global TraceProvider will be replaced
 	tracer := otel.Tracer(name, options...)
+
 	return &appTracer{Tracer: tracer}
 }

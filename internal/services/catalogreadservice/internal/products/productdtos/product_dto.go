@@ -5,8 +5,8 @@ import (
 )
 
 type ProductDto struct {
-	Id          string    `json:"id"`
-	ProductId   string    `json:"productId"`
+	ID          string    `json:"id"`
+	ProductID   string    `json:"productId"`
 	Name        string    `json:"name"`
 	Description string    `json:"description"`
 	Price       float64   `json:"price"`

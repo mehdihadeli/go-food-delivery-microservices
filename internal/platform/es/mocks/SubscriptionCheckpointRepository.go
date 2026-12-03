@@ -21,9 +21,9 @@ func (_m *SubscriptionCheckpointRepository) EXPECT() *SubscriptionCheckpointRepo
 	return &SubscriptionCheckpointRepository_Expecter{mock: &_m.Mock}
 }
 
-// Load provides a mock function with given fields: subscriptionId, ctx
-func (_m *SubscriptionCheckpointRepository) Load(subscriptionId string, ctx context.Context) (uint64, error) {
-	ret := _m.Called(subscriptionId, ctx)
+// Load provides a mock function with given fields: ctx, subscriptionId
+func (_m *SubscriptionCheckpointRepository) Load(ctx context.Context, subscriptionId string) (uint64, error) {
+	ret := _m.Called(ctx, subscriptionId)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Load")
@@ -31,17 +31,17 @@ func (_m *SubscriptionCheckpointRepository) Load(subscriptionId string, ctx cont
 
 	var r0 uint64
 	var r1 error
-	if rf, ok := ret.Get(0).(func(string, context.Context) (uint64, error)); ok {
-		return rf(subscriptionId, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, string) (uint64, error)); ok {
+		return rf(ctx, subscriptionId)
 	}
-	if rf, ok := ret.Get(0).(func(string, context.Context) uint64); ok {
-		r0 = rf(subscriptionId, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, string) uint64); ok {
+		r0 = rf(ctx, subscriptionId)
 	} else {
 		r0 = ret.Get(0).(uint64)
 	}
 
-	if rf, ok := ret.Get(1).(func(string, context.Context) error); ok {
-		r1 = rf(subscriptionId, ctx)
+	if rf, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = rf(ctx, subscriptionId)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -55,15 +55,15 @@ type SubscriptionCheckpointRepository_Load_Call struct {
 }
 
 // Load is a helper method to define mock.On call
-//   - subscriptionId string
 //   - ctx context.Context
-func (_e *SubscriptionCheckpointRepository_Expecter) Load(subscriptionId interface{}, ctx interface{}) *SubscriptionCheckpointRepository_Load_Call {
-	return &SubscriptionCheckpointRepository_Load_Call{Call: _e.mock.On("Load", subscriptionId, ctx)}
+//   - subscriptionId string
+func (_e *SubscriptionCheckpointRepository_Expecter) Load(ctx interface{}, subscriptionId interface{}) *SubscriptionCheckpointRepository_Load_Call {
+	return &SubscriptionCheckpointRepository_Load_Call{Call: _e.mock.On("Load", ctx, subscriptionId)}
 }
 
-func (_c *SubscriptionCheckpointRepository_Load_Call) Run(run func(subscriptionId string, ctx context.Context)) *SubscriptionCheckpointRepository_Load_Call {
+func (_c *SubscriptionCheckpointRepository_Load_Call) Run(run func(ctx context.Context, subscriptionId string)) *SubscriptionCheckpointRepository_Load_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(string), args[1].(context.Context))
+		run(args[0].(context.Context), args[1].(string))
 	})
 	return _c
 }
@@ -73,22 +73,22 @@ func (_c *SubscriptionCheckpointRepository_Load_Call) Return(_a0 uint64, _a1 err
 	return _c
 }
 
-func (_c *SubscriptionCheckpointRepository_Load_Call) RunAndReturn(run func(string, context.Context) (uint64, error)) *SubscriptionCheckpointRepository_Load_Call {
+func (_c *SubscriptionCheckpointRepository_Load_Call) RunAndReturn(run func(context.Context, string) (uint64, error)) *SubscriptionCheckpointRepository_Load_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// Store provides a mock function with given fields: subscriptionId, position, ctx
-func (_m *SubscriptionCheckpointRepository) Store(subscriptionId string, position uint64, ctx context.Context) error {
-	ret := _m.Called(subscriptionId, position, ctx)
+// Store provides a mock function with given fields: ctx, subscriptionId, position
+func (_m *SubscriptionCheckpointRepository) Store(ctx context.Context, subscriptionId string, position uint64) error {
+	ret := _m.Called(ctx, subscriptionId, position)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Store")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(string, uint64, context.Context) error); ok {
-		r0 = rf(subscriptionId, position, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, string, uint64) error); ok {
+		r0 = rf(ctx, subscriptionId, position)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -102,16 +102,16 @@ type SubscriptionCheckpointRepository_Store_Call struct {
 }
 
 // Store is a helper method to define mock.On call
+//   - ctx context.Context
 //   - subscriptionId string
 //   - position uint64
-//   - ctx context.Context
-func (_e *SubscriptionCheckpointRepository_Expecter) Store(subscriptionId interface{}, position interface{}, ctx interface{}) *SubscriptionCheckpointRepository_Store_Call {
-	return &SubscriptionCheckpointRepository_Store_Call{Call: _e.mock.On("Store", subscriptionId, position, ctx)}
+func (_e *SubscriptionCheckpointRepository_Expecter) Store(ctx interface{}, subscriptionId interface{}, position interface{}) *SubscriptionCheckpointRepository_Store_Call {
+	return &SubscriptionCheckpointRepository_Store_Call{Call: _e.mock.On("Store", ctx, subscriptionId, position)}
 }
 
-func (_c *SubscriptionCheckpointRepository_Store_Call) Run(run func(subscriptionId string, position uint64, ctx context.Context)) *SubscriptionCheckpointRepository_Store_Call {
+func (_c *SubscriptionCheckpointRepository_Store_Call) Run(run func(ctx context.Context, subscriptionId string, position uint64)) *SubscriptionCheckpointRepository_Store_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(string), args[1].(uint64), args[2].(context.Context))
+		run(args[0].(context.Context), args[1].(string), args[2].(uint64))
 	})
 	return _c
 }
@@ -121,7 +121,7 @@ func (_c *SubscriptionCheckpointRepository_Store_Call) Return(_a0 error) *Subscr
 	return _c
 }
 
-func (_c *SubscriptionCheckpointRepository_Store_Call) RunAndReturn(run func(string, uint64, context.Context) error) *SubscriptionCheckpointRepository_Store_Call {
+func (_c *SubscriptionCheckpointRepository_Store_Call) RunAndReturn(run func(context.Context, string, uint64) error) *SubscriptionCheckpointRepository_Store_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -131,7 +131,8 @@ func (_c *SubscriptionCheckpointRepository_Store_Call) RunAndReturn(run func(str
 func NewSubscriptionCheckpointRepository(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *SubscriptionCheckpointRepository {
+},
+) *SubscriptionCheckpointRepository {
 	mock := &SubscriptionCheckpointRepository{}
 	mock.Mock.Test(t)
 

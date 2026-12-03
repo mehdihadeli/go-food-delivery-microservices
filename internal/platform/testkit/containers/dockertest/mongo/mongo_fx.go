@@ -8,8 +8,10 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mongodb"
 )
 
-var MongoDockerTestContainerOptionsDecorator = func(t *testing.T, ctx context.Context) interface{} {
-	return func(c *mongodb.MongoDbOptions, logger logger.Logger) (*mongodb.MongoDbOptions, error) {
+func DockerTestContainerOptionsDecorator(ctx context.Context, t *testing.T) interface{} {
+	t.Helper()
+
+	return func(_ *mongodb.MongoOptions, _ logger.Logger) (*mongodb.MongoOptions, error) {
 		return NewMongoDockerTest().PopulateContainerOptions(ctx, t)
 	}
 }

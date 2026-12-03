@@ -3,9 +3,8 @@ package errors
 import (
 	"fmt"
 
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-
 	"emperror.dev/errors"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -23,9 +22,8 @@ type AggregateNotFoundError interface {
 
 func NewAggregateNotFoundError(err error, id uuid.UUID) error {
 	notFound := customErrors.NewNotFoundErrorWrap(err, fmt.Sprintf("aggregtae with id %s not found", id.String()))
-	customErr := customErrors.GetCustomError(notFound)
 	br := &aggregateNotFoundError{
-		NotFoundError: customErr.(customErrors.NotFoundError),
+		NotFoundError: notFound,
 	}
 
 	return errors.WithStackIf(br)

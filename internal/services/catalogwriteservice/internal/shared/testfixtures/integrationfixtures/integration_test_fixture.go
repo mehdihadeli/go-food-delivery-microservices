@@ -1,32 +1,31 @@
 package integrationfixtures
 
 import (
-	"context"
 	"testing"
 	"time"
 
+	"emperror.dev/errors"
+	"github.com/brianvoe/gofakeit/v6"
+	_ "github.com/lib/pq" // registers the "postgres" database/sql driver.
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/bus"
 	fxcontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
-	gormPostgres "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/helpers/gormextensions"
 	config2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/config"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/testfixture"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/config"
 	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
 	productContracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/productcontracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/app/apptest"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/data/dbcontext"
 	productsService "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/grpc/genproto"
-
-	"emperror.dev/errors"
-	"github.com/brianvoe/gofakeit/v6"
 	rabbithole "github.com/michaelklishin/rabbit-hole"
 	uuid "github.com/satori/go.uuid"
 	"gopkg.in/khaiql/dbcleaner.v2"
 	"gorm.io/gorm"
+)
 
-	_ "github.com/lib/pq"
+const (
+	minSeedProductPrice = 100
+	maxSeedProductPrice = 1000
 )
 
 type IntegrationTestSharedFixture struct {
@@ -48,11 +47,13 @@ type IntegrationTestSharedFixture struct {
 func NewIntegrationTestSharedFixture(
 	t *testing.T,
 ) *IntegrationTestSharedFixture {
+	t.Helper()
+
 	result := apptest.NewTestApp().Run(t)
 
 	// https://github.com/michaelklishin/rabbit-hole
 	rmqc, err := rabbithole.NewClient(
-		result.RabbitmqOptions.RabbitmqHostOptions.HttpEndPoint(),
+		result.RabbitmqOptions.RabbitmqHostOptions.HTTPEndPoint(),
 		result.RabbitmqOptions.RabbitmqHostOptions.UserName,
 		result.RabbitmqOptions.RabbitmqHostOptions.Password)
 	if err != nil {
@@ -70,7 +71,7 @@ func NewIntegrationTestSharedFixture(
 		Bus:                  result.Bus,
 		rabbitmqOptions:      result.RabbitmqOptions,
 		Gorm:                 result.Gorm,
-		BaseAddress:          result.EchoHttpOptions.BasePathAddress(),
+		BaseAddress:          result.EchoHTTPOptions.BasePathAddress(),
 		ProductServiceClient: result.ProductServiceClient,
 		ProductRepository:    result.ProductRepository,
 	}
@@ -115,10 +116,10 @@ func (i *IntegrationTestSharedFixture) cleanupRabbitmqData() error {
 	}
 
 	// clear each queue
-	for _, queue := range queues {
+	for idx := range queues {
 		_, err = i.RabbitmqCleaner.PurgeQueue(
 			i.rabbitmqOptions.RabbitmqHostOptions.VirtualHost,
-			queue.Name,
+			queues[idx].Name,
 		)
 
 		return err
@@ -142,18 +143,18 @@ func (i *IntegrationTestSharedFixture) cleanupPostgresData() error {
 func seedDataManually(gormDB *gorm.DB) ([]*datamodel.ProductDataModel, error) {
 	products := []*datamodel.ProductDataModel{
 		{
-			Id:          uuid.NewV4(),
+			ID:          uuid.NewV4(),
 			Name:        gofakeit.Name(),
 			CreatedAt:   time.Now(),
 			Description: gofakeit.AdjectiveDescriptive(),
-			Price:       gofakeit.Price(100, 1000),
+			Price:       gofakeit.Price(minSeedProductPrice, maxSeedProductPrice),
 		},
 		{
-			Id:          uuid.NewV4(),
+			ID:          uuid.NewV4(),
 			Name:        gofakeit.Name(),
 			CreatedAt:   time.Now(),
 			Description: gofakeit.AdjectiveDescriptive(),
-			Price:       gofakeit.Price(100, 1000),
+			Price:       gofakeit.Price(minSeedProductPrice, maxSeedProductPrice),
 		},
 	}
 
@@ -163,48 +164,4 @@ func seedDataManually(gormDB *gorm.DB) ([]*datamodel.ProductDataModel, error) {
 	}
 
 	return products, nil
-}
-
-func seedDataWithFixture(gormDB *gorm.DB) ([]*datamodel.ProductDataModel, error) {
-	db, err := gormDB.DB()
-	if err != nil {
-		return nil, errors.WrapIf(err, "error in seed database")
-	}
-
-	// https://github.com/go-testfixtures/testfixtures#templating
-	// seed data
-	var data []struct {
-		Name        string
-		ProductId   uuid.UUID
-		Description string
-	}
-
-	f := []struct {
-		Name        string
-		ProductId   uuid.UUID
-		Description string
-	}{
-		{gofakeit.Name(), uuid.NewV4(), gofakeit.AdjectiveDescriptive()},
-		{gofakeit.Name(), uuid.NewV4(), gofakeit.AdjectiveDescriptive()},
-	}
-
-	data = append(data, f...)
-
-	err = testfixture.RunPostgresFixture(
-		db,
-		[]string{"db/fixtures/products"},
-		map[string]interface{}{
-			"Products": data,
-		})
-	if err != nil {
-		return nil, errors.WrapIf(err, "error in seed database")
-	}
-
-	result, err := gormPostgres.Paginate[*datamodel.ProductDataModel, *datamodel.ProductDataModel](
-		context.Background(),
-		utils.NewListQuery(10, 1),
-		gormDB,
-	)
-
-	return result.Items, nil
 }

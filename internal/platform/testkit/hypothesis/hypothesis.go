@@ -4,14 +4,13 @@ import (
 	"context"
 	"time"
 
-	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/utils"
-
 	"github.com/goccy/go-reflect"
+	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/utils"
 	"github.com/stretchr/testify/assert"
 )
 
 type Hypothesis[T any] interface {
-	Validate(ctx context.Context, message string, time time.Duration)
+	Validate(ctx context.Context, message string, timeout time.Duration)
 	Test(ctx context.Context, item T)
 }
 
@@ -21,18 +20,15 @@ type hypothesis[T any] struct {
 	t         assert.TestingT
 }
 
-func (h *hypothesis[T]) Validate(ctx context.Context, message string, time time.Duration) {
+func (h *hypothesis[T]) Validate(_ context.Context, message string, timeout time.Duration) {
 	err := testUtils.WaitUntilConditionMet(func() bool {
-		if reflect.ValueOf(h.data).IsZero() {
-			return false
-		}
-		return true
-	}, time)
+		return !reflect.ValueOf(h.data).IsZero()
+	}, timeout)
 	if err != nil {
 		assert.FailNowf(h.t, "hypothesis validation failed, %s", message)
 	}
 }
 
-func (h *hypothesis[T]) Test(ctx context.Context, item T) {
+func (h *hypothesis[T]) Test(_ context.Context, item T) {
 	h.data = item
 }

@@ -3,26 +3,31 @@ package json
 import (
 	"reflect"
 
+	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/domain"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/serializer"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"emperror.dev/errors"
 )
 
-type DefaultEventJsonSerializer struct {
-	serializer serializer.Serializer
+type DefaultEventJSONSerializer struct {
+	serializer   serializer.Serializer
+	typeRegistry *typeMapper.TypeMapper
 }
 
-func NewDefaultEventJsonSerializer(serializer serializer.Serializer) serializer.EventSerializer {
-	return &DefaultEventJsonSerializer{serializer: serializer}
+func NewDefaultEventJSONSerializer(
+	ser serializer.Serializer,
+	typeRegistry *typeMapper.TypeMapper,
+) serializer.EventSerializer {
+	return &DefaultEventJSONSerializer{serializer: ser, typeRegistry: typeRegistry}
 }
 
-func (s *DefaultEventJsonSerializer) Serialize(event domain.IDomainEvent) (*serializer.EventSerializationResult, error) {
+func (s *DefaultEventJSONSerializer) Serialize(
+	event domain.IDomainEvent,
+) (*serializer.EventSerializationResult, error) {
 	return s.SerializeObject(event)
 }
 
-func (s *DefaultEventJsonSerializer) SerializeObject(event interface{}) (*serializer.EventSerializationResult, error) {
+func (s *DefaultEventJSONSerializer) SerializeObject(event interface{}) (*serializer.EventSerializationResult, error) {
 	if event == nil {
 		return &serializer.EventSerializationResult{Data: nil, ContentType: s.ContentType()}, nil
 	}
@@ -40,7 +45,7 @@ func (s *DefaultEventJsonSerializer) SerializeObject(event interface{}) (*serial
 	return result, nil
 }
 
-func (s *DefaultEventJsonSerializer) Deserialize(
+func (s *DefaultEventJSONSerializer) Deserialize(
 	data []byte,
 	eventType string,
 	contentType string,
@@ -49,26 +54,12 @@ func (s *DefaultEventJsonSerializer) Deserialize(
 		return nil, nil
 	}
 
-	targetEventPointer := typeMapper.EmptyInstanceByTypeNameAndImplementedInterface[domain.IDomainEvent](
-		eventType,
+	return deserializeByTypeName[domain.IDomainEvent](
+		s.typeRegistry, s.serializer, data, eventType, contentType, s.ContentType(), "event", "IDomainEvent",
 	)
-
-	if targetEventPointer == nil {
-		return nil, errors.Errorf("event type `%s` is not impelemted IDomainEvent or can't be instansiated", eventType)
-	}
-
-	if contentType != s.ContentType() {
-		return nil, errors.Errorf("contentType: %s is not supported", contentType)
-	}
-
-	if err := s.serializer.Unmarshal(data, targetEventPointer); err != nil {
-		return nil, errors.WrapIff(err, "error in Unmarshaling: `%s`", eventType)
-	}
-
-	return targetEventPointer.(domain.IDomainEvent), nil
 }
 
-func (s *DefaultEventJsonSerializer) DeserializeObject(
+func (s *DefaultEventJSONSerializer) DeserializeObject(
 	data []byte,
 	eventType string,
 	contentType string,
@@ -77,7 +68,7 @@ func (s *DefaultEventJsonSerializer) DeserializeObject(
 		return nil, nil
 	}
 
-	targetEventPointer := typeMapper.InstanceByTypeName(eventType)
+	targetEventPointer := s.typeRegistry.InstanceByTypeName(eventType)
 
 	if targetEventPointer == nil {
 		return nil, errors.Errorf("event type `%s` can't be instansiated", eventType)
@@ -94,7 +85,7 @@ func (s *DefaultEventJsonSerializer) DeserializeObject(
 	return targetEventPointer, nil
 }
 
-func (s *DefaultEventJsonSerializer) DeserializeType(
+func (s *DefaultEventJSONSerializer) DeserializeType(
 	data []byte,
 	eventType reflect.Type,
 	contentType string,
@@ -109,10 +100,10 @@ func (s *DefaultEventJsonSerializer) DeserializeType(
 	return s.Deserialize(data, eventTypeName, contentType)
 }
 
-func (s *DefaultEventJsonSerializer) ContentType() string {
-	return "application/json"
+func (s *DefaultEventJSONSerializer) ContentType() string {
+	return contentTypeJSON
 }
 
-func (s *DefaultEventJsonSerializer) Serializer() serializer.Serializer {
+func (s *DefaultEventJSONSerializer) Serializer() serializer.Serializer {
 	return s.serializer
 }

@@ -5,21 +5,20 @@ import (
 	"fmt"
 	"math"
 
+	"emperror.dev/errors"
+	"github.com/EventStore/EventStore-Client-Go/esdb"
+	"github.com/ahmetb/go-linq/v3"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/contracts/store"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models"
 	appendResult "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models/append_result"
-	streamName "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models/stream_name"
-	readPosition "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models/stream_position/read_position"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models/stream_position/truncatePosition"
+	streamNameModel "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models/stream_name"
+	readPositionModel "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models/stream_position/read_position"
+	truncatePositionModel "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models/stream_position/truncatePosition"
 	expectedStreamVersion "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models/stream_version"
 	esErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/eventstroredb/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/attribute"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/utils"
-
-	"emperror.dev/errors"
-	"github.com/EventStore/EventStore-Client-Go/esdb"
-	"github.com/ahmetb/go-linq/v3"
 	attribute2 "go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 )
@@ -48,10 +47,11 @@ func NewEventStoreDbEventStore(
 }
 
 func (e *eventStoreDbEventStore) StreamExists(
-	streamName streamName.StreamName,
 	ctx context.Context,
+	streamName streamNameModel.StreamName,
 ) (bool, error) {
 	ctx, span := e.tracer.Start(ctx, "eventStoreDbEventStore.StreamExists")
+
 	span.SetAttributes(attribute2.String("StreamName", streamName.String()))
 	defer span.End()
 
@@ -79,12 +79,13 @@ func (e *eventStoreDbEventStore) StreamExists(
 }
 
 func (e *eventStoreDbEventStore) AppendEvents(
-	streamName streamName.StreamName,
+	ctx context.Context,
+	streamName streamNameModel.StreamName,
 	expectedVersion expectedStreamVersion.ExpectedStreamVersion,
 	events []*models.StreamEvent,
-	ctx context.Context,
 ) (*appendResult.AppendEventsResult, error) {
 	ctx, span := e.tracer.Start(ctx, "eventStoreDbEventStore.AppendEvents")
+
 	span.SetAttributes(attribute2.String("StreamName", streamName.String()))
 	defer span.End()
 
@@ -92,20 +93,26 @@ func (e *eventStoreDbEventStore) AppendEvents(
 	linq.From(events).SelectT(func(s *models.StreamEvent) esdb.EventData {
 		data, err := e.serializer.StreamEventToEventData(s)
 		if err != nil {
-			return *new(esdb.EventData)
+			return esdb.EventData{}
 		}
+
 		return data
 	}).ToSlice(&eventsData)
 
 	var appendEventsResult *appendResult.AppendEventsResult
 
+	expectedRevision, err := e.serializer.ExpectedStreamVersionToEsdbExpectedRevision(
+		expectedVersion,
+	)
+	if err != nil {
+		return nil, utils.TraceErrStatusFromSpan(span, err)
+	}
+
 	res, err := e.client.AppendToStream(
 		ctx,
 		streamName.String(),
 		esdb.AppendToStreamOptions{
-			ExpectedRevision: e.serializer.ExpectedStreamVersionToEsdbExpectedRevision(
-				expectedVersion,
-			),
+			ExpectedRevision: expectedRevision,
 		},
 		eventsData...)
 	if err != nil {
@@ -121,14 +128,14 @@ func (e *eventStoreDbEventStore) AppendEvents(
 	appendEventsResult = e.serializer.EsdbWriteResultToAppendEventResult(res)
 
 	span.SetAttributes(
-		attribute.Object("AppendEventsResult", appendEventsResult),
+		attribute.Object(appendEventsResultField, appendEventsResult),
 	)
 
 	e.log.Infow(
 		"events append to stream successfully",
 		logger.Fields{
-			"AppendEventsResult": appendEventsResult,
-			"StreamId":           streamName.String(),
+			appendEventsResultField: appendEventsResult,
+			streamIDField:           streamName.String(),
 		},
 	)
 
@@ -136,19 +143,20 @@ func (e *eventStoreDbEventStore) AppendEvents(
 }
 
 func (e *eventStoreDbEventStore) AppendNewEvents(
-	streamName streamName.StreamName,
-	events []*models.StreamEvent,
 	ctx context.Context,
+	streamName streamNameModel.StreamName,
+	events []*models.StreamEvent,
 ) (*appendResult.AppendEventsResult, error) {
 	ctx, span := e.tracer.Start(ctx, "eventStoreDbEventStore.AppendNewEvents")
+
 	span.SetAttributes(attribute2.String("StreamName", streamName.String()))
 	defer span.End()
 
 	appendEventsResult, err := e.AppendEvents(
+		ctx,
 		streamName,
 		expectedStreamVersion.NoStream,
 		events,
-		ctx,
 	)
 	if err != nil {
 		return nil, utils.TraceErrStatusFromSpan(
@@ -165,8 +173,8 @@ func (e *eventStoreDbEventStore) AppendNewEvents(
 	e.log.Infow(
 		"events append to stream successfully",
 		logger.Fields{
-			"AppendEventsResult": appendEventsResult,
-			"StreamId":           streamName.String(),
+			appendEventsResultField: appendEventsResult,
+			streamIDField:           streamName.String(),
 		},
 	)
 
@@ -174,20 +182,32 @@ func (e *eventStoreDbEventStore) AppendNewEvents(
 }
 
 func (e *eventStoreDbEventStore) ReadEvents(
-	streamName streamName.StreamName,
-	readPosition readPosition.StreamReadPosition,
-	count uint64,
 	ctx context.Context,
+	streamName streamNameModel.StreamName,
+	readPosition readPositionModel.StreamReadPosition,
+	count uint64,
 ) ([]*models.StreamEvent, error) {
 	ctx, span := e.tracer.Start(ctx, "eventStoreDbEventStore.ReadEvents")
 	span.SetAttributes(attribute2.String("StreamName", streamName.String()))
+
 	defer span.End()
 
+	return e.readStreamEvents(ctx, span, streamName, esdb.Forwards, readPosition, count)
+}
+
+func (e *eventStoreDbEventStore) readStreamEvents(
+	ctx context.Context,
+	span trace.Span,
+	streamName streamNameModel.StreamName,
+	direction esdb.Direction,
+	readPosition readPositionModel.StreamReadPosition,
+	count uint64,
+) ([]*models.StreamEvent, error) {
 	readStream, err := e.client.ReadStream(
 		ctx,
 		streamName.String(),
 		esdb.ReadStreamOptions{
-			Direction: esdb.Forwards,
+			Direction: direction,
 			From: e.serializer.StreamReadPositionToStreamPosition(
 				readPosition,
 			),
@@ -234,154 +254,122 @@ func (e *eventStoreDbEventStore) ReadEvents(
 }
 
 func (e *eventStoreDbEventStore) ReadEventsWithMaxCount(
-	streamName streamName.StreamName,
-	readPosition readPosition.StreamReadPosition,
 	ctx context.Context,
+	streamName streamNameModel.StreamName,
+	readPosition readPositionModel.StreamReadPosition,
 ) ([]*models.StreamEvent, error) {
 	ctx, span := e.tracer.Start(
 		ctx,
 		"eventStoreDbEventStore.ReadEventsWithMaxCount",
 	)
+
 	span.SetAttributes(attribute2.String("StreamName", streamName.String()))
 	defer span.End()
 
-	return e.ReadEvents(streamName, readPosition, uint64(math.MaxUint64), ctx)
+	return e.ReadEvents(ctx, streamName, readPosition, uint64(math.MaxUint64))
 }
 
 func (e *eventStoreDbEventStore) ReadEventsFromStart(
-	streamName streamName.StreamName,
-	count uint64,
 	ctx context.Context,
+	streamName streamNameModel.StreamName,
+	count uint64,
 ) ([]*models.StreamEvent, error) {
 	ctx, span := e.tracer.Start(
 		ctx,
 		"eventStoreDbEventStore.ReadEventsFromStart",
 	)
+
 	span.SetAttributes(attribute2.String("StreamName", streamName.String()))
 	defer span.End()
 
-	return e.ReadEvents(streamName, readPosition.Start, count, ctx)
+	return e.ReadEvents(ctx, streamName, readPositionModel.Start, count)
 }
 
 func (e *eventStoreDbEventStore) ReadEventsBackwards(
-	streamName streamName.StreamName,
-	readPosition readPosition.StreamReadPosition,
-	count uint64,
 	ctx context.Context,
+	streamName streamNameModel.StreamName,
+	readPosition readPositionModel.StreamReadPosition,
+	count uint64,
 ) ([]*models.StreamEvent, error) {
 	ctx, span := e.tracer.Start(
 		ctx,
 		"eventStoreDbEventStore.ReadEventsBackwards",
 	)
+
 	span.SetAttributes(attribute2.String("StreamName", streamName.String()))
 	defer span.End()
 
-	readStream, err := e.client.ReadStream(
-		ctx,
-		streamName.String(),
-		esdb.ReadStreamOptions{
-			Direction: esdb.Backwards,
-			From: e.serializer.StreamReadPositionToStreamPosition(
-				readPosition,
-			),
-			ResolveLinkTos: true,
-		},
-		count)
-	if err != nil {
-		return nil, utils.TraceErrStatusFromSpan(
-			span,
-			errors.WithMessage(
-				esErrors.NewReadStreamError(err),
-				"[eventStoreDbEventStore_ReadEventsBackwards:ReadStream] error in reading stream",
-			),
-		)
-	}
-
-	defer readStream.Close()
-
-	resolvedEvents, err := e.serializer.EsdbReadStreamToResolvedEvents(
-		readStream,
-	)
-	if err != nil {
-		return nil, utils.TraceErrStatusFromSpan(
-			span,
-			errors.WrapIf(
-				err,
-				"[eventStoreDbEventStore_ReadEvents.EsdbReadStreamToResolvedEvents] error in converting to resolved events",
-			),
-		)
-	}
-
-	events, err := e.serializer.ResolvedEventsToStreamEvents(resolvedEvents)
-	if err != nil {
-		return nil, utils.TraceErrStatusFromSpan(
-			span,
-			errors.WrapIf(
-				err,
-				"[eventStoreDbEventStore_ReadEvents.ResolvedEventsToStreamEvents] error in converting to stream events",
-			),
-		)
-	}
-
-	return events, nil
+	return e.readStreamEvents(ctx, span, streamName, esdb.Backwards, readPosition, count)
 }
 
 func (e *eventStoreDbEventStore) ReadEventsBackwardsWithMaxCount(
-	streamName streamName.StreamName,
-	readPosition readPosition.StreamReadPosition,
 	ctx context.Context,
+	streamName streamNameModel.StreamName,
+	readPosition readPositionModel.StreamReadPosition,
 ) ([]*models.StreamEvent, error) {
 	ctx, span := e.tracer.Start(
 		ctx,
 		"eventStoreDbEventStore.ReadEventsBackwardsWithMaxCount",
 	)
 	span.SetAttributes(attribute2.String("StreamName", streamName.String()))
+
 	defer span.End()
 
 	return e.ReadEventsBackwards(
+		ctx,
 		streamName,
 		readPosition,
 		uint64(math.MaxUint64),
-		ctx,
 	)
 }
 
 func (e *eventStoreDbEventStore) ReadEventsBackwardsFromEnd(
-	streamName streamName.StreamName,
-	count uint64,
 	ctx context.Context,
+	streamName streamNameModel.StreamName,
+	count uint64,
 ) ([]*models.StreamEvent, error) {
 	ctx, span := e.tracer.Start(
 		ctx,
 		"eventStoreDbEventStore.ReadEventsBackwardsWithMaxCount",
 	)
 	span.SetAttributes(attribute2.String("StreamName", streamName.String()))
+
 	defer span.End()
 
-	return e.ReadEventsBackwards(streamName, readPosition.End, count, ctx)
+	return e.ReadEventsBackwards(ctx, streamName, readPositionModel.End, count)
 }
 
 func (e *eventStoreDbEventStore) TruncateStream(
-	streamName streamName.StreamName,
-	truncatePosition truncatePosition.StreamTruncatePosition,
-	expectedVersion expectedStreamVersion.ExpectedStreamVersion,
 	ctx context.Context,
+	streamName streamNameModel.StreamName,
+	truncatePosition truncatePositionModel.StreamTruncatePosition,
+	expectedVersion expectedStreamVersion.ExpectedStreamVersion,
 ) (*appendResult.AppendEventsResult, error) {
 	ctx, span := e.tracer.Start(ctx, "eventStoreDbEventStore.TruncateStream")
+
 	span.SetAttributes(attribute2.String("StreamName", streamName.String()))
 	defer span.End()
 
-	streamMetadata := esdb.StreamMetadata{}
-	streamMetadata.SetTruncateBefore(
-		e.serializer.StreamTruncatePositionToInt64(truncatePosition),
+	truncateBefore, err := e.serializer.StreamTruncatePositionToInt64(truncatePosition)
+	if err != nil {
+		return nil, utils.TraceErrStatusFromSpan(span, err)
+	}
+
+	expectedRevision, err := e.serializer.ExpectedStreamVersionToEsdbExpectedRevision(
+		expectedVersion,
 	)
+	if err != nil {
+		return nil, utils.TraceErrStatusFromSpan(span, err)
+	}
+
+	streamMetadata := esdb.StreamMetadata{}
+	streamMetadata.SetTruncateBefore(truncateBefore)
+
 	writeResult, err := e.client.SetStreamMetadata(
 		ctx,
 		streamName.String(),
 		esdb.AppendToStreamOptions{
-			ExpectedRevision: e.serializer.ExpectedStreamVersionToEsdbExpectedRevision(
-				expectedVersion,
-			),
+			ExpectedRevision: expectedRevision,
 		},
 		streamMetadata)
 	if err != nil {
@@ -403,7 +391,7 @@ func (e *eventStoreDbEventStore) TruncateStream(
 		),
 		logger.Fields{
 			"WriteResult": writeResult,
-			"StreamId":    streamName.String(),
+			streamIDField: streamName.String(),
 		},
 	)
 
@@ -411,21 +399,27 @@ func (e *eventStoreDbEventStore) TruncateStream(
 }
 
 func (e *eventStoreDbEventStore) DeleteStream(
-	streamName streamName.StreamName,
-	expectedVersion expectedStreamVersion.ExpectedStreamVersion,
 	ctx context.Context,
+	streamName streamNameModel.StreamName,
+	expectedVersion expectedStreamVersion.ExpectedStreamVersion,
 ) error {
 	ctx, span := e.tracer.Start(ctx, "eventStoreDbEventStore.DeleteStream")
+
 	span.SetAttributes(attribute2.String("StreamName", streamName.String()))
 	defer span.End()
+
+	expectedRevision, err := e.serializer.ExpectedStreamVersionToEsdbExpectedRevision(
+		expectedVersion,
+	)
+	if err != nil {
+		return utils.TraceErrStatusFromSpan(span, err)
+	}
 
 	deleteResult, err := e.client.DeleteStream(
 		ctx,
 		streamName.String(),
 		esdb.DeleteStreamOptions{
-			ExpectedRevision: e.serializer.ExpectedStreamVersionToEsdbExpectedRevision(
-				expectedVersion,
-			),
+			ExpectedRevision: expectedRevision,
 		})
 	if err != nil {
 		return utils.TraceErrStatusFromSpan(
@@ -446,7 +440,7 @@ func (e *eventStoreDbEventStore) DeleteStream(
 		),
 		logger.Fields{
 			"DeleteResult": deleteResult,
-			"StreamId":     streamName.String(),
+			streamIDField:  streamName.String(),
 		},
 	)
 

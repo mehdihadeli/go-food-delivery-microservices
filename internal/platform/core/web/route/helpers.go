@@ -14,6 +14,6 @@ func AsRoute(handler interface{}, routeGroupName string) interface{} {
 	return fx.Annotate(
 		handler,
 		fx.As(new(Endpoint)),
-		fx.ResultTags(fmt.Sprintf(`group:"%s"`, routeGroupName)),
+		fx.ResultTags(fmt.Sprintf(`group:%q`, routeGroupName)),
 	)
 }

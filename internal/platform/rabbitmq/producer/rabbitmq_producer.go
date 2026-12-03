@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"emperror.dev/errors"
 	messageHeader "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/messageheader"
 	producer3 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/otel/tracing/producer"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/producer"
@@ -15,8 +16,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/producer/configurations"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/types"
-
-	"emperror.dev/errors"
 	"github.com/rabbitmq/amqp091-go"
 	uuid "github.com/satori/go.uuid"
 	"go.opentelemetry.io/otel/attribute"
@@ -36,12 +35,12 @@ func NewRabbitMQProducer(
 	cfg *config.RabbitmqOptions,
 	connection types.IConnection,
 	rabbitmqProducersConfiguration map[string]*configurations.RabbitMQProducerConfiguration,
-	logger logger.Logger,
+	appLogger logger.Logger,
 	eventSerializer serializer.MessageSerializer,
 	isProducedNotifications ...func(message types2.IMessage),
 ) (producer.Producer, error) {
 	p := &rabbitMQProducer{
-		logger:                  logger,
+		logger:                  appLogger,
 		rabbitmqOptions:         cfg,
 		connection:              connection,
 		messageSerializer:       eventSerializer,
@@ -69,6 +68,7 @@ func (r *rabbitMQProducer) getProducerConfigurationByMessage(
 	message types2.IMessage,
 ) *configurations.RabbitMQProducerConfiguration {
 	messageType := utils.GetMessageBaseReflectType(message)
+
 	return r.producersConfigurations[messageType.String()]
 }
 
@@ -86,26 +86,11 @@ func (r *rabbitMQProducer) PublishMessageWithTopicName(
 		)
 	}
 
-	var exchange string
-	var routingKey string
-
-	if topicOrExchangeName != "" {
-		exchange = topicOrExchangeName
-	} else if producerConfiguration != nil && producerConfiguration.ExchangeOptions.Name != "" {
-		exchange = producerConfiguration.ExchangeOptions.Name
-	} else {
-		exchange = utils.GetTopicOrExchangeName(message)
-	}
-
-	if producerConfiguration != nil && producerConfiguration.RoutingKey != "" {
-		routingKey = producerConfiguration.RoutingKey
-	} else {
-		routingKey = utils.GetRoutingKey(message)
-	}
+	exchange, routingKey := r.resolveExchangeAndRoutingKey(message, producerConfiguration, topicOrExchangeName)
 
 	meta = r.getMetadata(message, meta)
 
-	producerOptions := &producer3.ProducerTracingOptions{
+	producerOptions := &producer3.TracingOptions{
 		MessagingSystem: "rabbitmq",
 		DestinationKind: "exchange",
 		Destination:     exchange,
@@ -119,13 +104,16 @@ func (r *rabbitMQProducer) PublishMessageWithTopicName(
 		return err
 	}
 
-	ctx, beforeProduceSpan := producer3.StartProducerSpan(
+	ctx, beforeProduceSpan, err := producer3.StartProducerSpan(
 		ctx,
 		message,
 		&meta,
 		string(serializedObj.Data),
 		producerOptions,
 	)
+	if err != nil {
+		return err
+	}
 
 	// https://github.com/rabbitmq/rabbitmq-tutorials/blob/master/go/publisher_confirms.go
 	if r.connection == nil {
@@ -162,49 +150,87 @@ func (r *rabbitMQProducer) PublishMessageWithTopicName(
 	channel.NotifyPublish(confirms)
 
 	props := amqp091.Publishing{
-		CorrelationId:   messageHeader.GetCorrelationId(meta),
-		MessageId:       message.GeMessageId(),
+		CorrelationId:   messageHeader.GetCorrelationID(meta),
+		MessageId:       message.GeMessageID(),
 		Timestamp:       time.Now(),
-		Headers:         metadata.MetadataToMap(meta),
+		Headers:         metadata.ToMap(meta),
 		Type:            message.GetMessageTypeName(), // typeMapper.GetTypeName(message) - just message type name not full type name because in other side package name for type could be different
 		ContentType:     serializedObj.ContentType,
 		Body:            serializedObj.Data,
 		DeliveryMode:    producerConfiguration.DeliveryMode,
 		Expiration:      producerConfiguration.Expiration,
-		AppId:           producerConfiguration.AppId,
+		AppId:           producerConfiguration.AppID,
 		Priority:        producerConfiguration.Priority,
 		ReplyTo:         producerConfiguration.ReplyTo,
 		ContentEncoding: producerConfiguration.ContentEncoding,
 	}
 
-	err = channel.PublishWithContext(
+	err = r.publishAndWaitForConfirm(ctx, channel, exchange, routingKey, &props, confirms)
+	if err != nil {
+		return producer3.FinishProducerSpan(beforeProduceSpan, err)
+	}
+
+	r.notifyProduced(message)
+
+	return producer3.FinishProducerSpan(beforeProduceSpan, nil)
+}
+
+func (r *rabbitMQProducer) resolveExchangeAndRoutingKey(
+	message types2.IMessage,
+	producerConfiguration *configurations.RabbitMQProducerConfiguration,
+	topicOrExchangeName string,
+) (exchange, routingKey string) {
+	switch {
+	case topicOrExchangeName != "":
+		exchange = topicOrExchangeName
+	case producerConfiguration != nil && producerConfiguration.ExchangeOptions.Name != "":
+		exchange = producerConfiguration.ExchangeOptions.Name
+	default:
+		exchange = utils.GetTopicOrExchangeName(message)
+	}
+
+	if producerConfiguration != nil && producerConfiguration.RoutingKey != "" {
+		routingKey = producerConfiguration.RoutingKey
+	} else {
+		routingKey = utils.GetRoutingKey(message)
+	}
+
+	return exchange, routingKey
+}
+
+func (r *rabbitMQProducer) publishAndWaitForConfirm(
+	ctx context.Context,
+	channel *amqp091.Channel,
+	exchange string,
+	routingKey string,
+	props *amqp091.Publishing,
+	confirms <-chan amqp091.Confirmation,
+) error {
+	err := channel.PublishWithContext(
 		ctx,
 		exchange,
 		routingKey,
 		true,
 		false,
-		props,
+		*props,
 	)
 	if err != nil {
-		return producer3.FinishProducerSpan(beforeProduceSpan, err)
+		return err
 	}
 
 	if confirmed := <-confirms; !confirmed.Ack {
-		return producer3.FinishProducerSpan(
-			beforeProduceSpan,
-			errors.New("ack not confirmed"),
-		)
+		return errors.New("ack not confirmed")
 	}
 
-	if len(r.isProducedNotifications) > 0 {
-		for _, notification := range r.isProducedNotifications {
-			if notification != nil {
-				notification(message)
-			}
+	return nil
+}
+
+func (r *rabbitMQProducer) notifyProduced(message types2.IMessage) {
+	for _, notification := range r.isProducedNotifications {
+		if notification != nil {
+			notification(message)
 		}
 	}
-
-	return producer3.FinishProducerSpan(beforeProduceSpan, err)
 }
 
 func (r *rabbitMQProducer) getMetadata(
@@ -217,18 +243,19 @@ func (r *rabbitMQProducer) getMetadata(
 	messageHeader.SetMessageType(meta, message.GetMessageTypeName())
 	messageHeader.SetMessageContentType(meta, r.messageSerializer.ContentType())
 
-	if messageHeader.GetMessageId(meta) == "" {
-		messageHeader.SetMessageId(meta, message.GeMessageId())
+	if messageHeader.GetMessageID(meta) == "" {
+		messageHeader.SetMessageID(meta, message.GeMessageID())
 	}
 
-	if messageHeader.GetMessageCreated(meta) == *new(time.Time) {
+	if messageHeader.GetMessageCreated(meta).Equal(time.Time{}) {
 		messageHeader.SetMessageCreated(meta, message.GetCreated())
 	}
 
-	if messageHeader.GetCorrelationId(meta) == "" {
+	if messageHeader.GetCorrelationID(meta) == "" {
 		cid := uuid.NewV4().String()
-		messageHeader.SetCorrelationId(meta, cid)
+		messageHeader.SetCorrelationID(meta, cid)
 	}
+
 	messageHeader.SetMessageName(meta, utils.GetMessageName(message))
 
 	return meta

@@ -1,11 +1,16 @@
 package config
 
 import (
+	"context"
 	"fmt"
 	"net"
 
 	"emperror.dev/errors"
 )
+
+// defaultEphemeralHost is the probe address used when no host is configured.
+// Loopback keeps the probe from silently listening on every interface.
+const defaultEphemeralHost = "127.0.0.1"
 
 // ResolveEphemeralPort replaces the sentinel port `:0` with a concrete, free
 // port chosen by the operating system.
@@ -20,15 +25,20 @@ import (
 // from it, so every consumer sees the same concrete port.
 //
 // A configured port is returned untouched, which keeps development and
-// production behaviour identical.
-func ResolveEphemeralPort(port string) (string, error) {
+// production behavior identical. The probe binds to host; an empty host means
+// loopback.
+func ResolveEphemeralPort(host, port string) (string, error) {
 	if port != "" && port != "0" && port != ":0" {
 		return port, nil
 	}
 
-	// Bind on all interfaces so the port is free both for a server that listens
-	// on ":port" and for a client that connects to "localhost:port".
-	listener, err := net.Listen("tcp", ":0")
+	if host == "" {
+		host = defaultEphemeralHost
+	}
+
+	var lc net.ListenConfig
+
+	listener, err := lc.Listen(context.Background(), "tcp", net.JoinHostPort(host, "0"))
 	if err != nil {
 		return "", errors.WrapIf(err, "net.Listen for an ephemeral port")
 	}

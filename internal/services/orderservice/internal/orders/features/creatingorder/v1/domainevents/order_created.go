@@ -8,13 +8,12 @@ import (
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	domainExceptions "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/domainexceptions"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
-
 	uuid "github.com/satori/go.uuid"
 )
 
 type OrderCreatedV1 struct {
-	*domain.DomainEvent
-	OrderId         uuid.UUID                   `json:"order_id"`
+	*domain.Event
+	OrderID         uuid.UUID                   `json:"order_id"`
 	ShopItems       []*ordersdtosv1.ShopItemDto `json:"shopItems"       bson:"shopItems,omitempty"`
 	AccountEmail    string                      `json:"accountEmail"    bson:"accountEmail,omitempty"`
 	DeliveryAddress string                      `json:"deliveryAddress" bson:"deliveryAddress,omitempty"`
@@ -23,7 +22,7 @@ type OrderCreatedV1 struct {
 }
 
 func NewOrderCreatedEventV1(
-	aggregateId uuid.UUID,
+	aggregateID uuid.UUID,
 	shopItems []*ordersdtosv1.ShopItemDto,
 	accountEmail, deliveryAddress string,
 	deliveredTime time.Time,
@@ -51,14 +50,14 @@ func NewOrderCreatedEventV1(
 
 	eventData := &OrderCreatedV1{
 		ShopItems:       shopItems,
-		OrderId:         aggregateId,
+		OrderID:         aggregateID,
 		AccountEmail:    accountEmail,
 		DeliveryAddress: deliveryAddress,
 		CreatedAt:       createdAt,
 		DeliveredTime:   deliveredTime,
 	}
 
-	eventData.DomainEvent = domain.NewDomainEvent(typeMapper.GetTypeName(eventData))
+	eventData.Event = domain.NewDomainEvent(typeMapper.GetTypeName(eventData))
 
 	return eventData, nil
 }

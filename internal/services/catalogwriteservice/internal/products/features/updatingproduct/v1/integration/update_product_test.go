@@ -17,12 +17,10 @@ import (
 	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
 	v1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
-
 	"github.com/mehdihadeli/go-mediatr"
-	uuid "github.com/satori/go.uuid"
-
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
+	uuid "github.com/satori/go.uuid"
 )
 
 var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
@@ -80,7 +78,7 @@ var _ = Describe("Update Product Feature", func() {
 		Context("Given product exists in the database", func() {
 			BeforeEach(func() {
 				command = v1.NewUpdateProduct(
-					existingProduct.Id,
+					existingProduct.ID,
 					"Updated Product ShortTypeName",
 					existingProduct.Description,
 					existingProduct.Price,
@@ -110,15 +108,15 @@ var _ = Describe("Update Product Feature", func() {
 				It(
 					"Should update the existing product in the database",
 					func() {
-						updatedProduct, err := integrationFixture.ProductRepository.GetProductById(
+						updatedProduct, err := integrationFixture.ProductRepository.GetProductByID(
 							ctx,
-							existingProduct.Id,
+							existingProduct.ID,
 						)
 						Expect(err).To(BeNil())
 						Expect(updatedProduct).NotTo(BeNil())
 						Expect(
-							updatedProduct.Id,
-						).To(Equal(existingProduct.Id))
+							updatedProduct.ID,
+						).To(Equal(existingProduct.ID))
 						Expect(
 							updatedProduct.Price,
 						).To(Equal(existingProduct.Price))
@@ -192,7 +190,7 @@ var _ = Describe("Update Product Feature", func() {
 			Context("Given product exists in the database", func() {
 				BeforeEach(func() {
 					command = v1.NewUpdateProduct(
-						existingProduct.Id,
+						existingProduct.ID,
 						"Updated Product ShortTypeName",
 						existingProduct.Description,
 						existingProduct.Price,

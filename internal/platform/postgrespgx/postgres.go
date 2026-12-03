@@ -9,14 +9,13 @@ import (
 	"emperror.dev/errors"
 	"github.com/Masterminds/squirrel"
 	"github.com/doug-martin/goqu/v9"
+	_ "github.com/doug-martin/goqu/v9/dialect/postgres" // registers the postgres dialect for goqu
 	"github.com/jackc/pgx/v4"
 	"github.com/jackc/pgx/v4/log/zapadapter"
 	"github.com/jackc/pgx/v4/pgxpool"
 	"github.com/jackc/pgx/v4/stdlib"
 	"github.com/uptrace/bun/driver/pgdriver"
 	"go.uber.org/zap"
-
-	_ "github.com/doug-martin/goqu/v9/dialect/postgres"
 )
 
 // Ref:https://github.com/henvic/pgxtutorial
@@ -42,13 +41,13 @@ type Pgx struct {
 	DB              *sql.DB
 	SquirrelBuilder squirrel.StatementBuilderType
 	GoquBuilder     *goqu.SelectDataset
-	config          *PostgresPgxOptions
+	config          *PgxOptions
 }
 
 // NewPgx func for connection to PostgreSQL database.
-func NewPgx(cfg *PostgresPgxOptions) (*Pgx, error) {
+func NewPgx(cfg *PgxOptions) (*Pgx, error) {
 	if cfg.DBName == "" {
-		return nil, errors.New("DBName is required in the config.")
+		return nil, errors.New("dbName is required in the config")
 	}
 
 	err := createDB(cfg)
@@ -56,8 +55,7 @@ func NewPgx(cfg *PostgresPgxOptions) (*Pgx, error) {
 		return nil, err
 	}
 
-	var dataSourceName string
-	dataSourceName = fmt.Sprintf("host=%s port=%d user=%s dbname=%s password=%s",
+	dataSourceName := fmt.Sprintf("host=%s port=%d user=%s dbname=%s password=%s",
 		cfg.Host,
 		cfg.Port,
 		cfg.User,
@@ -127,7 +125,7 @@ func (db *Pgx) Close() {
 	_ = db.DB.Close()
 }
 
-func createDB(cfg *PostgresPgxOptions) error {
+func createDB(cfg *PgxOptions) error {
 	// we should choose a default database in the connection, but because we don't have a database yet we specify postgres default database 'postgres'
 	datasource := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
 		cfg.User,
@@ -140,12 +138,15 @@ func createDB(cfg *PostgresPgxOptions) error {
 	sqldb := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(datasource)))
 
 	var exists int
-	rows, err := sqldb.Query(
+
+	rows, err := sqldb.QueryContext(
+		context.Background(),
 		fmt.Sprintf("SELECT 1 FROM  pg_catalog.pg_database WHERE datname='%s'", cfg.DBName),
 	)
 	if err != nil {
 		return err
 	}
+	defer rows.Close()
 
 	if rows.Next() {
 		err = rows.Scan(&exists)
@@ -154,11 +155,15 @@ func createDB(cfg *PostgresPgxOptions) error {
 		}
 	}
 
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
 	if exists == 1 {
 		return nil
 	}
 
-	_, err = sqldb.Exec(fmt.Sprintf("CREATE DATABASE %s", cfg.DBName))
+	_, err = sqldb.ExecContext(context.Background(), fmt.Sprintf("CREATE DATABASE %s", cfg.DBName))
 	if err != nil {
 		return err
 	}
@@ -175,9 +180,11 @@ func (db *Pgx) conn(ctx context.Context) PGXQuerier {
 	if tx, ok := ctx.Value(txCtx{}).(pgx.Tx); ok && tx != nil {
 		return tx
 	}
+
 	if res, ok := ctx.Value(connCtx{}).(*pgxpool.Conn); ok && res != nil {
 		return res
 	}
+
 	return db.ConnPool
 }
 
@@ -193,8 +200,9 @@ func (db *Pgx) ExecTx(ctx context.Context, fn func(*Pgx) error) error {
 	err = fn(db)
 	if err != nil {
 		if rbErr := tx.Rollback(ctx); rbErr != nil {
-			return fmt.Errorf("tx err: %v, rb err: %v", err, rbErr)
+			return fmt.Errorf("tx err: %w, rb err: %w", err, rbErr)
 		}
+
 		return err
 	}
 
@@ -211,6 +219,7 @@ func (db *Pgx) TransactionContext(ctx context.Context) (context.Context, error) 
 	if err != nil {
 		return nil, err
 	}
+
 	return context.WithValue(ctx, txCtx{}, tx), nil
 }
 
@@ -219,6 +228,7 @@ func (db *Pgx) Commit(ctx context.Context) error {
 	if tx, ok := ctx.Value(txCtx{}).(pgx.Tx); ok && tx != nil {
 		return tx.Commit(ctx)
 	}
+
 	return errors.New("context has no transaction")
 }
 
@@ -227,6 +237,7 @@ func (db *Pgx) Rollback(ctx context.Context) error {
 	if tx, ok := ctx.Value(txCtx{}).(pgx.Tx); ok && tx != nil {
 		return tx.Rollback(ctx)
 	}
+
 	return errors.New("context has no transaction")
 }
 
@@ -238,15 +249,17 @@ func (db *Pgx) Rollback(ctx context.Context) error {
 //
 // Example:
 // dbCtx := db.WithAcquire(ctx)
-// defer postgres.Release(dbCtx)
+// defer postgres.Release(dbCtx).
 func (db *Pgx) WithAcquire(ctx context.Context) (dbCtx context.Context, err error) {
 	if _, ok := ctx.Value(connCtx{}).(*pgxpool.Conn); ok {
 		panic("context already has a connection acquired")
 	}
+
 	res, err := db.ConnPool.Acquire(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	return context.WithValue(ctx, connCtx{}, res), nil
 }
 

@@ -10,9 +10,11 @@ type config struct {
 	serviceName string
 }
 
-var defaultConfig = &config{
-	serviceName: "app",
-	logger:      defaultLogger.GetLogger(),
+func newDefaultConfig() *config {
+	return &config{
+		serviceName: "app",
+		logger:      defaultLogger.GetLogger(),
+	}
 }
 
 // Option specifies instrumentation configuration options.

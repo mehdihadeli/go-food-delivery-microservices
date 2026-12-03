@@ -8,18 +8,17 @@ package oteltracing
 import (
 	"fmt"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/utils"
-
 	"github.com/labstack/echo/v4"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/utils"
 	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/semconv/v1.20.0/httpconv"
 	semconv "go.opentelemetry.io/otel/semconv/v1.21.0"
 	oteltrace "go.opentelemetry.io/otel/trace"
 )
 
-// HttpTrace returns echo middleware which will trace incoming requests.
-func HttpTrace(opts ...Option) echo.MiddlewareFunc {
-	cfg := defualtConfig
+// HTTPTrace returns echo middleware which will trace incoming requests.
+func HTTPTrace(opts ...Option) echo.MiddlewareFunc {
+	cfg := defaultConfig()
 	for _, opt := range opts {
 		opt.apply(&cfg)
 	}
@@ -88,7 +87,7 @@ func HttpTrace(opts ...Option) echo.MiddlewareFunc {
 			}
 
 			status := c.Response().Status
-			err = utils.HttpTraceStatusFromSpanWithCode(span, err, status)
+			err = utils.HTTPTraceStatusFromSpanWithCode(span, err, status)
 
 			return err
 		}

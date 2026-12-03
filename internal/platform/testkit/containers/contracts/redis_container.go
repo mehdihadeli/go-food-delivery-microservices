@@ -23,6 +23,6 @@ type RedisContainer interface {
 		ctx context.Context,
 		t *testing.T,
 		options ...*RedisContainerOptions,
-	) (*redis2.RedisOptions, error)
+	) (*redis2.Options, error)
 	Cleanup(ctx context.Context) error
 }

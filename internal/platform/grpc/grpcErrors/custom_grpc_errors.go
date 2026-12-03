@@ -4,11 +4,10 @@ import (
 	"time"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/constants"
-
 	"google.golang.org/grpc/codes"
 )
 
-func NewValidationGrpcError(detail string, stackTrace string) GrpcErr {
+func NewValidationGrpcError(detail, stackTrace string) GrpcErr {
 	validationError := &grpcErr{
 		Title:      constants.ErrBadRequestTitle,
 		Detail:     detail,
@@ -20,7 +19,7 @@ func NewValidationGrpcError(detail string, stackTrace string) GrpcErr {
 	return validationError
 }
 
-func NewConflictGrpcError(detail string, stackTrace string) GrpcErr {
+func NewConflictGrpcError(detail, stackTrace string) GrpcErr {
 	return &grpcErr{
 		Title:      constants.ErrConflictTitle,
 		Detail:     detail,
@@ -30,7 +29,7 @@ func NewConflictGrpcError(detail string, stackTrace string) GrpcErr {
 	}
 }
 
-func NewBadRequestGrpcError(detail string, stackTrace string) GrpcErr {
+func NewBadRequestGrpcError(detail, stackTrace string) GrpcErr {
 	return &grpcErr{
 		Title:      constants.ErrBadRequestTitle,
 		Detail:     detail,
@@ -40,7 +39,7 @@ func NewBadRequestGrpcError(detail string, stackTrace string) GrpcErr {
 	}
 }
 
-func NewNotFoundErrorGrpcError(detail string, stackTrace string) GrpcErr {
+func NewNotFoundErrorGrpcError(detail, stackTrace string) GrpcErr {
 	return &grpcErr{
 		Title:      constants.ErrNotFoundTitle,
 		Detail:     detail,
@@ -50,7 +49,7 @@ func NewNotFoundErrorGrpcError(detail string, stackTrace string) GrpcErr {
 	}
 }
 
-func NewUnAuthorizedErrorGrpcError(detail string, stackTrace string) GrpcErr {
+func NewUnAuthorizedErrorGrpcError(detail, stackTrace string) GrpcErr {
 	return &grpcErr{
 		Title:      constants.ErrUnauthorizedTitle,
 		Detail:     detail,
@@ -60,7 +59,7 @@ func NewUnAuthorizedErrorGrpcError(detail string, stackTrace string) GrpcErr {
 	}
 }
 
-func NewForbiddenGrpcError(detail string, stackTrace string) GrpcErr {
+func NewForbiddenGrpcError(detail, stackTrace string) GrpcErr {
 	return &grpcErr{
 		Title:      constants.ErrForbiddenTitle,
 		Detail:     detail,
@@ -70,7 +69,7 @@ func NewForbiddenGrpcError(detail string, stackTrace string) GrpcErr {
 	}
 }
 
-func NewInternalServerGrpcError(detail string, stackTrace string) GrpcErr {
+func NewInternalServerGrpcError(detail, stackTrace string) GrpcErr {
 	return &grpcErr{
 		Title:      constants.ErrInternalServerErrorTitle,
 		Detail:     detail,
@@ -80,7 +79,7 @@ func NewInternalServerGrpcError(detail string, stackTrace string) GrpcErr {
 	}
 }
 
-func NewDomainGrpcError(status codes.Code, detail string, stackTrace string) GrpcErr {
+func NewDomainGrpcError(status codes.Code, detail, stackTrace string) GrpcErr {
 	return &grpcErr{
 		Title:      constants.ErrDomainTitle,
 		Detail:     detail,
@@ -90,7 +89,7 @@ func NewDomainGrpcError(status codes.Code, detail string, stackTrace string) Grp
 	}
 }
 
-func NewApplicationGrpcError(status codes.Code, detail string, stackTrace string) GrpcErr {
+func NewApplicationGrpcError(status codes.Code, detail, stackTrace string) GrpcErr {
 	return &grpcErr{
 		Title:      constants.ErrApplicationTitle,
 		Detail:     detail,
@@ -100,9 +99,9 @@ func NewApplicationGrpcError(status codes.Code, detail string, stackTrace string
 	}
 }
 
-func NewApiGrpcError(status codes.Code, detail string, stackTrace string) GrpcErr {
+func NewAPIGrpcError(status codes.Code, detail, stackTrace string) GrpcErr {
 	return &grpcErr{
-		Title:      constants.ErrApiTitle,
+		Title:      constants.ErrAPITitle,
 		Detail:     detail,
 		Status:     status,
 		Timestamp:  time.Now(),

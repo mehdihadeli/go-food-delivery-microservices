@@ -4,14 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"reflect"
 	"time"
 
+	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/contracts"
 	defaultLogger "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/defaultlogger"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"emperror.dev/errors"
 )
 
 const (
@@ -20,9 +20,20 @@ const (
 
 type ProblemDetailFunc[E error] func(err E) ProblemDetailErr
 
-var internalErrorMaps = map[reflect.Type]func(err error) ProblemDetailErr{}
+// ProblemDetailRegistry maps error types to the functions that build their problem details.
+type ProblemDetailRegistry struct {
+	typeRegistry      *typeMapper.TypeMapper
+	internalErrorMaps map[reflect.Type]func(err error) ProblemDetailErr
+}
 
-// ProblemDetailErr ProblemDetail error interface
+func NewProblemDetailRegistry(typeRegistry *typeMapper.TypeMapper) *ProblemDetailRegistry {
+	return &ProblemDetailRegistry{
+		typeRegistry:      typeRegistry,
+		internalErrorMaps: map[reflect.Type]func(err error) ProblemDetailErr{},
+	}
+}
+
+// ProblemDetailErr ProblemDetail error interface.
 type ProblemDetailErr interface {
 	GetStatus() int
 	SetStatus(status int) ProblemDetailErr
@@ -38,7 +49,7 @@ type ProblemDetailErr interface {
 	ErrBody() error
 }
 
-// ProblemDetail error struct
+// ProblemDetail error struct.
 type problemDetail struct {
 	Status     int       `json:"status,omitempty"`
 	Title      string    `json:"title,omitempty"`
@@ -48,12 +59,12 @@ type problemDetail struct {
 	StackTrace string    `json:"stackTrace,omitempty"`
 }
 
-// ErrBody Error body
+// ErrBody Error body.
 func (p *problemDetail) ErrBody() error {
 	return p
 }
 
-// Error  Error() interface method
+// Error  Error() interface method.
 func (p *problemDetail) Error() string {
 	return fmt.Sprintf(
 		"Error Title: %s - Error Status: %d - Error Detail: %s",
@@ -113,7 +124,7 @@ func (p *problemDetail) SetStackTrace(stackTrace string) ProblemDetailErr {
 	return p
 }
 
-// NewProblemDetail New ProblemDetail Error
+// NewProblemDetail New ProblemDetail Error.
 func NewProblemDetail(
 	status int,
 	title string,
@@ -132,7 +143,7 @@ func NewProblemDetail(
 	return problemDetail
 }
 
-// NewProblemDetailFromCode New ProblemDetail Error With Message
+// NewProblemDetailFromCode New ProblemDetail Error With Message.
 func NewProblemDetailFromCode(status int, stackTrace string) ProblemDetailErr {
 	return &problemDetail{
 		Status:     status,
@@ -143,7 +154,7 @@ func NewProblemDetailFromCode(status int, stackTrace string) ProblemDetailErr {
 	}
 }
 
-// NewProblemDetailFromCodeAndDetail New ProblemDetail Error With Message
+// NewProblemDetailFromCodeAndDetail New ProblemDetail Error With Message.
 func NewProblemDetailFromCodeAndDetail(
 	status int,
 	detail string,
@@ -159,23 +170,32 @@ func NewProblemDetailFromCodeAndDetail(
 	}
 }
 
-func Map[E error](problem ProblemDetailFunc[E]) {
+func Map[E error](registry *ProblemDetailRegistry, problem ProblemDetailFunc[E]) {
 	errorType := typeMapper.GetGenericTypeByT[E]()
 	if errorType.Kind() == reflect.Interface {
-		types := typeMapper.TypesImplementedInterface[E]()
+		types := typeMapper.TypesImplementedInterface[E](registry.typeRegistry)
 		for _, t := range types {
-			internalErrorMaps[t] = func(err error) ProblemDetailErr {
-				return problem(err.(E))
+			registry.internalErrorMaps[t] = func(err error) ProblemDetailErr {
+				return problem(assertErrorType[E](err))
 			}
 		}
 	} else {
-		internalErrorMaps[errorType] = func(err error) ProblemDetailErr {
-			return problem(err.(E))
+		registry.internalErrorMaps[errorType] = func(err error) ProblemDetailErr {
+			return problem(assertErrorType[E](err))
 		}
 	}
 }
 
-func ResolveProblemDetail(err error) ProblemDetailErr {
+func assertErrorType[E error](err error) E {
+	typed, ok := any(err).(E)
+	if !ok {
+		panic(fmt.Sprintf("problem detail: unexpected error type %T", err))
+	}
+
+	return typed
+}
+
+func (r *ProblemDetailRegistry) ResolveProblemDetail(err error) ProblemDetailErr {
 	resolvedErr := err
 	for {
 		_, ok := resolvedErr.(contracts.StackTracer)
@@ -185,8 +205,10 @@ func ResolveProblemDetail(err error) ProblemDetailErr {
 			break
 		}
 	}
+
 	errorType := typeMapper.GetReflectType(resolvedErr)
-	problem := internalErrorMaps[errorType]
+	problem := r.internalErrorMaps[errorType]
+
 	if problem != nil {
 		return problem(resolvedErr)
 	}
@@ -194,22 +216,25 @@ func ResolveProblemDetail(err error) ProblemDetailErr {
 	return nil
 }
 
-// WriteTo writes the JSON Problem to an HTTP Response Writer
+// WriteTo writes the JSON Problem to an HTTP Response Writer.
 func WriteTo(p ProblemDetailErr, w http.ResponseWriter) (int, error) {
 	defaultLogger.GetLogger().Error(p.Error())
 	stackTrace := p.GetStackTrace()
-	fmt.Println(stackTrace)
+	fmt.Fprintln(os.Stdout, stackTrace)
 
 	writeHeaderTo(p, w)
+
 	marshal, err := json.Marshal(&p)
 	if err != nil {
 		return 0, err
 	}
+
 	return w.Write(marshal)
 }
 
 func writeHeaderTo(p ProblemDetailErr, w http.ResponseWriter) {
 	w.Header().Set("Content-Type", ContentTypeJSON)
+
 	status := p.GetStatus()
 	if status == 0 {
 		status = http.StatusInternalServerError

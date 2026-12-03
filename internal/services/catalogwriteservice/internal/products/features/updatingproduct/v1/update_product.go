@@ -3,10 +3,14 @@ package updatingproductv1
 import (
 	"time"
 
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-
 	validation "github.com/go-ozzo/ozzo-validation"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	uuid "github.com/satori/go.uuid"
+)
+
+const (
+	maxNameLength        = 255
+	maxDescriptionLength = 5000
 )
 
 type UpdateProduct struct {
@@ -48,10 +52,6 @@ func NewUpdateProductWithValidation(
 	return command, nil
 }
 
-// IsTxRequest for enabling transactions on the mediatr pipeline
-func (c *UpdateProduct) isTxRequest() {
-}
-
 func (c *UpdateProduct) Validate() error {
 	err := validation.ValidateStruct(
 		c,
@@ -59,12 +59,12 @@ func (c *UpdateProduct) Validate() error {
 		validation.Field(
 			&c.Name,
 			validation.Required,
-			validation.Length(0, 255),
+			validation.Length(0, maxNameLength),
 		),
 		validation.Field(
 			&c.Description,
 			validation.Required,
-			validation.Length(0, 5000),
+			validation.Length(0, maxDescriptionLength),
 		),
 		validation.Field(&c.Price, validation.Required, validation.Min(0.0)),
 		validation.Field(&c.UpdatedAt, validation.Required),

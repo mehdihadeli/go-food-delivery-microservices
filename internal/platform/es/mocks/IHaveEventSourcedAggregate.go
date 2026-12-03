@@ -254,12 +254,12 @@ func (_c *IHaveEventSourcedAggregate_HasUncommittedEvents_Call) RunAndReturn(run
 	return _c
 }
 
-// Id provides a mock function with given fields:
-func (_m *IHaveEventSourcedAggregate) Id() uuid.UUID {
+// ID provides a mock function with given fields:
+func (_m *IHaveEventSourcedAggregate) ID() uuid.UUID {
 	ret := _m.Called()
 
 	if len(ret) == 0 {
-		panic("no return value specified for Id")
+		panic("no return value specified for ID")
 	}
 
 	var r0 uuid.UUID
@@ -274,29 +274,29 @@ func (_m *IHaveEventSourcedAggregate) Id() uuid.UUID {
 	return r0
 }
 
-// IHaveEventSourcedAggregate_Id_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Id'
-type IHaveEventSourcedAggregate_Id_Call struct {
+// IHaveEventSourcedAggregate_ID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ID'
+type IHaveEventSourcedAggregate_ID_Call struct {
 	*mock.Call
 }
 
-// Id is a helper method to define mock.On call
-func (_e *IHaveEventSourcedAggregate_Expecter) Id() *IHaveEventSourcedAggregate_Id_Call {
-	return &IHaveEventSourcedAggregate_Id_Call{Call: _e.mock.On("Id")}
+// ID is a helper method to define mock.On call
+func (_e *IHaveEventSourcedAggregate_Expecter) ID() *IHaveEventSourcedAggregate_ID_Call {
+	return &IHaveEventSourcedAggregate_ID_Call{Call: _e.mock.On("ID")}
 }
 
-func (_c *IHaveEventSourcedAggregate_Id_Call) Run(run func()) *IHaveEventSourcedAggregate_Id_Call {
+func (_c *IHaveEventSourcedAggregate_ID_Call) Run(run func()) *IHaveEventSourcedAggregate_ID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run()
 	})
 	return _c
 }
 
-func (_c *IHaveEventSourcedAggregate_Id_Call) Return(_a0 uuid.UUID) *IHaveEventSourcedAggregate_Id_Call {
+func (_c *IHaveEventSourcedAggregate_ID_Call) Return(_a0 uuid.UUID) *IHaveEventSourcedAggregate_ID_Call {
 	_c.Call.Return(_a0)
 	return _c
 }
 
-func (_c *IHaveEventSourcedAggregate_Id_Call) RunAndReturn(run func() uuid.UUID) *IHaveEventSourcedAggregate_Id_Call {
+func (_c *IHaveEventSourcedAggregate_ID_Call) RunAndReturn(run func() uuid.UUID) *IHaveEventSourcedAggregate_ID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -490,35 +490,35 @@ func (_c *IHaveEventSourcedAggregate_SetEntityType_Call) RunAndReturn(run func(s
 	return _c
 }
 
-// SetId provides a mock function with given fields: id
-func (_m *IHaveEventSourcedAggregate) SetId(id uuid.UUID) {
+// SetID provides a mock function with given fields: id
+func (_m *IHaveEventSourcedAggregate) SetID(id uuid.UUID) {
 	_m.Called(id)
 }
 
-// IHaveEventSourcedAggregate_SetId_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetId'
-type IHaveEventSourcedAggregate_SetId_Call struct {
+// IHaveEventSourcedAggregate_SetID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetID'
+type IHaveEventSourcedAggregate_SetID_Call struct {
 	*mock.Call
 }
 
-// SetId is a helper method to define mock.On call
+// SetID is a helper method to define mock.On call
 //   - id uuid.UUID
-func (_e *IHaveEventSourcedAggregate_Expecter) SetId(id interface{}) *IHaveEventSourcedAggregate_SetId_Call {
-	return &IHaveEventSourcedAggregate_SetId_Call{Call: _e.mock.On("SetId", id)}
+func (_e *IHaveEventSourcedAggregate_Expecter) SetID(id interface{}) *IHaveEventSourcedAggregate_SetID_Call {
+	return &IHaveEventSourcedAggregate_SetID_Call{Call: _e.mock.On("SetID", id)}
 }
 
-func (_c *IHaveEventSourcedAggregate_SetId_Call) Run(run func(id uuid.UUID)) *IHaveEventSourcedAggregate_SetId_Call {
+func (_c *IHaveEventSourcedAggregate_SetID_Call) Run(run func(id uuid.UUID)) *IHaveEventSourcedAggregate_SetID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run(args[0].(uuid.UUID))
 	})
 	return _c
 }
 
-func (_c *IHaveEventSourcedAggregate_SetId_Call) Return() *IHaveEventSourcedAggregate_SetId_Call {
+func (_c *IHaveEventSourcedAggregate_SetID_Call) Return() *IHaveEventSourcedAggregate_SetID_Call {
 	_c.Call.Return()
 	return _c
 }
 
-func (_c *IHaveEventSourcedAggregate_SetId_Call) RunAndReturn(run func(uuid.UUID)) *IHaveEventSourcedAggregate_SetId_Call {
+func (_c *IHaveEventSourcedAggregate_SetID_Call) RunAndReturn(run func(uuid.UUID)) *IHaveEventSourcedAggregate_SetID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -779,7 +779,8 @@ func (_c *IHaveEventSourcedAggregate_fold_Call) RunAndReturn(run func(domain.IDo
 func NewIHaveEventSourcedAggregate(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *IHaveEventSourcedAggregate {
+},
+) *IHaveEventSourcedAggregate {
 	mock := &IHaveEventSourcedAggregate{}
 	mock.Mock.Test(t)
 

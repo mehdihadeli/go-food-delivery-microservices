@@ -11,7 +11,7 @@ func ConfigProductsRabbitMQ(
 ) {
 	builder.AddProducer(
 		productsv1.ProductCreatedV1{},
-		func(builder producerConfigurations.RabbitMQProducerConfigurationBuilder) {
+		func(_ producerConfigurations.RabbitMQProducerConfigurationBuilder) {
 		},
 	)
 }

@@ -11,12 +11,10 @@ import (
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	getProductByIdQuery "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproductbyid/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
-
 	"github.com/mehdihadeli/go-mediatr"
-	uuid "github.com/satori/go.uuid"
-
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
+	uuid "github.com/satori/go.uuid"
 )
 
 var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
@@ -31,8 +29,8 @@ var _ = Describe("Get Product by ID Feature", func() {
 	var (
 		ctx    context.Context
 		id     uuid.UUID
-		query  *getProductByIdQuery.GetProductById
-		result *getProductByIdQuery.GetProductByIdResponseDto
+		query  *getProductByIdQuery.GetProductByID
+		result *getProductByIdQuery.GetProductByIDResponseDto
 		err    error
 	)
 
@@ -42,7 +40,7 @@ var _ = Describe("Get Product by ID Feature", func() {
 		integrationFixture.SetupTest()
 
 		// child hook codes should be here
-		id = integrationFixture.Items[0].Id
+		id = integrationFixture.Items[0].ID
 	})
 
 	_ = AfterEach(func() {
@@ -77,7 +75,7 @@ var _ = Describe("Get Product by ID Feature", func() {
 		func() {
 			Context("Given products exists in the database", func() {
 				BeforeEach(func() {
-					query = getProductByIdQuery.NewGetProductById(id)
+					query = getProductByIdQuery.NewGetProductByID(id)
 					Expect(query).NotTo(BeNil())
 				})
 
@@ -86,7 +84,7 @@ var _ = Describe("Get Product by ID Feature", func() {
 					"the GteProductById query is executed for existing product",
 					func() {
 						BeforeEach(func() {
-							result, err = mediatr.Send[*getProductByIdQuery.GetProductById, *getProductByIdQuery.GetProductByIdResponseDto](
+							result, err = mediatr.Send[*getProductByIdQuery.GetProductByID, *getProductByIdQuery.GetProductByIDResponseDto](
 								ctx,
 								query,
 							)
@@ -105,7 +103,7 @@ var _ = Describe("Get Product by ID Feature", func() {
 							"Should return a product with the correct ID",
 							func() {
 								Expect(result.Product).NotTo(BeNil())
-								Expect(result.Product.Id).To(Equal(id))
+								Expect(result.Product.ID).To(Equal(id))
 							},
 						)
 					},
@@ -122,7 +120,7 @@ var _ = Describe("Get Product by ID Feature", func() {
 				BeforeEach(func() {
 					// Generate a random UUID that does not exist in the database
 					id = uuid.NewV4()
-					query = getProductByIdQuery.NewGetProductById(id)
+					query = getProductByIdQuery.NewGetProductByID(id)
 					Expect(query).NotTo(BeNil())
 				})
 
@@ -131,7 +129,7 @@ var _ = Describe("Get Product by ID Feature", func() {
 					"the GteProductById query is executed for non-existing product",
 					func() {
 						BeforeEach(func() {
-							result, err = mediatr.Send[*getProductByIdQuery.GetProductById, *getProductByIdQuery.GetProductByIdResponseDto](
+							result, err = mediatr.Send[*getProductByIdQuery.GetProductByID, *getProductByIdQuery.GetProductByIDResponseDto](
 								ctx,
 								query,
 							)

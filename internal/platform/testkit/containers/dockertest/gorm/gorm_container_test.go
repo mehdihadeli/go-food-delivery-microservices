@@ -10,7 +10,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/external/fxlog"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/zap"
 	gormPostgres "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm"
-
 	"github.com/stretchr/testify/assert"
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxtest"
@@ -18,18 +17,21 @@ import (
 )
 
 func Test_Gorm_Container(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
-	var gorm *gorm.DB
+
+	var gormDB *gorm.DB
 
 	fxtest.New(t,
 		config.ModuleFunc(environment.Test),
-		zap.Module,
-		fxlog.FxLogger,
-		core.Module,
-		gormPostgres.Module,
-		fx.Decorate(GormDockerTestConatnerOptionsDecorator(t, ctx)),
-		fx.Populate(&gorm),
+		zap.Module(),
+		fxlog.FxLogger(),
+		core.Module(),
+		gormPostgres.Module(),
+		fx.Decorate(DockerTestContainerOptionsDecorator(ctx, t)),
+		fx.Populate(&gormDB),
 	).RequireStart()
 
-	assert.NotNil(t, gorm)
+	assert.NotNil(t, gormDB)
 }

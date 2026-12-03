@@ -1,11 +1,10 @@
 package tracing
 
 import (
+	"github.com/iancoleman/strcase"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"github.com/iancoleman/strcase"
 )
 
 type OTLPProvider struct {
@@ -15,34 +14,30 @@ type OTLPProvider struct {
 	OTLPHeaders  map[string]string `mapstructure:"otlpHeaders"`
 }
 
-type TracingOptions struct {
-	Enabled                   bool                   `mapstructure:"enabled"`
-	ServiceName               string                 `mapstructure:"serviceName"`
-	Version                   string                 `mapstructure:"version"`
-	InstrumentationName       string                 `mapstructure:"instrumentationName"`
-	Id                        int64                  `mapstructure:"id"`
-	AlwaysOnSampler           bool                   `mapstructure:"alwaysOnSampler"`
-	ZipkinExporterOptions     *ZipkinExporterOptions `mapstructure:"zipkinExporterOptions"`
-	JaegerExporterOptions     *OTLPProvider          `mapstructure:"jaegerExporterOptions"`
-	ElasticApmExporterOptions *OTLPProvider          `mapstructure:"elasticApmExporterOptions"`
-	UptraceExporterOptions    *OTLPProvider          `mapstructure:"uptraceExporterOptions"`
-	SignozExporterOptions     *OTLPProvider          `mapstructure:"signozExporterOptions"`
-	TempoExporterOptions      *OTLPProvider          `mapstructure:"tempoExporterOptions"`
-	UseStdout                 bool                   `mapstructure:"useStdout"`
-	UseOTLP                   bool                   `mapstructure:"useOTLP"`
-	OTLPProviders             []OTLPProvider         `mapstructure:"otlpProviders"`
-}
-
-type ZipkinExporterOptions struct {
-	Url string `mapstructure:"url"`
+type Options struct {
+	Enabled                   bool           `mapstructure:"enabled"`
+	ServiceName               string         `mapstructure:"serviceName"`
+	Version                   string         `mapstructure:"version"`
+	InstrumentationName       string         `mapstructure:"instrumentationName"`
+	ID                        int64          `mapstructure:"id"`
+	AlwaysOnSampler           bool           `mapstructure:"alwaysOnSampler"`
+	OTLPExporterOptions       *OTLPProvider  `mapstructure:"otlpExporterOptions"`
+	JaegerExporterOptions     *OTLPProvider  `mapstructure:"jaegerExporterOptions"`
+	ElasticApmExporterOptions *OTLPProvider  `mapstructure:"elasticApmExporterOptions"`
+	UptraceExporterOptions    *OTLPProvider  `mapstructure:"uptraceExporterOptions"`
+	SignozExporterOptions     *OTLPProvider  `mapstructure:"signozExporterOptions"`
+	TempoExporterOptions      *OTLPProvider  `mapstructure:"tempoExporterOptions"`
+	UseStdout                 bool           `mapstructure:"useStdout"`
+	UseOTLP                   bool           `mapstructure:"useOTLP"`
+	OTLPProviders             []OTLPProvider `mapstructure:"otlpProviders"`
 }
 
 func ProvideTracingConfig(
-	environment environment.Environment,
-) (*TracingOptions, error) {
+	env environment.Environment,
+) (*Options, error) {
 	optionName := strcase.ToLowerCamel(
-		typeMapper.GetGenericTypeNameByT[TracingOptions](),
+		typeMapper.GetGenericTypeNameByT[Options](),
 	)
 
-	return config.BindConfigKey[*TracingOptions](optionName, environment)
+	return config.BindConfigKey[*Options](optionName, env)
 }

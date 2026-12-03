@@ -21,19 +21,19 @@ func (_m *ConsumerHandlerConfigurationBuilder) EXPECT() *ConsumerHandlerConfigur
 }
 
 // AddHandler provides a mock function with given fields: handler
-func (_m *ConsumerHandlerConfigurationBuilder) AddHandler(handler consumer.ConsumerHandler) consumer.ConsumerHandlerConfigurationBuilder {
+func (_m *ConsumerHandlerConfigurationBuilder) AddHandler(handler consumer.Handler) consumer.HandlerConfigurationBuilder {
 	ret := _m.Called(handler)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AddHandler")
 	}
 
-	var r0 consumer.ConsumerHandlerConfigurationBuilder
-	if rf, ok := ret.Get(0).(func(consumer.ConsumerHandler) consumer.ConsumerHandlerConfigurationBuilder); ok {
+	var r0 consumer.HandlerConfigurationBuilder
+	if rf, ok := ret.Get(0).(func(consumer.Handler) consumer.HandlerConfigurationBuilder); ok {
 		r0 = rf(handler)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(consumer.ConsumerHandlerConfigurationBuilder)
+			r0 = ret.Get(0).(consumer.HandlerConfigurationBuilder)
 		}
 	}
 
@@ -51,37 +51,37 @@ func (_e *ConsumerHandlerConfigurationBuilder_Expecter) AddHandler(handler inter
 	return &ConsumerHandlerConfigurationBuilder_AddHandler_Call{Call: _e.mock.On("AddHandler", handler)}
 }
 
-func (_c *ConsumerHandlerConfigurationBuilder_AddHandler_Call) Run(run func(handler consumer.ConsumerHandler)) *ConsumerHandlerConfigurationBuilder_AddHandler_Call {
+func (_c *ConsumerHandlerConfigurationBuilder_AddHandler_Call) Run(run func(handler consumer.Handler)) *ConsumerHandlerConfigurationBuilder_AddHandler_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(consumer.ConsumerHandler))
+		run(args[0].(consumer.Handler))
 	})
 	return _c
 }
 
-func (_c *ConsumerHandlerConfigurationBuilder_AddHandler_Call) Return(_a0 consumer.ConsumerHandlerConfigurationBuilder) *ConsumerHandlerConfigurationBuilder_AddHandler_Call {
+func (_c *ConsumerHandlerConfigurationBuilder_AddHandler_Call) Return(_a0 consumer.HandlerConfigurationBuilder) *ConsumerHandlerConfigurationBuilder_AddHandler_Call {
 	_c.Call.Return(_a0)
 	return _c
 }
 
-func (_c *ConsumerHandlerConfigurationBuilder_AddHandler_Call) RunAndReturn(run func(consumer.ConsumerHandler) consumer.ConsumerHandlerConfigurationBuilder) *ConsumerHandlerConfigurationBuilder_AddHandler_Call {
+func (_c *ConsumerHandlerConfigurationBuilder_AddHandler_Call) RunAndReturn(run func(consumer.Handler) consumer.HandlerConfigurationBuilder) *ConsumerHandlerConfigurationBuilder_AddHandler_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Build provides a mock function with given fields:
-func (_m *ConsumerHandlerConfigurationBuilder) Build() *consumer.ConsumerHandlersConfiguration {
+func (_m *ConsumerHandlerConfigurationBuilder) Build() *consumer.HandlersConfiguration {
 	ret := _m.Called()
 
 	if len(ret) == 0 {
 		panic("no return value specified for Build")
 	}
 
-	var r0 *consumer.ConsumerHandlersConfiguration
-	if rf, ok := ret.Get(0).(func() *consumer.ConsumerHandlersConfiguration); ok {
+	var r0 *consumer.HandlersConfiguration
+	if rf, ok := ret.Get(0).(func() *consumer.HandlersConfiguration); ok {
 		r0 = rf()
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).(*consumer.ConsumerHandlersConfiguration)
+			r0 = ret.Get(0).(*consumer.HandlersConfiguration)
 		}
 	}
 
@@ -105,12 +105,12 @@ func (_c *ConsumerHandlerConfigurationBuilder_Build_Call) Run(run func()) *Consu
 	return _c
 }
 
-func (_c *ConsumerHandlerConfigurationBuilder_Build_Call) Return(_a0 *consumer.ConsumerHandlersConfiguration) *ConsumerHandlerConfigurationBuilder_Build_Call {
+func (_c *ConsumerHandlerConfigurationBuilder_Build_Call) Return(_a0 *consumer.HandlersConfiguration) *ConsumerHandlerConfigurationBuilder_Build_Call {
 	_c.Call.Return(_a0)
 	return _c
 }
 
-func (_c *ConsumerHandlerConfigurationBuilder_Build_Call) RunAndReturn(run func() *consumer.ConsumerHandlersConfiguration) *ConsumerHandlerConfigurationBuilder_Build_Call {
+func (_c *ConsumerHandlerConfigurationBuilder_Build_Call) RunAndReturn(run func() *consumer.HandlersConfiguration) *ConsumerHandlerConfigurationBuilder_Build_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -120,7 +120,8 @@ func (_c *ConsumerHandlerConfigurationBuilder_Build_Call) RunAndReturn(run func(
 func NewConsumerHandlerConfigurationBuilder(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *ConsumerHandlerConfigurationBuilder {
+},
+) *ConsumerHandlerConfigurationBuilder {
 	mock := &ConsumerHandlerConfigurationBuilder{}
 	mock.Mock.Test(t)
 

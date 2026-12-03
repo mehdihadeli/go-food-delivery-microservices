@@ -13,28 +13,39 @@ import (
 	"github.com/iancoleman/strcase"
 )
 
-var (
+// TypeMapper is a registry of the types discovered in the binary and the types registered at runtime.
+type TypeMapper struct {
 	types    map[string][]reflect.Type
 	packages map[string]map[string][]reflect.Type
-)
-
-// discoverTypes initializes types and packages
-func init() {
-	types = make(map[string][]reflect.Type)
-	packages = make(map[string]map[string][]reflect.Type)
-
-	discoverTypes()
 }
 
-func discoverTypes() {
+// NewTypeMapper creates a registry populated with the types discovered in the binary.
+func NewTypeMapper() *TypeMapper {
+	m := &TypeMapper{
+		types:    make(map[string][]reflect.Type),
+		packages: make(map[string]map[string][]reflect.Type),
+	}
+
+	m.discoverTypes()
+
+	return m
+}
+
+func (m *TypeMapper) discoverTypes() {
+	types := m.types
+	packages := m.packages
+
 	typ := reflect.TypeOf(0)
+
 	sections, offset := typelinks2()
 	for i, offs := range offset {
 		rodata := sections[i]
+
 		for _, off := range offs {
 			emptyInterface := (*emptyInterface)(unsafe.Pointer(&typ))
 			emptyInterface.data = resolveTypeOff(rodata, off)
-			if typ.Kind() == reflect.Ptr &&
+
+			if typ.Kind() == reflect.Pointer &&
 				typ.Elem().Kind() == reflect.Struct {
 				// just discover pointer types, but we also register this pointer type actual struct type to the registry
 				loadedTypePtr := typ
@@ -47,6 +58,7 @@ func discoverTypes() {
 					pkgTypes = map[string][]reflect.Type{}
 					packages[loadedType.PkgPath()] = pkgTypes
 				}
+
 				if pkgTypesPtr == nil {
 					pkgTypesPtr = map[string][]reflect.Type{}
 					packages[loadedTypePtr.PkgPath()] = pkgTypesPtr
@@ -73,40 +85,46 @@ func discoverTypes() {
 	}
 }
 
-func RegisterType(typ reflect.Type) {
+func (m *TypeMapper) RegisterType(typ reflect.Type) {
+	types := m.types
+
 	types[GetFullTypeName(typ)] = append(types[GetFullTypeName(typ)], typ)
 	types[GetTypeName(typ)] = append(types[GetTypeName(typ)], typ)
 }
 
-func RegisterTypeWithKey(key string, typ reflect.Type) {
-	types[key] = append(types[key], typ)
+func (m *TypeMapper) RegisterTypeWithKey(key string, typ reflect.Type) {
+	m.types[key] = append(m.types[key], typ)
 }
 
-func GetAllRegisteredTypes() map[string][]reflect.Type {
-	return types
+func (m *TypeMapper) GetAllRegisteredTypes() map[string][]reflect.Type {
+	return m.types
 }
 
-// TypeByName return the type by its name
-func TypeByName(typeName string) reflect.Type {
-	if typ, ok := types[typeName]; ok {
+// TypeByName return the type by its name.
+func (m *TypeMapper) TypeByName(typeName string) reflect.Type {
+	if typ, ok := m.types[typeName]; ok {
 		return typ[0]
 	}
+
 	return nil
 }
 
-func TypesByName(typeName string) []reflect.Type {
-	if types, ok := types[typeName]; ok {
+func (m *TypeMapper) TypesByName(typeName string) []reflect.Type {
+	if types, ok := m.types[typeName]; ok {
 		return types
 	}
+
 	return nil
 }
 
 func TypeByNameAndImplementedInterface[TInterface interface{}](
+	m *TypeMapper,
 	typeName string,
 ) reflect.Type {
 	// https://stackoverflow.com/questions/7132848/how-to-get-the-reflect-type-of-an-interface
 	implementedInterface := GetGenericTypeByT[TInterface]()
-	if types, ok := types[typeName]; ok {
+
+	if types, ok := m.types[typeName]; ok {
 		for _, t := range types {
 			if t.Implements(implementedInterface) {
 				return t
@@ -124,6 +142,7 @@ func TypesImplementedInterfaceWithFilterTypes[TInterface interface{}](
 	implementedInterface := GetGenericTypeByT[TInterface]()
 
 	var res []reflect.Type
+
 	for _, t := range types {
 		if t.Implements(implementedInterface) {
 			res = append(res, t)
@@ -133,12 +152,13 @@ func TypesImplementedInterfaceWithFilterTypes[TInterface interface{}](
 	return res
 }
 
-func TypesImplementedInterface[TInterface interface{}]() []reflect.Type {
+func TypesImplementedInterface[TInterface interface{}](m *TypeMapper) []reflect.Type {
 	// https://stackoverflow.com/questions/7132848/how-to-get-the-reflect-type-of-an-interface
 	implementedInterface := GetGenericTypeByT[TInterface]()
 
 	var res []reflect.Type
-	for _, t := range types {
+
+	for _, t := range m.types {
 		for _, v := range t {
 			if v.Implements(implementedInterface) {
 				res = append(res, v)
@@ -149,13 +169,14 @@ func TypesImplementedInterface[TInterface interface{}]() []reflect.Type {
 	return res
 }
 
-// GetFullTypeName returns the full name of the type by its package name
+// GetFullTypeName returns the full name of the type by its package name.
 func GetFullTypeName(input interface{}) string {
 	if input == nil {
 		return ""
 	}
 
 	t := reflect.TypeOf(input)
+
 	return t.String()
 }
 
@@ -169,14 +190,14 @@ func GetFullTypeNameByType(typ reflect.Type) string {
 	return typ.String()
 }
 
-// GetTypeName returns the name of the type without its package name
+// GetTypeName returns the name of the type without its package name.
 func GetTypeName(input interface{}) string {
 	if input == nil {
 		return ""
 	}
 
 	t := reflect.TypeOf(input)
-	if t.Kind() != reflect.Ptr {
+	if t.Kind() != reflect.Pointer {
 		return t.Name()
 	}
 
@@ -189,7 +210,7 @@ func GetSnakeTypeName(input interface{}) string {
 	}
 
 	t := reflect.TypeOf(input)
-	if t.Kind() != reflect.Ptr {
+	if t.Kind() != reflect.Pointer {
 		return t.Name()
 	}
 
@@ -202,7 +223,7 @@ func GetKebabTypeName(input interface{}) string {
 	}
 
 	t := reflect.TypeOf(input)
-	if t.Kind() != reflect.Ptr {
+	if t.Kind() != reflect.Pointer {
 		return t.Name()
 	}
 
@@ -211,7 +232,7 @@ func GetKebabTypeName(input interface{}) string {
 
 func GetGenericTypeNameByT[T any]() string {
 	t := reflect.TypeOf((*T)(nil)).Elem()
-	if t.Kind() != reflect.Ptr {
+	if t.Kind() != reflect.Pointer {
 		return t.Name()
 	}
 
@@ -220,21 +241,21 @@ func GetGenericTypeNameByT[T any]() string {
 
 func GetGenericNonePointerTypeNameByT[T any]() string {
 	t := reflect.TypeOf((*T)(nil)).Elem()
-	if t.Kind() != reflect.Ptr {
+	if t.Kind() != reflect.Pointer {
 		return t.Name()
 	}
 
 	return t.Elem().Name()
 }
 
-// GetNonePointerTypeName returns the name of the type without its package name and its pointer
+// GetNonePointerTypeName returns the name of the type without its package name and its pointer.
 func GetNonePointerTypeName(input interface{}) string {
 	if input == nil {
 		return ""
 	}
 
 	t := reflect.TypeOf(input)
-	if t.Kind() != reflect.Ptr {
+	if t.Kind() != reflect.Pointer {
 		return t.Name()
 	}
 
@@ -246,16 +267,16 @@ func GetTypeNameByType(typ reflect.Type) string {
 		return ""
 	}
 
-	if typ.Kind() != reflect.Ptr {
+	if typ.Kind() != reflect.Pointer {
 		return typ.Name()
 	}
 
 	return fmt.Sprintf("*%s", typ.Elem().Name())
 }
 
-// TypeByPackageName return the type by its package and name
-func TypeByPackageName(pkgPath string, name string) reflect.Type {
-	pkgTypes, ok := packages[pkgPath]
+// TypeByPackageName return the type by its package and name.
+func (m *TypeMapper) TypeByPackageName(pkgPath, name string) reflect.Type {
+	pkgTypes, ok := m.packages[pkgPath]
 	if !ok {
 		return nil
 	}
@@ -270,7 +291,7 @@ func TypeByPackageName(pkgPath string, name string) reflect.Type {
 
 func GetPackageName(value interface{}) string {
 	inputType := reflect.TypeOf(value)
-	if inputType.Kind() == reflect.Ptr {
+	if inputType.Kind() == reflect.Pointer {
 		inputType = inputType.Elem()
 	}
 
@@ -281,15 +302,17 @@ func GetPackageName(value interface{}) string {
 	return parts[len(parts)-1]
 }
 
-func TypesByPackageName(pkgPath string, name string) []reflect.Type {
-	if pkgTypes, ok := packages[pkgPath]; ok {
+func (m *TypeMapper) TypesByPackageName(pkgPath, name string) []reflect.Type {
+	if pkgTypes, ok := m.packages[pkgPath]; ok {
 		return pkgTypes[name]
 	}
+
 	return nil
 }
 
 func GetGenericTypeByT[T interface{}]() reflect.Type {
 	res := reflect.TypeOf((*T)(nil)).Elem()
+
 	return res
 }
 
@@ -308,6 +331,7 @@ func GetReflectType(value interface{}) reflect.Type {
 	}
 
 	res := reflect.TypeOf(value)
+
 	return res
 }
 
@@ -322,7 +346,13 @@ func GetBaseReflectType(value interface{}) reflect.Type {
 func GenericInstanceByT[T any]() T {
 	// https://stackoverflow.com/questions/7132848/how-to-get-the-reflect-type-of-an-interface
 	typ := GetGenericTypeByT[T]()
-	return getInstanceFromType(typ).(T)
+
+	instance, ok := getInstanceFromType(typ).(T)
+	if !ok {
+		panic(fmt.Sprintf("no instance of type %s can be created", typ))
+	}
+
+	return instance
 }
 
 func InstanceByType(typ reflect.Type) interface{} {
@@ -331,41 +361,44 @@ func InstanceByType(typ reflect.Type) interface{} {
 
 // InstanceByTypeName return an empty instance of the type by its name
 // If the type is a pointer type, it will return a pointer instance of the type and
-// if the type is a struct type, it will return an empty struct
-func InstanceByTypeName(name string) interface{} {
-	typ := TypeByName(name)
+// if the type is a struct type, it will return an empty struct.
+func (m *TypeMapper) InstanceByTypeName(name string) interface{} {
+	typ := m.TypeByName(name)
 
 	return getInstanceFromType(typ)
 }
 
 func EmptyInstanceByTypeNameAndImplementedInterface[TInterface interface{}](
+	m *TypeMapper,
 	name string,
 ) interface{} {
-	typ := TypeByNameAndImplementedInterface[TInterface](name)
+	typ := TypeByNameAndImplementedInterface[TInterface](m, name)
 
 	return getInstanceFromType(typ)
 }
 
 func EmptyInstanceByTypeAndImplementedInterface[TInterface interface{}](
+	m *TypeMapper,
 	typ reflect.Type,
 ) interface{} {
 	// we use short type name instead of full type name because this typ in other receiver packages could have different package name
 	typeName := GetTypeName(typ)
 
-	return EmptyInstanceByTypeNameAndImplementedInterface[TInterface](typeName)
+	return EmptyInstanceByTypeNameAndImplementedInterface[TInterface](m, typeName)
 }
 
 // InstancePointerByTypeName return an empty pointer instance of the type by its name
 // If the type is a pointer type, it will return a pointer instance of the type and
-// if the type is a struct type, it will return a pointer to the struct
-func InstancePointerByTypeName(name string) interface{} {
-	typ := TypeByName(name)
+// if the type is a struct type, it will return a pointer to the struct.
+func (m *TypeMapper) InstancePointerByTypeName(name string) interface{} {
+	typ := m.TypeByName(name)
 	if typ == nil {
 		return nil
 	}
 
-	if typ.Kind() == reflect.Ptr {
+	if typ.Kind() == reflect.Pointer {
 		res := reflect.New(typ.Elem()).Interface()
+
 		return res
 	}
 
@@ -374,9 +407,9 @@ func InstancePointerByTypeName(name string) interface{} {
 
 // InstanceByPackageName return an empty instance of the type by its name and package name
 // If the type is a pointer type, it will return a pointer instance of the type and
-// if the type is a struct type, it will return an empty struct
-func InstanceByPackageName(pkgPath string, name string) interface{} {
-	typ := TypeByPackageName(pkgPath, name)
+// if the type is a struct type, it will return an empty struct.
+func (m *TypeMapper) InstanceByPackageName(pkgPath, name string) interface{} {
+	typ := m.TypeByPackageName(pkgPath, name)
 
 	return getInstanceFromType(typ)
 }
@@ -388,23 +421,23 @@ func getInstanceFromType(typ reflect.Type) interface{} {
 		return nil
 	}
 
-	if typ.Kind() == reflect.Ptr {
+	if typ.Kind() == reflect.Pointer {
 		res := reflect.New(typ.Elem()).Interface()
+
 		return res
 	}
 
 	return reflect.Zero(typ).Interface()
-	// return reflect.New(typ).Elem().Interface()
 }
 
-func GetGenericImplementInterfaceTypesT[T any]() map[string][]reflect.Type {
+func GetGenericImplementInterfaceTypesT[T any](m *TypeMapper) map[string][]reflect.Type {
 	result := make(map[string][]reflect.Type)
 
 	// Get the interface type
 	interfaceType := reflect.TypeOf((*T)(nil)).Elem()
 
 	// Iterate over the types in the map
-	for groupName, typeList := range types {
+	for groupName, typeList := range m.types {
 		var implementingTypes []reflect.Type
 
 		// Check each type in the list

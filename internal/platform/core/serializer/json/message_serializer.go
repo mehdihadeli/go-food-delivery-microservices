@@ -3,26 +3,29 @@ package json
 import (
 	"reflect"
 
+	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/serializer"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"emperror.dev/errors"
 )
 
-type DefaultMessageJsonSerializer struct {
-	serializer serializer.Serializer
+type DefaultMessageJSONSerializer struct {
+	serializer   serializer.Serializer
+	typeRegistry *typeMapper.TypeMapper
 }
 
-func NewDefaultMessageJsonSerializer(s serializer.Serializer) serializer.MessageSerializer {
-	return &DefaultMessageJsonSerializer{serializer: s}
+func NewDefaultMessageJSONSerializer(
+	s serializer.Serializer,
+	typeRegistry *typeMapper.TypeMapper,
+) serializer.MessageSerializer {
+	return &DefaultMessageJSONSerializer{serializer: s, typeRegistry: typeRegistry}
 }
 
-func (m *DefaultMessageJsonSerializer) Serialize(message types.IMessage) (*serializer.EventSerializationResult, error) {
+func (m *DefaultMessageJSONSerializer) Serialize(message types.IMessage) (*serializer.EventSerializationResult, error) {
 	return m.SerializeObject(message)
 }
 
-func (m *DefaultMessageJsonSerializer) SerializeObject(
+func (m *DefaultMessageJSONSerializer) SerializeObject(
 	message interface{},
 ) (*serializer.EventSerializationResult, error) {
 	if message == nil {
@@ -42,14 +45,14 @@ func (m *DefaultMessageJsonSerializer) SerializeObject(
 	return result, nil
 }
 
-func (m *DefaultMessageJsonSerializer) SerializeEnvelop(
-	messageEnvelop types.MessageEnvelope,
+func (m *DefaultMessageJSONSerializer) SerializeEnvelop(
+	_ types.MessageEnvelope,
 ) (*serializer.EventSerializationResult, error) {
-	// TODO implement me
+	// Not implemented yet.
 	panic("implement me")
 }
 
-func (m *DefaultMessageJsonSerializer) Deserialize(
+func (m *DefaultMessageJSONSerializer) Deserialize(
 	data []byte,
 	messageType string,
 	contentType string,
@@ -58,26 +61,12 @@ func (m *DefaultMessageJsonSerializer) Deserialize(
 		return nil, nil
 	}
 
-	targetMessagePointer := typeMapper.EmptyInstanceByTypeNameAndImplementedInterface[types.IMessage](
-		messageType,
+	return deserializeByTypeName[types.IMessage](
+		m.typeRegistry, m.serializer, data, messageType, contentType, m.ContentType(), "message", "IMessage",
 	)
-
-	if targetMessagePointer == nil {
-		return nil, errors.Errorf("message type `%s` is not impelemted IMessage or can't be instansiated", messageType)
-	}
-
-	if contentType != m.ContentType() {
-		return nil, errors.Errorf("contentType: %s is not supported", contentType)
-	}
-
-	if err := m.serializer.Unmarshal(data, targetMessagePointer); err != nil {
-		return nil, errors.WrapIff(err, "error in Unmarshaling: `%s`", messageType)
-	}
-
-	return targetMessagePointer.(types.IMessage), nil
 }
 
-func (m *DefaultMessageJsonSerializer) DeserializeObject(
+func (m *DefaultMessageJSONSerializer) DeserializeObject(
 	data []byte,
 	messageType string,
 	contentType string,
@@ -86,7 +75,7 @@ func (m *DefaultMessageJsonSerializer) DeserializeObject(
 		return nil, nil
 	}
 
-	targetMessagePointer := typeMapper.InstanceByTypeName(messageType)
+	targetMessagePointer := m.typeRegistry.InstanceByTypeName(messageType)
 
 	if targetMessagePointer == nil {
 		return nil, errors.Errorf("message type `%s` can't be instansiated", messageType)
@@ -103,7 +92,7 @@ func (m *DefaultMessageJsonSerializer) DeserializeObject(
 	return targetMessagePointer, nil
 }
 
-func (m *DefaultMessageJsonSerializer) DeserializeType(
+func (m *DefaultMessageJSONSerializer) DeserializeType(
 	data []byte,
 	messageType reflect.Type,
 	contentType string,
@@ -125,9 +114,10 @@ func (m *DefaultMessageJsonSerializer) DeserializeType(
 	// types with the same short name (like `ProductCreatedV1` in write and read services)
 	// and the registry returns the first discovered one.
 	structType := messageType
-	if structType.Kind() == reflect.Ptr {
+	if structType.Kind() == reflect.Pointer {
 		structType = structType.Elem()
 	}
+
 	if structType.Kind() != reflect.Struct {
 		return nil, errors.Errorf("message type `%s` is not a struct", structType.String())
 	}
@@ -144,10 +134,10 @@ func (m *DefaultMessageJsonSerializer) DeserializeType(
 	return targetMessagePointer, nil
 }
 
-func (m *DefaultMessageJsonSerializer) ContentType() string {
-	return "application/json"
+func (m *DefaultMessageJSONSerializer) ContentType() string {
+	return contentTypeJSON
 }
 
-func (m *DefaultMessageJsonSerializer) Serializer() serializer.Serializer {
+func (m *DefaultMessageJSONSerializer) Serializer() serializer.Serializer {
 	return m.serializer
 }

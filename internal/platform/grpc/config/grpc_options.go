@@ -1,14 +1,11 @@
 package config
 
 import (
+	"github.com/iancoleman/strcase"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"github.com/iancoleman/strcase"
 )
-
-var optionName = strcase.ToLowerCamel(typeMapper.GetGenericTypeNameByT[GrpcOptions]())
 
 type GrpcOptions struct {
 	Port        string `mapstructure:"port"        env:"TcpPort"`
@@ -17,15 +14,17 @@ type GrpcOptions struct {
 	Name        string `mapstructure:"name"        env:"ShortTypeName"`
 }
 
-func ProvideConfig(environment environment.Environment) (*GrpcOptions, error) {
-	options, err := config.BindConfigKey[*GrpcOptions](optionName, environment)
+func ProvideConfig(env environment.Environment) (*GrpcOptions, error) {
+	optionName := strcase.ToLowerCamel(typeMapper.GetGenericTypeNameByT[GrpcOptions]())
+
+	options, err := config.BindConfigKey[*GrpcOptions](optionName, env)
 	if err != nil {
 		return nil, err
 	}
 
 	// A test configuration may ask for `:0`; the concrete port is decided here
 	// so the gRPC client and any test address resolve the same value.
-	options.Port, err = config.ResolveEphemeralPort(options.Port)
+	options.Port, err = config.ResolveEphemeralPort(options.Host, options.Port)
 	if err != nil {
 		return nil, err
 	}

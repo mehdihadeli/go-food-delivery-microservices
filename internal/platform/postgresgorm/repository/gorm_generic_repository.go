@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"strings"
 
+	"emperror.dev/errors"
+	"github.com/iancoleman/strcase"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/data"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/data/specification"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
@@ -14,33 +16,35 @@ import (
 	reflectionHelper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/reflectionhelper"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
-
-	"emperror.dev/errors"
-	"github.com/iancoleman/strcase"
 	uuid "github.com/satori/go.uuid"
 	"gorm.io/gorm"
 )
 
-// gorm generic repository
+// gorm generic repository.
 type gormGenericRepository[TDataModel interface{}, TEntity interface{}] struct {
-	db *gorm.DB
+	db     *gorm.DB
+	mapper *mapper.Mapper
 }
 
-// NewGenericGormRepositoryWithDataModel create new gorm generic repository
-func NewGenericGormRepositoryWithDataModel[TDataModel interface{}, TEntity interface{}](
+// NewGenericGormRepositoryWithDataModel create new gorm generic repository.
+func NewGenericGormRepositoryWithDataModel[TDataModel, TEntity interface{}](
 	db *gorm.DB,
+	m *mapper.Mapper,
 ) data.GenericRepositoryWithDataModel[TDataModel, TEntity] {
 	return &gormGenericRepository[TDataModel, TEntity]{
-		db: db,
+		db:     db,
+		mapper: m,
 	}
 }
 
-// NewGenericGormRepository create new gorm generic repository
+// NewGenericGormRepository create new gorm generic repository.
 func NewGenericGormRepository[TEntity interface{}](
 	db *gorm.DB,
+	m *mapper.Mapper,
 ) data.GenericRepository[TEntity] {
 	return &gormGenericRepository[TEntity, TEntity]{
-		db: db,
+		db:     db,
+		mapper: m,
 	}
 }
 
@@ -52,27 +56,33 @@ func (r *gormGenericRepository[TDataModel, TEntity]) Add(
 	modelType := typeMapper.GetGenericTypeByT[TEntity]()
 
 	if modelType == dataModelType {
-		err := r.db.WithContext(ctx).Create(entity).Error
-		if err != nil {
-			return err
-		}
-
-		return nil
-	} else {
-		dataModel, err := mapper.Map[TDataModel](entity)
-		if err != nil {
-			return err
-		}
-		err = r.db.WithContext(ctx).Create(dataModel).Error
-		if err != nil {
-			return err
-		}
-		e, err := mapper.Map[TEntity](dataModel)
-		if err != nil {
-			return err
-		}
-		reflectionHelper.SetValue[TEntity](entity, e)
+		return r.db.WithContext(ctx).Create(entity).Error
 	}
+
+	return r.persistWithDataModel(ctx, entity, (*gorm.DB).Create)
+}
+
+func (r *gormGenericRepository[TDataModel, TEntity]) persistWithDataModel(
+	ctx context.Context,
+	entity TEntity,
+	persist func(tx *gorm.DB, value interface{}) *gorm.DB,
+) error {
+	dataModel, err := mapper.Map[TDataModel](r.mapper, entity)
+	if err != nil {
+		return err
+	}
+
+	err = persist(r.db.WithContext(ctx), dataModel).Error
+	if err != nil {
+		return err
+	}
+
+	e, err := mapper.Map[TEntity](r.mapper, dataModel)
+	if err != nil {
+		return err
+	}
+
+	reflectionHelper.SetValue[TEntity](entity, e)
 
 	return nil
 }
@@ -91,52 +101,44 @@ func (r *gormGenericRepository[TDataModel, TEntity]) AddAll(
 	return nil
 }
 
-func (r *gormGenericRepository[TDataModel, TEntity]) GetById(
+func (r *gormGenericRepository[TDataModel, TEntity]) GetByID(
 	ctx context.Context,
 	id uuid.UUID,
 ) (TEntity, error) {
 	dataModelType := typeMapper.GetGenericTypeByT[TDataModel]()
 	modelType := typeMapper.GetGenericTypeByT[TEntity]()
 
+	var zero TEntity
+
 	if modelType == dataModelType {
 		var model TEntity
 		if err := r.db.WithContext(ctx).First(&model, id).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return *new(TEntity), customErrors.NewNotFoundErrorWrap(
-					err,
-					fmt.Sprintf(
-						"can't find the entity with id %s into the database.",
-						id.String(),
-					),
-				)
-			}
-
-			return *new(TEntity), errors.WrapIf(
-				err,
-				fmt.Sprintf(
-					"can't find the entity with id %s into the database.",
-					id.String(),
-				),
-			)
+			return zero, findByIDError(err, id)
 		}
 
 		return model, nil
-	} else {
-		var dataModel TDataModel
-		if err := r.db.WithContext(ctx).First(&dataModel, id).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return *new(TEntity), customErrors.NewNotFoundErrorWrap(err, fmt.Sprintf("can't find the entity with id %s into the database.", id.String()))
-			}
-
-			return *new(TEntity), errors.WrapIf(err, fmt.Sprintf("can't find the entity with id %s into the database.", id.String()))
-		}
-		entity, err := mapper.Map[TEntity](dataModel)
-		if err != nil {
-			return *new(TEntity), err
-		}
-
-		return entity, nil
 	}
+
+	var dataModel TDataModel
+	if err := r.db.WithContext(ctx).First(&dataModel, id).Error; err != nil {
+		return zero, findByIDError(err, id)
+	}
+
+	entity, err := mapper.Map[TEntity](r.mapper, dataModel)
+	if err != nil {
+		return zero, err
+	}
+
+	return entity, nil
+}
+
+func findByIDError(err error, id uuid.UUID) error {
+	message := fmt.Sprintf("can't find the entity with id %s into the database.", id.String())
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return customErrors.NewNotFoundErrorWrap(err, message)
+	}
+
+	return errors.WrapIf(err, message)
 }
 
 func (r *gormGenericRepository[TDataModel, TEntity]) GetAll(
@@ -145,6 +147,7 @@ func (r *gormGenericRepository[TDataModel, TEntity]) GetAll(
 ) (*utils.ListResult[TEntity], error) {
 	result, err := gormPostgres.Paginate[TDataModel, TEntity](
 		ctx,
+		r.mapper,
 		listQuery,
 		r.db,
 	)
@@ -178,6 +181,7 @@ func (r *gormGenericRepository[TDataModel, TEntity]) Search(
 
 	result, err := gormPostgres.Paginate[TDataModel, TEntity](
 		ctx,
+		r.mapper,
 		listQuery,
 		query,
 	)
@@ -193,40 +197,52 @@ func (r *gormGenericRepository[TDataModel, TEntity]) GetByFilter(
 	filters map[string]interface{},
 ) ([]TEntity, error) {
 	dataModelType := typeMapper.GetGenericTypeByT[TDataModel]()
+
 	modelType := typeMapper.GetGenericTypeByT[TEntity]()
 	if modelType == dataModelType {
 		var models []TEntity
+
 		err := r.db.WithContext(ctx).Where(filters).Find(&models).Error
 		if err != nil {
 			return nil, err
 		}
-		return models, nil
-	} else {
-		var dataModels []TDataModel
-		err := r.db.WithContext(ctx).Where(filters).Find(&dataModels).Error
-		if err != nil {
-			return nil, err
-		}
-		models, err := mapper.Map[[]TEntity](dataModels)
-		if err != nil {
-			return nil, err
-		}
+
 		return models, nil
 	}
+
+	var dataModels []TDataModel
+
+	err := r.db.WithContext(ctx).Where(filters).Find(&dataModels).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return mapDataModels[TDataModel, TEntity](r.mapper, dataModels)
+}
+
+func mapDataModels[TDataModel, TEntity interface{}](m *mapper.Mapper, dataModels []TDataModel) ([]TEntity, error) {
+	models, err := mapper.Map[[]TEntity](m, dataModels)
+	if err != nil {
+		return nil, err
+	}
+
+	return models, nil
 }
 
 func (r *gormGenericRepository[TDataModel, TEntity]) GetByFuncFilter(
-	ctx context.Context,
-	filterFunc func(TEntity) bool,
+	_ context.Context,
+	_ func(TEntity) bool,
 ) ([]TEntity, error) {
-	return *new([]TEntity), nil
+	return nil, nil
 }
 
 func (r *gormGenericRepository[TDataModel, TEntity]) FirstOrDefault(
-	ctx context.Context,
-	filters map[string]interface{},
+	_ context.Context,
+	_ map[string]interface{},
 ) (TEntity, error) {
-	return *new(TEntity), nil
+	var zero TEntity
+
+	return zero, nil
 }
 
 func (r *gormGenericRepository[TDataModel, TEntity]) Update(
@@ -234,29 +250,13 @@ func (r *gormGenericRepository[TDataModel, TEntity]) Update(
 	entity TEntity,
 ) error {
 	dataModelType := typeMapper.GetGenericTypeByT[TDataModel]()
+
 	modelType := typeMapper.GetGenericTypeByT[TEntity]()
 	if modelType == dataModelType {
-		err := r.db.WithContext(ctx).Save(entity).Error
-		if err != nil {
-			return err
-		}
-	} else {
-		dataModel, err := mapper.Map[TDataModel](entity)
-		if err != nil {
-			return err
-		}
-		err = r.db.WithContext(ctx).Save(dataModel).Error
-		if err != nil {
-			return err
-		}
-		e, err := mapper.Map[TEntity](dataModel)
-		if err != nil {
-			return err
-		}
-		reflectionHelper.SetValue[TEntity](entity, e)
+		return r.db.WithContext(ctx).Save(entity).Error
 	}
 
-	return nil
+	return r.persistWithDataModel(ctx, entity, (*gorm.DB).Save)
 }
 
 func (r *gormGenericRepository[TDataModel, TEntity]) UpdateAll(
@@ -277,9 +277,9 @@ func (r *gormGenericRepository[TDataModel, TEntity]) Delete(
 	ctx context.Context,
 	id uuid.UUID,
 ) error {
-	// Checked through GetById so a missing row is reported as not found and so a
+	// Checked through GetByID so a missing row is reported as not found and so a
 	// repository with a separate data model sees only live rows.
-	if _, err := r.GetById(ctx, id); err != nil {
+	if _, err := r.GetByID(ctx, id); err != nil {
 		return err
 	}
 
@@ -308,9 +308,11 @@ func (r *gormGenericRepository[TDataModel, TEntity]) SkipTake(
 	take int,
 ) ([]TEntity, error) {
 	dataModelType := typeMapper.GetGenericTypeByT[TDataModel]()
+
 	modelType := typeMapper.GetGenericTypeByT[TEntity]()
 	if modelType == dataModelType {
 		var models []TEntity
+
 		err := r.db.WithContext(ctx).
 			Offset(skip).
 			Limit(take).
@@ -319,56 +321,60 @@ func (r *gormGenericRepository[TDataModel, TEntity]) SkipTake(
 		if err != nil {
 			return nil, err
 		}
-		return models, nil
-	} else {
-		var dataModels []TDataModel
-		err := r.db.WithContext(ctx).Offset(skip).Limit(take).Find(&dataModels).Error
-		if err != nil {
-			return nil, err
-		}
-		models, err := mapper.Map[[]TEntity](dataModels)
-		if err != nil {
-			return nil, err
-		}
+
 		return models, nil
 	}
+
+	var dataModels []TDataModel
+
+	err := r.db.WithContext(ctx).Offset(skip).Limit(take).Find(&dataModels).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return mapDataModels[TDataModel, TEntity](r.mapper, dataModels)
 }
 
 func (r *gormGenericRepository[TDataModel, TEntity]) Count(
 	ctx context.Context,
 ) int64 {
-	var dataModel TDataModel
-	var count int64
+	var (
+		dataModel TDataModel
+		count     int64
+	)
+
 	r.db.WithContext(ctx).Model(&dataModel).Count(&count)
+
 	return count
 }
 
 func (r *gormGenericRepository[TDataModel, TEntity]) Find(
 	ctx context.Context,
-	specification specification.Specification,
+	spec specification.Specification,
 ) ([]TEntity, error) {
 	dataModelType := typeMapper.GetGenericTypeByT[TDataModel]()
+
 	modelType := typeMapper.GetGenericTypeByT[TEntity]()
 	if modelType == dataModelType {
 		var models []TEntity
+
 		err := r.db.WithContext(ctx).
-			Where(specification.GetQuery(), specification.GetValues()...).
+			Where(spec.GetQuery(), spec.GetValues()...).
 			Find(&models).
 			Error
 		if err != nil {
 			return nil, err
 		}
-		return models, nil
-	} else {
-		var dataModels []TDataModel
-		err := r.db.WithContext(ctx).Where(specification.GetQuery(), specification.GetValues()...).Find(&dataModels).Error
-		if err != nil {
-			return nil, err
-		}
-		models, err := mapper.Map[[]TEntity](dataModels)
-		if err != nil {
-			return nil, err
-		}
+
 		return models, nil
 	}
+
+	var dataModels []TDataModel
+
+	err := r.db.WithContext(ctx).Where(spec.GetQuery(), spec.GetValues()...).Find(&dataModels).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return mapDataModels[TDataModel, TEntity](r.mapper, dataModels)
 }

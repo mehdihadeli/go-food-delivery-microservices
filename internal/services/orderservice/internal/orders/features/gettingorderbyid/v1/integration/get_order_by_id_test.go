@@ -8,14 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/gettingorderbyid/v1"
+	gettingorderbyidv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/gettingorderbyid/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/testfixtures/integrationfixtures"
-
 	"github.com/mehdihadeli/go-mediatr"
-	uuid "github.com/satori/go.uuid"
-
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
+	uuid "github.com/satori/go.uuid"
 )
 
 var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
@@ -29,17 +27,17 @@ func TestGetOrderById(t *testing.T) {
 var _ = Describe("Get Order By Id Feature", func() {
 	var (
 		ctx    context.Context
-		query  *gettingorderbyidv1.GetOrderById
+		query  *gettingorderbyidv1.GetOrderByID
 		err    error
 		id     uuid.UUID
-		result *gettingorderbyidv1.GetOrderByIdResponseDto
+		result *gettingorderbyidv1.GetOrderByIDResponseDto
 	)
 
 	_ = BeforeEach(func() {
 		By("Seeding the required data")
 		integrationFixture.SetupTest()
 
-		idString := integrationFixture.Items[0].Id
+		idString := integrationFixture.Items[0].ID
 		id, err = uuid.FromString(idString)
 		Expect(err).NotTo(HaveOccurred())
 	})
@@ -70,7 +68,7 @@ var _ = Describe("Get Order By Id Feature", func() {
 	// "Scenario" for testing the retrieval of an existing order by ID
 	Describe("Retrieving an existing order by ID from the database", func() {
 		BeforeEach(func() {
-			query, err = gettingorderbyidv1.NewGetOrderById(id)
+			query, err = gettingorderbyidv1.NewGetOrderByID(id)
 			Expect(err).ToNot(HaveOccurred())
 			Expect(query).ToNot(BeNil())
 		})
@@ -78,7 +76,7 @@ var _ = Describe("Get Order By Id Feature", func() {
 		When("retrieving an existing order by ID", func() {
 			BeforeEach(func() {
 				// "When" step for executing the query to get the order
-				result, err = mediatr.Send[*gettingorderbyidv1.GetOrderById, *gettingorderbyidv1.GetOrderByIdResponseDto](
+				result, err = mediatr.Send[*gettingorderbyidv1.GetOrderByID, *gettingorderbyidv1.GetOrderByIDResponseDto](
 					ctx,
 					query,
 				)
@@ -89,8 +87,8 @@ var _ = Describe("Get Order By Id Feature", func() {
 				Expect(err).NotTo(HaveOccurred())
 				Expect(result).NotTo(BeNil())
 				Expect(result.Order).NotTo(BeNil())
-				Expect(result.Order.Id).To(Equal(id.String()))
-				Expect(result.Order.OrderId).NotTo(BeEmpty())
+				Expect(result.Order.ID).To(Equal(id.String()))
+				Expect(result.Order.OrderID).NotTo(BeEmpty())
 			})
 		})
 	})

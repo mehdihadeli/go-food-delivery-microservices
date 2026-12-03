@@ -4,16 +4,14 @@ package models
 // https://www.eventstore.com/blog/event-sourcing-and-cqrs
 
 import (
-	"encoding/json"
 	"fmt"
 
+	"emperror.dev/errors"
+	"github.com/ahmetb/go-linq/v3"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/domain"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/metadata"
 	errors2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/errors"
 	expectedStreamVersion "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models/stream_version"
-
-	"emperror.dev/errors"
-	"github.com/ahmetb/go-linq/v3"
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -40,14 +38,14 @@ type AggregateStateProjection interface {
 	fold
 }
 
-// IHaveEventSourcedAggregate this interface should implement by actual aggregate root class in our domain_events
+// IHaveEventSourcedAggregate this interface should implement by actual aggregate root class in our domain_events.
 type IHaveEventSourcedAggregate interface {
 	When
 	NewEmptyAggregate()
 	IEventSourcedAggregateRoot
 }
 
-// IEventSourcedAggregateRoot contains all methods of AggregateBase
+// IEventSourcedAggregateRoot contains all methods of AggregateBase.
 type IEventSourcedAggregateRoot interface {
 	domain.IEntity
 
@@ -79,7 +77,7 @@ type IEventSourcedAggregateRoot interface {
 	AggregateStateProjection
 }
 
-// EventSourcedAggregateRoot base aggregate contains all main necessary fields
+// EventSourcedAggregateRoot base aggregate contains all main necessary fields.
 type EventSourcedAggregateRoot struct {
 	*domain.Entity
 	originalVersion   int64
@@ -93,7 +91,7 @@ type EventSourcedAggregateRootDataModel struct {
 	OriginalVersion int64 `json:"originalVersion" bson:"originalVersion"`
 }
 
-func NewEventSourcedAggregateRootWithId(
+func NewEventSourcedAggregateRootWithID(
 	id uuid.UUID,
 	aggregateType string,
 	when WhenFunc,
@@ -108,7 +106,7 @@ func NewEventSourcedAggregateRootWithId(
 		when:            when,
 	}
 
-	aggregate.Entity = domain.NewEntityWithId(id, aggregateType)
+	aggregate.Entity = domain.NewEntityWithID(id, aggregateType)
 
 	return aggregate
 }
@@ -143,13 +141,14 @@ func (a *EventSourcedAggregateRoot) CurrentVersion() int64 {
 
 func (a *EventSourcedAggregateRoot) AddDomainEvents(event domain.IDomainEvent) error {
 	exists := linq.From(a.uncommittedEvents).AnyWithT(func(e domain.IDomainEvent) bool {
-		return e.GetEventId() == event.GetEventId()
+		return e.GetEventID() == event.GetEventID()
 	})
 
 	if exists {
-		return errors2.EventAlreadyExistsError
+		return errors2.EventAlreadyExistsError()
 	}
-	event.WithAggregate(a.Id(), a.CurrentVersion()+1)
+
+	event.WithAggregate(a.ID(), a.CurrentVersion()+1)
 	a.uncommittedEvents = append(a.uncommittedEvents, event)
 
 	return nil
@@ -169,10 +168,10 @@ func (a *EventSourcedAggregateRoot) UncommittedEvents() []domain.IDomainEvent {
 
 func (a *EventSourcedAggregateRoot) LoadFromHistory(
 	events []domain.IDomainEvent,
-	metadata metadata.Metadata,
+	meta metadata.Metadata,
 ) error {
 	for _, event := range events {
-		err := a.fold(event, metadata)
+		err := a.fold(event, meta)
 		if err != nil {
 			return errors.WrapIf(
 				err,
@@ -194,10 +193,12 @@ func (a *EventSourcedAggregateRoot) Apply(event domain.IDomainEvent, isNew bool)
 			)
 		}
 	}
+
 	err := a.when(event)
 	if err != nil {
 		return errors.WrapIf(err, "[EventSourcedAggregateRoot_Apply:when] error in the whenFunc")
 	}
+
 	a.currentVersion++
 
 	return nil
@@ -205,7 +206,7 @@ func (a *EventSourcedAggregateRoot) Apply(event domain.IDomainEvent, isNew bool)
 
 func (a *EventSourcedAggregateRoot) fold(
 	event domain.IDomainEvent,
-	metadata metadata.Metadata,
+	_ metadata.Metadata,
 ) error {
 	err := a.when(event)
 	if err != nil {
@@ -214,6 +215,7 @@ func (a *EventSourcedAggregateRoot) fold(
 			"[EventSourcedAggregateRoot_fold:when] error in the applying whenFunc",
 		)
 	}
+
 	a.originalVersion++
 	a.currentVersion++
 
@@ -221,6 +223,10 @@ func (a *EventSourcedAggregateRoot) fold(
 }
 
 func (a *EventSourcedAggregateRoot) String() string {
-	j, _ := json.Marshal(a)
-	return fmt.Sprintf("Aggregate json: %s", string(j))
+	return fmt.Sprintf(
+		"Aggregate original version: %d, current version: %d, uncommitted events: %d",
+		a.originalVersion,
+		a.currentVersion,
+		len(a.uncommittedEvents),
+	)
 }

@@ -4,14 +4,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
 	"github.com/brianvoe/gofakeit/v6"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 )
 
 func Test_Command(t *testing.T) {
+	t.Parallel()
+
 	command := &CreateProductTest{
 		Command:     NewCommandByT[*CreateProductTest](),
 		ProductID:   uuid.NewV4(),
@@ -25,6 +26,7 @@ func Test_Command(t *testing.T) {
 	assert.True(t, isImplementedCommand)
 
 	var i interface{} = command
+
 	_, isCommand := i.(Command)
 	_, isTypeInfo := i.(TypeInfo)
 	_, isQuery := i.(Query)

@@ -9,7 +9,7 @@ import (
 type Consumer interface {
 	Start(ctx context.Context) error
 	Stop() error
-	ConnectHandler(handler ConsumerHandler)
+	ConnectHandler(handler Handler)
 	IsConsumed(func(message types.IMessage))
 	GetName() string
 }

@@ -36,7 +36,7 @@ For more advanced projects, with two `microservices` and `modular monolith archi
 - ✅ Using [go-playground/validator](https://github.com/go-playground/validator) and [go-ozzo/ozzo-validation](https://github.com/go-ozzo/ozzo-validation) for validating input data in the REST and gRpc
 - ✅ Using `Postgres` and `EventStoreDB` to write databases with fully supported transactions(ACID)
 - ✅ Using `MongoDB` and `Elastic Search` for read databases (NOSQL)
-- ✅ Using `OpenTelemetry` for collection `Distributed Tracing` using Jaeger and Zipkin
+- ✅ Using `OpenTelemetry` for collection `Distributed Tracing` using Jaeger over OTLP
 - ✅ Using `OpenTelemetry` for collection `Metrics` with using Prometheus and Grafana
 - ✅ Using `Unit Test` for testing small units with mocking dependent classes and using [Mockery](https://github.com/vektra/mockery) for mocking dependencies
 - ✅ Using `End2End Test` and `Integration Test` for testing features with all of their real dependencies using docker containers (cleanup tests) and [testcontainers-go](https://github.com/testcontainers/testcontainers-go) library

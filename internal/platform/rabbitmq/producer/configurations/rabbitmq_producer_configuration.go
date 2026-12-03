@@ -15,7 +15,7 @@ type RabbitMQProducerConfiguration struct {
 	RoutingKey          string
 	DeliveryMode        uint8
 	Priority            uint8
-	AppId               string
+	AppID               string
 	Expiration          string
 	ReplyTo             string
 	ContentEncoding     string

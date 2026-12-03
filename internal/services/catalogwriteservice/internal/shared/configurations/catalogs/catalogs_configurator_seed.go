@@ -3,15 +3,19 @@ package catalogs
 import (
 	"time"
 
-	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-
 	"emperror.dev/errors"
 	"github.com/brianvoe/gofakeit/v6"
+	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
 	uuid "github.com/satori/go.uuid"
 	"gorm.io/gorm"
 )
 
-func (ic *CatalogsServiceConfigurator) seedCatalogs(
+const (
+	minSeedPrice = 100
+	maxSeedPrice = 1000
+)
+
+func (ic *ServiceConfigurator) seedCatalogs(
 	db *gorm.DB,
 ) error {
 	err := seedDataManually(db)
@@ -27,24 +31,25 @@ func seedDataManually(gormDB *gorm.DB) error {
 
 	// https://gorm.io/docs/advanced_query.html#Count
 	gormDB.Model(&datamodel.ProductDataModel{}).Count(&count)
+
 	if count > 0 {
 		return nil
 	}
 
 	products := []*datamodel.ProductDataModel{
 		{
-			Id:          uuid.NewV4(),
+			ID:          uuid.NewV4(),
 			Name:        gofakeit.Name(),
 			CreatedAt:   time.Now(),
 			Description: gofakeit.AdjectiveDescriptive(),
-			Price:       gofakeit.Price(100, 1000),
+			Price:       gofakeit.Price(minSeedPrice, maxSeedPrice),
 		},
 		{
-			Id:          uuid.NewV4(),
+			ID:          uuid.NewV4(),
 			Name:        gofakeit.Name(),
 			CreatedAt:   time.Now(),
 			Description: gofakeit.AdjectiveDescriptive(),
-			Price:       gofakeit.Price(100, 1000),
+			Price:       gofakeit.Price(minSeedPrice, maxSeedPrice),
 		},
 	}
 

@@ -13,7 +13,7 @@ const (
 	newAggregateVersion = 0
 )
 
-// AggregateRoot base aggregate contains all main necessary fields
+// AggregateRoot base aggregate contains all main necessary fields.
 type AggregateRoot struct {
 	*Entity
 	originalVersion   int64
@@ -48,11 +48,11 @@ type IAggregateRoot interface {
 	String() string
 }
 
-func NewAggregateRootWithId(id uuid.UUID, aggregateType string) *AggregateRoot {
+func NewAggregateRootWithID(id uuid.UUID, aggregateType string) *AggregateRoot {
 	aggregate := &AggregateRoot{
 		originalVersion: newAggregateVersion,
 	}
-	aggregate.Entity = NewEntityWithId(id, aggregateType)
+	aggregate.Entity = NewEntityWithID(id, aggregateType)
 
 	return aggregate
 }
@@ -71,6 +71,7 @@ func (a *AggregateRoot) AddDomainEvent(event IDomainEvent) error {
 	if exists {
 		return errors.New("event already exists")
 	}
+
 	a.uncommittedEvents = append(a.uncommittedEvents, event)
 
 	return nil
@@ -88,22 +89,26 @@ func (a *AggregateRoot) AddDomainEvents(event IDomainEvent) {
 	a.uncommittedEvents = append(a.uncommittedEvents, event)
 }
 
-// MarkUncommittedEventAsCommitted clear AggregateRoot uncommitted domain_events events
+// MarkUncommittedEventAsCommitted clear AggregateRoot uncommitted domain_events events.
 func (a *AggregateRoot) MarkUncommittedEventAsCommitted() {
 	a.uncommittedEvents = nil
 }
 
-// HasUncommittedEvents returns true if AggregateRoot has uncommitted domain_events events
+// HasUncommittedEvents returns true if AggregateRoot has uncommitted domain_events events.
 func (a *AggregateRoot) HasUncommittedEvents() bool {
 	return len(a.uncommittedEvents) > 0
 }
 
-// GetUncommittedEvents get AggregateRoot uncommitted domain_events events
+// GetUncommittedEvents get AggregateRoot uncommitted domain_events events.
 func (a *AggregateRoot) GetUncommittedEvents() []IDomainEvent {
 	return a.uncommittedEvents
 }
 
 func (a *AggregateRoot) String() string {
-	j, _ := json.Marshal(a)
+	j, err := json.Marshal(a)
+	if err != nil {
+		return "Aggregate json: "
+	}
+
 	return fmt.Sprintf("Aggregate json: %s", string(j))
 }

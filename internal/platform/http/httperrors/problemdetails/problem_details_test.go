@@ -4,13 +4,15 @@ import (
 	"net/http"
 	"testing"
 
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-
 	"emperror.dev/errors"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
+	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	"github.com/stretchr/testify/assert"
 )
 
 func Test_Domain_Err(t *testing.T) {
+	t.Parallel()
+
 	domainErr := NewDomainProblemDetail(http.StatusBadRequest, "Order with id '1' already completed", "stack")
 
 	assert.Equal(t, "Order with id '1' already completed", domainErr.GetDetail())
@@ -21,6 +23,8 @@ func Test_Domain_Err(t *testing.T) {
 }
 
 func Test_Application_Err(t *testing.T) {
+	t.Parallel()
+
 	applicationErr := NewApplicationProblemDetail(http.StatusBadRequest, "application_exceptions error", "stack")
 
 	assert.Equal(t, "application_exceptions error", applicationErr.GetDetail())
@@ -31,6 +35,8 @@ func Test_Application_Err(t *testing.T) {
 }
 
 func Test_BadRequest_Err(t *testing.T) {
+	t.Parallel()
+
 	badRequestError := NewBadRequestProblemDetail("bad-request error", "stack")
 
 	assert.Equal(t, "bad-request error", badRequestError.GetDetail())
@@ -41,6 +47,8 @@ func Test_BadRequest_Err(t *testing.T) {
 }
 
 func Test_Parse_Error(t *testing.T) {
+	t.Parallel()
+
 	// Bad-Request ProblemDetail
 	badRequestError := errors.WrapIf(customErrors.NewBadRequestError("bad-request error"), "bad request error")
 	badRequestPrb := ParseError(badRequestError)
@@ -55,10 +63,14 @@ func Test_Parse_Error(t *testing.T) {
 }
 
 func TestMap(t *testing.T) {
-	Map[customErrors.BadRequestError](func(err customErrors.BadRequestError) ProblemDetailErr {
+	t.Parallel()
+
+	registry := NewProblemDetailRegistry(typeMapper.NewTypeMapper())
+
+	Map[customErrors.BadRequestError](registry, func(err customErrors.BadRequestError) ProblemDetailErr {
 		return NewBadRequestProblemDetail(err.Message(), err.Error())
 	})
-	s := ResolveProblemDetail(customErrors.NewBadRequestError(""))
-	_, ok := s.(ProblemDetailErr)
-	assert.True(t, ok)
+
+	s := registry.ResolveProblemDetail(customErrors.NewBadRequestError(""))
+	assert.NotNil(t, s)
 }

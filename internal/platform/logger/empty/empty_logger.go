@@ -7,82 +7,84 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/models"
 )
 
-var EmptyLogger logger.Logger = &emptyLogger{}
+func Logger() logger.Logger {
+	return &emptyLogger{}
+}
 
 type emptyLogger struct{}
 
-func (e emptyLogger) Configure(cfg func(internalLog interface{})) {
+func (e emptyLogger) Configure(func(internalLog interface{})) {
 }
 
-func (e emptyLogger) Debug(args ...interface{}) {
+func (e emptyLogger) Debug(...interface{}) {
 }
 
-func (e emptyLogger) Debugf(template string, args ...interface{}) {
+func (e emptyLogger) Debugf(string, ...interface{}) {
 }
 
-func (e emptyLogger) Debugw(msg string, fields logger.Fields) {
+func (e emptyLogger) Debugw(string, logger.Fields) {
 }
 
 func (e emptyLogger) LogType() models.LogType {
 	return models.Zap
 }
 
-func (e emptyLogger) Info(args ...interface{}) {
+func (e emptyLogger) Info(...interface{}) {
 }
 
-func (e emptyLogger) Infof(template string, args ...interface{}) {
+func (e emptyLogger) Infof(string, ...interface{}) {
 }
 
-func (e emptyLogger) Infow(msg string, fields logger.Fields) {
+func (e emptyLogger) Infow(string, logger.Fields) {
 }
 
-func (e emptyLogger) Warn(args ...interface{}) {
+func (e emptyLogger) Warn(...interface{}) {
 }
 
-func (e emptyLogger) Warnf(template string, args ...interface{}) {
+func (e emptyLogger) Warnf(string, ...interface{}) {
 }
 
-func (e emptyLogger) WarnMsg(msg string, err error) {
+func (e emptyLogger) WarnMsg(string, error) {
 }
 
-func (e emptyLogger) Error(args ...interface{}) {
+func (e emptyLogger) Error(...interface{}) {
 }
 
-func (e emptyLogger) Errorw(msg string, fields logger.Fields) {
+func (e emptyLogger) Errorw(string, logger.Fields) {
 }
 
-func (e emptyLogger) Errorf(template string, args ...interface{}) {
+func (e emptyLogger) Errorf(string, ...interface{}) {
 }
 
-func (e emptyLogger) Err(msg string, err error) {
+func (e emptyLogger) Err(string, error) {
 }
 
-func (e emptyLogger) Fatal(args ...interface{}) {
+func (e emptyLogger) Fatal(...interface{}) {
 }
 
-func (e emptyLogger) Fatalf(template string, args ...interface{}) {
+func (e emptyLogger) Fatalf(string, ...interface{}) {
 }
 
-func (e emptyLogger) Printf(template string, args ...interface{}) {
+func (e emptyLogger) Printf(string, ...interface{}) {
 }
 
-func (e emptyLogger) WithName(name string) {
+func (e emptyLogger) WithName(string) {
 }
 
 func (e emptyLogger) GrpcMiddlewareAccessLogger(
-	method string,
-	time time.Duration,
-	metaData map[string][]string,
-	err error,
+	string,
+	time.Duration,
+	map[string][]string,
+	error,
 ) {
 }
 
 func (e emptyLogger) GrpcClientInterceptorLogger(
-	method string,
-	req interface{},
-	reply interface{},
-	time time.Duration,
-	metaData map[string][]string,
-	err error,
+	string,
+	interface{},
+	interface{},
+	time.Duration,
+	map[string][]string,
+	error,
 ) {
 }

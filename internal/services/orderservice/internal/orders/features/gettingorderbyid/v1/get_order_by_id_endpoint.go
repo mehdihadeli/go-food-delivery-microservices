@@ -4,25 +4,24 @@ import (
 	"fmt"
 	"net/http"
 
+	"emperror.dev/errors"
+	"github.com/labstack/echo/v4"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/orderparams"
-
-	"emperror.dev/errors"
-	"github.com/labstack/echo/v4"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
-type getOrderByIdEndpoint struct {
+type getOrderByIDEndpoint struct {
 	orderparams.OrderRouteParams
 }
 
-func NewGetOrderByIdEndpoint(params orderparams.OrderRouteParams) route.Endpoint {
-	return &getOrderByIdEndpoint{OrderRouteParams: params}
+func NewGetOrderByIDEndpoint(params orderparams.OrderRouteParams) route.Endpoint {
+	return &getOrderByIDEndpoint{OrderRouteParams: params}
 }
 
-func (ep *getOrderByIdEndpoint) MapEndpoint() {
+func (ep *getOrderByIDEndpoint) MapEndpoint() {
 	ep.OrdersGroup.GET("/:id", ep.handler())
 }
 
@@ -34,13 +33,13 @@ func (ep *getOrderByIdEndpoint) MapEndpoint() {
 // @Produce json
 // @Param id path string true "Order ID"
 // @Success 200 {object} GetOrderByIdResponseDto
-// @Router /api/v1/orders/{id} [get]
-func (ep *getOrderByIdEndpoint) handler() echo.HandlerFunc {
+// @Router /api/v1/orders/{id} [get].
+func (ep *getOrderByIDEndpoint) handler() echo.HandlerFunc {
 	return func(c echo.Context) error {
 		ctx := c.Request().Context()
-		ep.OrdersMetrics.GetOrderByIdHttpRequests.Add(ctx, 1)
+		ep.OrdersMetrics.GetOrderByIDHTTPRequests.Add(ctx, 1)
 
-		request := &GetOrderByIdRequestDto{}
+		request := &GetOrderByIDRequestDto{}
 		if err := c.Bind(request); err != nil {
 			badRequestErr := customErrors.NewBadRequestErrorWrap(
 				err,
@@ -49,20 +48,22 @@ func (ep *getOrderByIdEndpoint) handler() echo.HandlerFunc {
 			ep.Logger.Errorf(
 				fmt.Sprintf("[getProductByIdEndpoint_handler.Bind] err: %v", badRequestErr),
 			)
+
 			return badRequestErr
 		}
 
-		query, err := NewGetOrderById(request.Id)
+		query, err := NewGetOrderByID(request.ID)
 		if err != nil {
 			validationErr := customErrors.NewValidationErrorWrap(
 				err,
 				"[getProductByIdEndpoint_handler.StructCtx]  query validation failed",
 			)
 			ep.Logger.Errorf("[getProductByIdEndpoint_handler.StructCtx] err: %v", validationErr)
+
 			return validationErr
 		}
 
-		queryResult, err := mediatr.Send[*GetOrderById, *GetOrderByIdResponseDto](
+		queryResult, err := mediatr.Send[*GetOrderByID, *GetOrderByIDResponseDto](
 			ctx,
 			query,
 		)
@@ -74,11 +75,12 @@ func (ep *getOrderByIdEndpoint) handler() echo.HandlerFunc {
 			ep.Logger.Errorw(
 				fmt.Sprintf(
 					"[getProductByIdEndpoint_handler.Send] id: {%s}, err: %v",
-					query.Id,
+					query.ID,
 					err,
 				),
-				logger.Fields{"Id": query.Id},
+				logger.Fields{logKeyID: query.ID},
 			)
+
 			return err
 		}
 

@@ -21,8 +21,8 @@ func (_m *MockIMessage) EXPECT() *MockIMessage_Expecter {
 	return &MockIMessage_Expecter{mock: &_m.Mock}
 }
 
-// GeMessageId provides a mock function with given fields:
-func (_m *MockIMessage) GeMessageId() string {
+// GeMessageID provides a mock function with given fields:
+func (_m *MockIMessage) GeMessageID() string {
 	ret := _m.Called()
 
 	var r0 string
@@ -35,29 +35,29 @@ func (_m *MockIMessage) GeMessageId() string {
 	return r0
 }
 
-// MockIMessage_GeMessageId_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GeMessageId'
-type MockIMessage_GeMessageId_Call struct {
+// MockIMessage_GeMessageID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GeMessageID'
+type MockIMessage_GeMessageID_Call struct {
 	*mock.Call
 }
 
-// GeMessageId is a helper method to define mock.On call
-func (_e *MockIMessage_Expecter) GeMessageId() *MockIMessage_GeMessageId_Call {
-	return &MockIMessage_GeMessageId_Call{Call: _e.mock.On("GeMessageId")}
+// GeMessageID is a helper method to define mock.On call
+func (_e *MockIMessage_Expecter) GeMessageID() *MockIMessage_GeMessageID_Call {
+	return &MockIMessage_GeMessageID_Call{Call: _e.mock.On("GeMessageID")}
 }
 
-func (_c *MockIMessage_GeMessageId_Call) Run(run func()) *MockIMessage_GeMessageId_Call {
+func (_c *MockIMessage_GeMessageID_Call) Run(run func()) *MockIMessage_GeMessageID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run()
 	})
 	return _c
 }
 
-func (_c *MockIMessage_GeMessageId_Call) Return(_a0 string) *MockIMessage_GeMessageId_Call {
+func (_c *MockIMessage_GeMessageID_Call) Return(_a0 string) *MockIMessage_GeMessageID_Call {
 	_c.Call.Return(_a0)
 	return _c
 }
 
-func (_c *MockIMessage_GeMessageId_Call) RunAndReturn(run func() string) *MockIMessage_GeMessageId_Call {
+func (_c *MockIMessage_GeMessageID_Call) RunAndReturn(run func() string) *MockIMessage_GeMessageID_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -8,7 +8,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/logrous"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/models"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/zap"
-
 	"go.uber.org/fx"
 )
 
@@ -23,17 +22,20 @@ type applicationBuilder struct {
 func NewApplicationBuilder(environments ...environment.Environment) contracts.ApplicationBuilder {
 	env := environment.ConfigAppEnv(environments...)
 
-	var logger logger.Logger
+	var appLogger logger.Logger
+
 	logoption, err := loggerConfig.ProvideLogConfig(env)
-	if err != nil || logoption == nil {
-		logger = zap.NewZapLogger(logoption, env)
-	} else if logoption.LogType == models.Logrus {
-		logger = logrous.NewLogrusLogger(logoption, env)
-	} else {
-		logger = zap.NewZapLogger(logoption, env)
+
+	switch {
+	case err != nil || logoption == nil:
+		appLogger = zap.NewZapLogger(logoption, env)
+	case logoption.LogType == models.Logrus:
+		appLogger = logrous.NewLogrusLogger(logoption, env)
+	default:
+		appLogger = zap.NewZapLogger(logoption, env)
 	}
 
-	return &applicationBuilder{logger: logger, environment: env}
+	return &applicationBuilder{logger: appLogger, environment: env}
 }
 
 func (a *applicationBuilder) ProvideModule(module fx.Option) {

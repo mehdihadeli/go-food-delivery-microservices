@@ -10,8 +10,7 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/gormdbcontext"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
-
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
@@ -31,10 +30,6 @@ func (c *deleteProductHandler) RegisterHandler() error {
 	return mediatr.RegisterRequestHandler[*DeleteProduct, *mediatr.Unit](
 		c,
 	)
-}
-
-// IsTxRequest for enabling transactions on the mediatr pipeline
-func (c *deleteProductHandler) isTxRequest() {
 }
 
 func (c *deleteProductHandler) Handle(
@@ -60,9 +55,9 @@ func (c *deleteProductHandler) Handle(
 	c.Log.Infow(
 		fmt.Sprintf(
 			"ProductDeleted message with messageId '%s' published to the rabbitmq broker",
-			productDeleted.MessageId,
+			productDeleted.MessageID,
 		),
-		logger.Fields{"MessageId": productDeleted.MessageId},
+		logger.Fields{"MessageId": productDeleted.MessageID},
 	)
 
 	c.Log.Infow(

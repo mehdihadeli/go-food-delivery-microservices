@@ -33,9 +33,9 @@ func (_m *EventStore) EXPECT() *EventStore_Expecter {
 	return &EventStore_Expecter{mock: &_m.Mock}
 }
 
-// AppendEvents provides a mock function with given fields: _a0, expectedVersion, events, ctx
-func (_m *EventStore) AppendEvents(_a0 streamName.StreamName, expectedVersion expectedStreamVersion.ExpectedStreamVersion, events []*models.StreamEvent, ctx context.Context) (*appendResult.AppendEventsResult, error) {
-	ret := _m.Called(_a0, expectedVersion, events, ctx)
+// AppendEvents provides a mock function with given fields: ctx, _a0, expectedVersion, events
+func (_m *EventStore) AppendEvents(ctx context.Context, _a0 streamName.StreamName, expectedVersion expectedStreamVersion.ExpectedStreamVersion, events []*models.StreamEvent) (*appendResult.AppendEventsResult, error) {
+	ret := _m.Called(ctx, _a0, expectedVersion, events)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AppendEvents")
@@ -43,19 +43,19 @@ func (_m *EventStore) AppendEvents(_a0 streamName.StreamName, expectedVersion ex
 
 	var r0 *appendResult.AppendEventsResult
 	var r1 error
-	if rf, ok := ret.Get(0).(func(streamName.StreamName, expectedStreamVersion.ExpectedStreamVersion, []*models.StreamEvent, context.Context) (*appendResult.AppendEventsResult, error)); ok {
-		return rf(_a0, expectedVersion, events, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, streamName.StreamName, expectedStreamVersion.ExpectedStreamVersion, []*models.StreamEvent) (*appendResult.AppendEventsResult, error)); ok {
+		return rf(ctx, _a0, expectedVersion, events)
 	}
-	if rf, ok := ret.Get(0).(func(streamName.StreamName, expectedStreamVersion.ExpectedStreamVersion, []*models.StreamEvent, context.Context) *appendResult.AppendEventsResult); ok {
-		r0 = rf(_a0, expectedVersion, events, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, streamName.StreamName, expectedStreamVersion.ExpectedStreamVersion, []*models.StreamEvent) *appendResult.AppendEventsResult); ok {
+		r0 = rf(ctx, _a0, expectedVersion, events)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*appendResult.AppendEventsResult)
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(streamName.StreamName, expectedStreamVersion.ExpectedStreamVersion, []*models.StreamEvent, context.Context) error); ok {
-		r1 = rf(_a0, expectedVersion, events, ctx)
+	if rf, ok := ret.Get(1).(func(context.Context, streamName.StreamName, expectedStreamVersion.ExpectedStreamVersion, []*models.StreamEvent) error); ok {
+		r1 = rf(ctx, _a0, expectedVersion, events)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -69,17 +69,17 @@ type EventStore_AppendEvents_Call struct {
 }
 
 // AppendEvents is a helper method to define mock.On call
+//   - ctx context.Context
 //   - _a0 streamName.StreamName
 //   - expectedVersion expectedStreamVersion.ExpectedStreamVersion
 //   - events []*models.StreamEvent
-//   - ctx context.Context
-func (_e *EventStore_Expecter) AppendEvents(_a0 interface{}, expectedVersion interface{}, events interface{}, ctx interface{}) *EventStore_AppendEvents_Call {
-	return &EventStore_AppendEvents_Call{Call: _e.mock.On("AppendEvents", _a0, expectedVersion, events, ctx)}
+func (_e *EventStore_Expecter) AppendEvents(ctx interface{}, _a0 interface{}, expectedVersion interface{}, events interface{}) *EventStore_AppendEvents_Call {
+	return &EventStore_AppendEvents_Call{Call: _e.mock.On("AppendEvents", ctx, _a0, expectedVersion, events)}
 }
 
-func (_c *EventStore_AppendEvents_Call) Run(run func(_a0 streamName.StreamName, expectedVersion expectedStreamVersion.ExpectedStreamVersion, events []*models.StreamEvent, ctx context.Context)) *EventStore_AppendEvents_Call {
+func (_c *EventStore_AppendEvents_Call) Run(run func(ctx context.Context, _a0 streamName.StreamName, expectedVersion expectedStreamVersion.ExpectedStreamVersion, events []*models.StreamEvent)) *EventStore_AppendEvents_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(streamName.StreamName), args[1].(expectedStreamVersion.ExpectedStreamVersion), args[2].([]*models.StreamEvent), args[3].(context.Context))
+		run(args[0].(context.Context), args[1].(streamName.StreamName), args[2].(expectedStreamVersion.ExpectedStreamVersion), args[3].([]*models.StreamEvent))
 	})
 	return _c
 }
@@ -89,14 +89,14 @@ func (_c *EventStore_AppendEvents_Call) Return(_a0 *appendResult.AppendEventsRes
 	return _c
 }
 
-func (_c *EventStore_AppendEvents_Call) RunAndReturn(run func(streamName.StreamName, expectedStreamVersion.ExpectedStreamVersion, []*models.StreamEvent, context.Context) (*appendResult.AppendEventsResult, error)) *EventStore_AppendEvents_Call {
+func (_c *EventStore_AppendEvents_Call) RunAndReturn(run func(context.Context, streamName.StreamName, expectedStreamVersion.ExpectedStreamVersion, []*models.StreamEvent) (*appendResult.AppendEventsResult, error)) *EventStore_AppendEvents_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
-// AppendNewEvents provides a mock function with given fields: _a0, events, ctx
-func (_m *EventStore) AppendNewEvents(_a0 streamName.StreamName, events []*models.StreamEvent, ctx context.Context) (*appendResult.AppendEventsResult, error) {
-	ret := _m.Called(_a0, events, ctx)
+// AppendNewEvents provides a mock function with given fields: ctx, _a0, events
+func (_m *EventStore) AppendNewEvents(ctx context.Context, _a0 streamName.StreamName, events []*models.StreamEvent) (*appendResult.AppendEventsResult, error) {
+	ret := _m.Called(ctx, _a0, events)
 
 	if len(ret) == 0 {
 		panic("no return value specified for AppendNewEvents")
@@ -104,19 +104,19 @@ func (_m *EventStore) AppendNewEvents(_a0 streamName.StreamName, events []*model
 
 	var r0 *appendResult.AppendEventsResult
 	var r1 error
-	if rf, ok := ret.Get(0).(func(streamName.StreamName, []*models.StreamEvent, context.Context) (*appendResult.AppendEventsResult, error)); ok {
-		return rf(_a0, events, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, streamName.StreamName, []*models.StreamEvent) (*appendResult.AppendEventsResult, error)); ok {
+		return rf(ctx, _a0, events)
 	}
-	if rf, ok := ret.Get(0).(func(streamName.StreamName, []*models.StreamEvent, context.Context) *appendResult.AppendEventsResult); ok {
-		r0 = rf(_a0, events, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, streamName.StreamName, []*models.StreamEvent) *appendResult.AppendEventsResult); ok {
+		r0 = rf(ctx, _a0, events)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*appendResult.AppendEventsResult)
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(streamName.StreamName, []*models.StreamEvent, context.Context) error); ok {
-		r1 = rf(_a0, events, ctx)
+	if rf, ok := ret.Get(1).(func(context.Context, streamName.StreamName, []*models.StreamEvent) error); ok {
+		r1 = rf(ctx, _a0, events)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -130,16 +130,16 @@ type EventStore_AppendNewEvents_Call struct {
 }
 
 // AppendNewEvents is a helper method to define mock.On call
+//   - ctx context.Context
 //   - _a0 streamName.StreamName
 //   - events []*models.StreamEvent
-//   - ctx context.Context
-func (_e *EventStore_Expecter) AppendNewEvents(_a0 interface{}, events interface{}, ctx interface{}) *EventStore_AppendNewEvents_Call {
-	return &EventStore_AppendNewEvents_Call{Call: _e.mock.On("AppendNewEvents", _a0, events, ctx)}
+func (_e *EventStore_Expecter) AppendNewEvents(ctx interface{}, _a0 interface{}, events interface{}) *EventStore_AppendNewEvents_Call {
+	return &EventStore_AppendNewEvents_Call{Call: _e.mock.On("AppendNewEvents", ctx, _a0, events)}
 }
 
-func (_c *EventStore_AppendNewEvents_Call) Run(run func(_a0 streamName.StreamName, events []*models.StreamEvent, ctx context.Context)) *EventStore_AppendNewEvents_Call {
+func (_c *EventStore_AppendNewEvents_Call) Run(run func(ctx context.Context, _a0 streamName.StreamName, events []*models.StreamEvent)) *EventStore_AppendNewEvents_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(streamName.StreamName), args[1].([]*models.StreamEvent), args[2].(context.Context))
+		run(args[0].(context.Context), args[1].(streamName.StreamName), args[2].([]*models.StreamEvent))
 	})
 	return _c
 }
@@ -149,7 +149,7 @@ func (_c *EventStore_AppendNewEvents_Call) Return(_a0 *appendResult.AppendEvents
 	return _c
 }
 
-func (_c *EventStore_AppendNewEvents_Call) RunAndReturn(run func(streamName.StreamName, []*models.StreamEvent, context.Context) (*appendResult.AppendEventsResult, error)) *EventStore_AppendNewEvents_Call {
+func (_c *EventStore_AppendNewEvents_Call) RunAndReturn(run func(context.Context, streamName.StreamName, []*models.StreamEvent) (*appendResult.AppendEventsResult, error)) *EventStore_AppendNewEvents_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -564,9 +564,9 @@ func (_c *EventStore_ReadEventsWithMaxCount_Call) RunAndReturn(run func(streamNa
 	return _c
 }
 
-// StreamExists provides a mock function with given fields: _a0, ctx
-func (_m *EventStore) StreamExists(_a0 streamName.StreamName, ctx context.Context) (bool, error) {
-	ret := _m.Called(_a0, ctx)
+// StreamExists provides a mock function with given fields: ctx, _a0
+func (_m *EventStore) StreamExists(ctx context.Context, _a0 streamName.StreamName) (bool, error) {
+	ret := _m.Called(ctx, _a0)
 
 	if len(ret) == 0 {
 		panic("no return value specified for StreamExists")
@@ -574,17 +574,17 @@ func (_m *EventStore) StreamExists(_a0 streamName.StreamName, ctx context.Contex
 
 	var r0 bool
 	var r1 error
-	if rf, ok := ret.Get(0).(func(streamName.StreamName, context.Context) (bool, error)); ok {
-		return rf(_a0, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, streamName.StreamName) (bool, error)); ok {
+		return rf(ctx, _a0)
 	}
-	if rf, ok := ret.Get(0).(func(streamName.StreamName, context.Context) bool); ok {
-		r0 = rf(_a0, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, streamName.StreamName) bool); ok {
+		r0 = rf(ctx, _a0)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 
-	if rf, ok := ret.Get(1).(func(streamName.StreamName, context.Context) error); ok {
-		r1 = rf(_a0, ctx)
+	if rf, ok := ret.Get(1).(func(context.Context, streamName.StreamName) error); ok {
+		r1 = rf(ctx, _a0)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -598,15 +598,15 @@ type EventStore_StreamExists_Call struct {
 }
 
 // StreamExists is a helper method to define mock.On call
-//   - _a0 streamName.StreamName
 //   - ctx context.Context
-func (_e *EventStore_Expecter) StreamExists(_a0 interface{}, ctx interface{}) *EventStore_StreamExists_Call {
-	return &EventStore_StreamExists_Call{Call: _e.mock.On("StreamExists", _a0, ctx)}
+//   - _a0 streamName.StreamName
+func (_e *EventStore_Expecter) StreamExists(ctx interface{}, _a0 interface{}) *EventStore_StreamExists_Call {
+	return &EventStore_StreamExists_Call{Call: _e.mock.On("StreamExists", ctx, _a0)}
 }
 
-func (_c *EventStore_StreamExists_Call) Run(run func(_a0 streamName.StreamName, ctx context.Context)) *EventStore_StreamExists_Call {
+func (_c *EventStore_StreamExists_Call) Run(run func(ctx context.Context, _a0 streamName.StreamName)) *EventStore_StreamExists_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(streamName.StreamName), args[1].(context.Context))
+		run(args[0].(context.Context), args[1].(streamName.StreamName))
 	})
 	return _c
 }
@@ -616,7 +616,7 @@ func (_c *EventStore_StreamExists_Call) Return(_a0 bool, _a1 error) *EventStore_
 	return _c
 }
 
-func (_c *EventStore_StreamExists_Call) RunAndReturn(run func(streamName.StreamName, context.Context) (bool, error)) *EventStore_StreamExists_Call {
+func (_c *EventStore_StreamExists_Call) RunAndReturn(run func(context.Context, streamName.StreamName) (bool, error)) *EventStore_StreamExists_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -687,7 +687,8 @@ func (_c *EventStore_TruncateStream_Call) RunAndReturn(run func(streamName.Strea
 func NewEventStore(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *EventStore {
+},
+) *EventStore {
 	mock := &EventStore{}
 	mock.Mock.Test(t)
 

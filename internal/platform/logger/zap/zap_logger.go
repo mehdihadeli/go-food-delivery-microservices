@@ -9,10 +9,19 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	config2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/models"
-
 	"github.com/uptrace/opentelemetry-go-extra/otelzap"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
+)
+
+// Encoder key names used in log output.
+const (
+	keyService = "[SERVICE]"
+	keyTime    = "[TIME]"
+	keyLevel   = "[LEVEL]"
+	keyCaller  = "[CALLER]"
+	keyLine    = "[LINE]"
+	keyMessage = "[MESSAGE]"
 )
 
 type zapLogger struct {
@@ -22,7 +31,7 @@ type zapLogger struct {
 	logOptions  *config2.LogOptions
 }
 
-type ZapLogger interface {
+type Logger interface {
 	logger.Logger
 	InternalLogger() *zap.Logger
 	DPanic(args ...interface{})
@@ -30,21 +39,31 @@ type ZapLogger interface {
 	Sync() error
 }
 
-// For mapping config logger
-var loggerLevelMap = map[string]zapcore.Level{
-	"debug": zapcore.DebugLevel,
-	"info":  zapcore.InfoLevel,
-	"warn":  zapcore.WarnLevel,
-	"error": zapcore.ErrorLevel,
-	"panic": zapcore.PanicLevel,
-	"fatal": zapcore.FatalLevel,
+// For mapping config logger.
+func zapLevelFromString(level string) (zapcore.Level, bool) {
+	switch level {
+	case "debug":
+		return zapcore.DebugLevel, true
+	case "info":
+		return zapcore.InfoLevel, true
+	case "warn":
+		return zapcore.WarnLevel, true
+	case "error":
+		return zapcore.ErrorLevel, true
+	case "panic":
+		return zapcore.PanicLevel, true
+	case "fatal":
+		return zapcore.FatalLevel, true
+	default:
+		return 0, false
+	}
 }
 
-// NewZapLogger create new zap logger
+// NewZapLogger create new zap logger.
 func NewZapLogger(
 	cfg *config2.LogOptions,
 	env environment.Environment,
-) ZapLogger {
+) Logger {
 	zapLogger := &zapLogger{level: cfg.LogLevel, logOptions: cfg}
 	zapLogger.initLogger(env)
 
@@ -56,7 +75,7 @@ func (l *zapLogger) InternalLogger() *zap.Logger {
 }
 
 func (l *zapLogger) getLoggerLevel() zapcore.Level {
-	level, exist := loggerLevelMap[l.level]
+	level, exist := zapLevelFromString(l.level)
 	if !exist {
 		return zapcore.DebugLevel
 	}
@@ -64,23 +83,25 @@ func (l *zapLogger) getLoggerLevel() zapcore.Level {
 	return level
 }
 
-// InitLogger Init logger
+// InitLogger Init logger.
 func (l *zapLogger) initLogger(env environment.Environment) {
 	logLevel := l.getLoggerLevel()
 
 	logWriter := zapcore.AddSync(os.Stdout)
 
-	var encoderCfg zapcore.EncoderConfig
-	var encoder zapcore.Encoder
+	var (
+		encoderCfg zapcore.EncoderConfig
+		encoder    zapcore.Encoder
+	)
 
 	if env.IsProduction() {
 		encoderCfg = zap.NewProductionEncoderConfig()
-		encoderCfg.NameKey = "[SERVICE]"
-		encoderCfg.TimeKey = "[TIME]"
-		encoderCfg.LevelKey = "[LEVEL]"
-		encoderCfg.FunctionKey = "[CALLER]"
-		encoderCfg.CallerKey = "[LINE]"
-		encoderCfg.MessageKey = "[MESSAGE]"
+		encoderCfg.NameKey = keyService
+		encoderCfg.TimeKey = keyTime
+		encoderCfg.LevelKey = keyLevel
+		encoderCfg.FunctionKey = keyCaller
+		encoderCfg.CallerKey = keyLine
+		encoderCfg.MessageKey = keyMessage
 		encoderCfg.EncodeTime = zapcore.ISO8601TimeEncoder
 		encoderCfg.EncodeLevel = zapcore.CapitalLevelEncoder
 		encoderCfg.EncodeCaller = zapcore.ShortCallerEncoder
@@ -89,12 +110,12 @@ func (l *zapLogger) initLogger(env environment.Environment) {
 		encoder = zapcore.NewJSONEncoder(encoderCfg)
 	} else {
 		encoderCfg = zap.NewDevelopmentEncoderConfig()
-		encoderCfg.NameKey = "[SERVICE]"
-		encoderCfg.TimeKey = "[TIME]"
-		encoderCfg.LevelKey = "[LEVEL]"
-		encoderCfg.FunctionKey = "[CALLER]"
-		encoderCfg.CallerKey = "[LINE]"
-		encoderCfg.MessageKey = "[MESSAGE]"
+		encoderCfg.NameKey = keyService
+		encoderCfg.TimeKey = keyTime
+		encoderCfg.LevelKey = keyLevel
+		encoderCfg.FunctionKey = keyCaller
+		encoderCfg.CallerKey = keyLine
+		encoderCfg.MessageKey = keyMessage
 		encoderCfg.EncodeTime = zapcore.ISO8601TimeEncoder
 		encoderCfg.EncodeName = zapcore.FullNameEncoder
 		encoderCfg.EncodeDuration = zapcore.StringDurationEncoder
@@ -109,19 +130,18 @@ func (l *zapLogger) initLogger(env environment.Environment) {
 	var options []zap.Option
 
 	if l.logOptions.CallerEnabled {
-		options = append(options, zap.AddCaller())
-		options = append(options, zap.AddCallerSkip(1))
+		options = append(options, zap.AddCaller(), zap.AddCallerSkip(1))
 	}
 
-	logger := zap.New(core, options...)
+	zapLog := zap.New(core, options...)
 
 	if l.logOptions.EnableTracing {
 		// add logs as events to tracing
-		logger = otelzap.New(logger).Logger
+		zapLog = otelzap.New(zapLog).Logger
 	}
 
-	l.logger = logger
-	l.sugarLogger = logger.Sugar()
+	l.logger = zapLog
+	l.sugarLogger = zapLog.Sugar()
 }
 
 func (l *zapLogger) Configure(cfg func(internalLog interface{})) {
@@ -132,7 +152,7 @@ func (l *zapLogger) LogType() models.LogType {
 	return models.Zap
 }
 
-// WithName add logger microservice name
+// WithName add logger microservice name.
 func (l *zapLogger) WithName(name string) {
 	l.logger = l.logger.Named(name)
 	l.sugarLogger = l.sugarLogger.Named(name)
@@ -143,7 +163,7 @@ func (l *zapLogger) Debug(args ...interface{}) {
 	l.sugarLogger.Debug(args...)
 }
 
-// Debugf uses fmt.Sprintf to log a templated message
+// Debugf uses fmt.Sprintf to log a templated message.
 func (l *zapLogger) Debugf(template string, args ...interface{}) {
 	l.sugarLogger.Debugf(template, args...)
 }
@@ -153,7 +173,7 @@ func (l *zapLogger) Debugw(msg string, fields logger.Fields) {
 	l.logger.Debug(msg, zapFields...)
 }
 
-// Info uses fmt.Sprint to construct and log a message
+// Info uses fmt.Sprint to construct and log a message.
 func (l *zapLogger) Info(args ...interface{}) {
 	l.sugarLogger.Info(args...)
 }
@@ -169,7 +189,7 @@ func (l *zapLogger) Infow(msg string, fields logger.Fields) {
 	l.logger.Info(msg, zapFields...)
 }
 
-// Printf uses fmt.Sprintf to log a templated message
+// Printf uses fmt.Sprintf to log a templated message.
 func (l *zapLogger) Printf(template string, args ...interface{}) {
 	l.sugarLogger.Infof(template, args...)
 }
@@ -225,7 +245,7 @@ func (l *zapLogger) Panic(args ...interface{}) {
 	l.sugarLogger.Panic(args...)
 }
 
-// Panicf uses fmt.Sprintf to log a templated message, then panics
+// Panicf uses fmt.Sprintf to log a templated message, then panics.
 func (l *zapLogger) Panicf(template string, args ...interface{}) {
 	l.sugarLogger.Panicf(template, args...)
 }
@@ -240,27 +260,28 @@ func (l *zapLogger) Fatalf(template string, args ...interface{}) {
 	l.sugarLogger.Fatalf(template, args...)
 }
 
-// Sync flushes any buffered log entries
+// Sync flushes any buffered log entries.
 func (l *zapLogger) Sync() error {
 	go func() {
 		err := l.logger.Sync()
 		if err != nil {
 			l.logger.Error("error while syncing", zap.Error(err))
 		}
-	}() // nolint: errcheck
+	}()
+
 	return l.sugarLogger.Sync()
 }
 
 func (l *zapLogger) GrpcMiddlewareAccessLogger(
 	method string,
-	time time.Duration,
+	duration time.Duration,
 	metaData map[string][]string,
 	err error,
 ) {
 	l.Info(
 		constants.GRPC,
 		zap.String(constants.METHOD, method),
-		zap.Duration(constants.TIME, time),
+		zap.Duration(constants.TIME, duration),
 		zap.Any(constants.METADATA, metaData),
 		zap.Error(err),
 	)
@@ -269,7 +290,7 @@ func (l *zapLogger) GrpcMiddlewareAccessLogger(
 func (l *zapLogger) GrpcClientInterceptorLogger(
 	method string,
 	req, reply interface{},
-	time time.Duration,
+	duration time.Duration,
 	metaData map[string][]string,
 	err error,
 ) {
@@ -278,7 +299,7 @@ func (l *zapLogger) GrpcClientInterceptorLogger(
 		zap.String(constants.METHOD, method),
 		zap.Any(constants.REQUEST, req),
 		zap.Any(constants.REPLY, reply),
-		zap.Duration(constants.TIME, time),
+		zap.Duration(constants.TIME, duration),
 		zap.Any(constants.METADATA, metaData),
 		zap.Error(err),
 	)

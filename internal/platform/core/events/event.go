@@ -4,12 +4,11 @@ import (
 	"time"
 
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
 	uuid "github.com/satori/go.uuid"
 )
 
 type IEvent interface {
-	GetEventId() uuid.UUID
+	GetEventID() uuid.UUID
 	GetOccurredOn() time.Time
 	// GetEventTypeName get short type name of the event - we use event short type name instead of full type name because this event in other receiver packages could have different package name
 	GetEventTypeName() string
@@ -17,21 +16,21 @@ type IEvent interface {
 }
 
 type Event struct {
-	EventId    uuid.UUID `json:"event_id"`
+	EventID    uuid.UUID `json:"event_id"`
 	EventType  string    `json:"event_type"`
 	OccurredOn time.Time `json:"occurred_on"`
 }
 
 func NewEvent(eventType string) *Event {
 	return &Event{
-		EventId:    uuid.NewV4(),
+		EventID:    uuid.NewV4(),
 		OccurredOn: time.Now(),
 		EventType:  eventType,
 	}
 }
 
-func (e *Event) GetEventId() uuid.UUID {
-	return e.EventId
+func (e *Event) GetEventID() uuid.UUID {
+	return e.EventID
 }
 
 func (e *Event) GetEventType() string {

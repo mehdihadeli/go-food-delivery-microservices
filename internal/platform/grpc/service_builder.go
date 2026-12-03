@@ -4,20 +4,20 @@ import (
 	"google.golang.org/grpc"
 )
 
-type GrpcServiceBuilder struct {
+type ServiceBuilder struct {
 	server *grpc.Server
 }
 
-func NewGrpcServiceBuilder(server *grpc.Server) *GrpcServiceBuilder {
-	return &GrpcServiceBuilder{server: server}
+func NewServiceBuilder(server *grpc.Server) *ServiceBuilder {
+	return &ServiceBuilder{server: server}
 }
 
-func (r *GrpcServiceBuilder) RegisterRoutes(builder func(s *grpc.Server)) *GrpcServiceBuilder {
+func (r *ServiceBuilder) RegisterRoutes(builder func(s *grpc.Server)) *ServiceBuilder {
 	builder(r.server)
 
 	return r
 }
 
-func (r *GrpcServiceBuilder) Build() *grpc.Server {
+func (r *ServiceBuilder) Build() *grpc.Server {
 	return r.server
 }

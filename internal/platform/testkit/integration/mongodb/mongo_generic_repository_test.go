@@ -6,6 +6,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/brianvoe/gofakeit/v6"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/data"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	defaultLogger "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/defaultlogger"
@@ -14,8 +15,6 @@ import (
 	repository "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mongodb/repository"
 	mongocontainer "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/testcontainer/mongo"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
-
-	"github.com/brianvoe/gofakeit/v6"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
@@ -67,21 +66,24 @@ func (c *mongoGenericRepositoryTest) SetupSuite() {
 	c.Require().NoError(err)
 	c.mongoClient = mongoClient
 
+	m := mapper.NewMapper()
 	c.productRepository = repository.NewGenericMongoRepository[*ProductMongo](
 		mongoClient,
 		c.databaseName,
 		c.collectionName,
+		m,
 	)
 	c.productRepositoryWithDataModel = repository.NewGenericMongoRepositoryWithDataModel[*ProductMongo, *Product](
 		mongoClient,
 		c.databaseName,
 		c.collectionName,
+		m,
 	)
 
-	err = mapper.CreateMap[*ProductMongo, *Product]()
+	err = mapper.CreateMap[*ProductMongo, *Product](m)
 	c.Require().NoError(err)
 
-	err = mapper.CreateMap[*Product, *ProductMongo]()
+	err = mapper.CreateMap[*Product, *ProductMongo](m)
 	c.Require().NoError(err)
 }
 
@@ -113,7 +115,7 @@ func (c *mongoGenericRepositoryTest) Test_Add() {
 	id, err := uuid.FromString(product.ID)
 	c.Require().NoError(err)
 
-	p, err := c.productRepository.GetById(ctx, id)
+	p, err := c.productRepository.GetByID(ctx, id)
 	c.Require().NoError(err)
 
 	c.Assert().NotNil(p)
@@ -137,7 +139,7 @@ func (c *mongoGenericRepositoryTest) Test_Add_With_Data_Model() {
 	id, err := uuid.FromString(product.ID)
 	c.Require().NoError(err)
 
-	p, err := c.productRepository.GetById(ctx, id)
+	p, err := c.productRepository.GetByID(ctx, id)
 	c.Require().NoError(err)
 
 	c.Assert().NotNil(p)
@@ -174,7 +176,7 @@ func (c *mongoGenericRepositoryTest) Test_Get_By_Id() {
 	for _, s := range testCases {
 		c.T().Run(s.Name, func(t *testing.T) {
 			t.Parallel()
-			res, err := c.productRepository.GetById(ctx, s.ProductId)
+			res, err := c.productRepository.GetByID(ctx, s.ProductId)
 			if s.ExpectResult == nil {
 				assert.Error(t, err)
 				assert.True(t, customErrors.IsNotFoundError(err))
@@ -221,7 +223,7 @@ func (c *mongoGenericRepositoryTest) Test_Get_By_Id_With_Data_Model() {
 	for _, s := range testCases {
 		c.T().Run(s.Name, func(t *testing.T) {
 			t.Parallel()
-			res, err := c.productRepositoryWithDataModel.GetById(
+			res, err := c.productRepositoryWithDataModel.GetByID(
 				ctx,
 				s.ProductId,
 			)
@@ -364,7 +366,7 @@ func (c *mongoGenericRepositoryTest) Test_Update() {
 	id, err := uuid.FromString(product.ID)
 	c.Require().NoError(err)
 
-	single, err := c.productRepository.GetById(ctx, id)
+	single, err := c.productRepository.GetByID(ctx, id)
 	c.Require().NoError(err)
 
 	c.Assert().NotNil(single)
@@ -389,7 +391,7 @@ func (c *mongoGenericRepositoryTest) Test_Update_With_Data_Model() {
 	id, err := uuid.FromString(product.ID)
 	c.Require().NoError(err)
 
-	single, err := c.productRepositoryWithDataModel.GetById(ctx, id)
+	single, err := c.productRepositoryWithDataModel.GetByID(ctx, id)
 	c.Require().NoError(err)
 
 	c.Assert().NotNil(single)
@@ -410,7 +412,7 @@ func (c *mongoGenericRepositoryTest) Test_Delete() {
 	err = c.productRepository.Delete(ctx, id)
 	c.Require().NoError(err)
 
-	single, err := c.productRepository.GetById(ctx, id)
+	single, err := c.productRepository.GetByID(ctx, id)
 	c.Assert().Nil(single)
 }
 
@@ -434,7 +436,7 @@ func (c *mongoGenericRepositoryTest) Test_Delete() {
 //		return
 //	}
 //
-//	single, err := repository.GetById(ctx, id)
+//	single, err := repository.GetByID(ctx, id)
 //	assert.Nil(t, single)
 //}
 //

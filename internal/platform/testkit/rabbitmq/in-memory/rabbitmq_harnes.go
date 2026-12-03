@@ -11,7 +11,7 @@ import (
 type RabbitmqInMemoryHarnesses struct {
 	publishedMessage []types.IMessage
 	consumedMessage  []types.IMessage
-	consumerHandlers map[types.IMessage][]consumer2.ConsumerHandler
+	consumerHandlers map[types.IMessage][]consumer2.Handler
 }
 
 func NewRabbitmqInMemoryHarnesses() *RabbitmqInMemoryHarnesses {
@@ -24,6 +24,7 @@ func (r *RabbitmqInMemoryHarnesses) PublishMessage(
 	meta metadata.Metadata,
 ) error {
 	r.publishedMessage = append(r.publishedMessage, message)
+
 	return nil
 }
 
@@ -34,34 +35,36 @@ func (r *RabbitmqInMemoryHarnesses) PublishMessageWithTopicName(
 	topicOrExchangeName string,
 ) error {
 	r.publishedMessage = append(r.publishedMessage, message)
+
 	return nil
 }
 
-func (r *RabbitmqInMemoryHarnesses) IsProduced(f func(message types.IMessage)) {
+func (r *RabbitmqInMemoryHarnesses) IsProduced(_ func(message types.IMessage)) {
 }
 
-func (r *RabbitmqInMemoryHarnesses) AddMessageConsumedHandler(f func(message types.IMessage)) {
+func (r *RabbitmqInMemoryHarnesses) AddMessageConsumedHandler(_ func(message types.IMessage)) {
 }
 
-func (r *RabbitmqInMemoryHarnesses) Start(ctx context.Context) error {
+func (r *RabbitmqInMemoryHarnesses) Start(_ context.Context) error {
 	return nil
 }
 
-func (r *RabbitmqInMemoryHarnesses) Stop(ctx context.Context) error {
+func (r *RabbitmqInMemoryHarnesses) Stop(_ context.Context) error {
 	return nil
 }
 
 func (r *RabbitmqInMemoryHarnesses) ConnectConsumerHandler(
 	messageType types.IMessage,
-	consumerHandler consumer2.ConsumerHandler,
+	consumerHandler consumer2.Handler,
 ) error {
 	r.consumerHandlers[messageType] = append(r.consumerHandlers[messageType], consumerHandler)
+
 	return nil
 }
 
 func (r *RabbitmqInMemoryHarnesses) ConnectConsumer(
-	messageType types.IMessage,
-	consumer consumer2.Consumer,
+	_ types.IMessage,
+	_ consumer2.Consumer,
 ) error {
 	return nil
 }

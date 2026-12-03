@@ -11,7 +11,6 @@ import (
 	customAttribute "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/attribute"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/utils"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
 	"github.com/mehdihadeli/go-mediatr"
 	"go.opentelemetry.io/otel/attribute"
 )
@@ -25,7 +24,7 @@ func NewMediatorTracingPipeline(
 	appTracer tracing.AppTracer,
 	opts ...Option,
 ) mediatr.PipelineBehavior {
-	cfg := defaultConfig
+	cfg := newDefaultConfig()
 	for _, opt := range opts {
 		opt.apply(cfg)
 	}
@@ -44,30 +43,30 @@ func (r *mediatorTracingPipeline) Handle(
 	requestName := typeMapper.GetSnakeTypeName(request)
 
 	componentName := components.RequestHandler
-	requestNameTag := telemetrytags.App.RequestName
-	requestTag := telemetrytags.App.Request
-	requestResultNameTag := telemetrytags.App.RequestResultName
-	requestResultTag := telemetrytags.App.RequestResult
+	requestNameTag := telemetrytags.App().RequestName
+	requestTag := telemetrytags.App().Request
+	requestResultNameTag := telemetrytags.App().RequestResultName
+	requestResultTag := telemetrytags.App().RequestResult
 
 	switch {
 	case strings.Contains(typeMapper.GetPackageName(request), "command") || strings.Contains(typeMapper.GetPackageName(request), "commands"):
 		componentName = components.CommandHandler
-		requestNameTag = telemetrytags.App.CommandName
-		requestTag = telemetrytags.App.Command
-		requestResultNameTag = telemetrytags.App.CommandResultName
-		requestResultTag = telemetrytags.App.CommandResult
+		requestNameTag = telemetrytags.App().CommandName
+		requestTag = telemetrytags.App().Command
+		requestResultNameTag = telemetrytags.App().CommandResultName
+		requestResultTag = telemetrytags.App().CommandResult
 	case strings.Contains(typeMapper.GetPackageName(request), "query") || strings.Contains(typeMapper.GetPackageName(request), "queries"):
 		componentName = components.QueryHandler
-		requestNameTag = telemetrytags.App.QueryName
-		requestTag = telemetrytags.App.Query
-		requestResultNameTag = telemetrytags.App.QueryResultName
-		requestResultTag = telemetrytags.App.QueryResult
+		requestNameTag = telemetrytags.App().QueryName
+		requestTag = telemetrytags.App().Query
+		requestResultNameTag = telemetrytags.App().QueryResultName
+		requestResultTag = telemetrytags.App().QueryResult
 	case strings.Contains(typeMapper.GetPackageName(request), "event") || strings.Contains(typeMapper.GetPackageName(request), "events"):
 		componentName = components.EventHandler
-		requestNameTag = telemetrytags.App.EventName
-		requestTag = telemetrytags.App.Event
-		requestResultNameTag = telemetrytags.App.EventResultName
-		requestResultTag = telemetrytags.App.EventResult
+		requestNameTag = telemetrytags.App().EventName
+		requestTag = telemetrytags.App().Event
+		requestResultNameTag = telemetrytags.App().EventResultName
+		requestResultTag = telemetrytags.App().EventResult
 	}
 
 	operationName := fmt.Sprintf("%s_handler", requestName)

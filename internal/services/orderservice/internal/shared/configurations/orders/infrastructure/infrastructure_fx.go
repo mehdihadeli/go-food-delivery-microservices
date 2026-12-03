@@ -1,6 +1,7 @@
 package ordersinfrastructure
 
 import (
+	"github.com/go-playground/validator"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/elasticsearch"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/eventstroredb"
@@ -14,8 +15,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/configurations"
 	rabbitmq2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/configurations/rabbitmq"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/orderparams"
-
-	"github.com/go-playground/validator"
 	"go.uber.org/fx"
 )
 
@@ -24,11 +23,11 @@ import (
 var Module = fx.Module(
 	"infrastructurefx",
 	// Modules
-	core.Module,
-	customEcho.Module,
-	grpc.Module,
+	core.Module(),
+	customEcho.Module(),
+	grpc.Module(),
 	mongodb.Module,
-	elasticsearch.Module,
+	elasticsearch.Module(),
 	eventstroredb.ModuleFunc(
 		func(params orderparams.OrderProjectionParams) eventstroredb.ProjectionBuilderFuc {
 			return func(builder eventstroredb.ProjectionsBuilder) {
@@ -43,9 +42,9 @@ var Module = fx.Module(
 			}
 		},
 	),
-	health.Module,
-	tracing.Module,
-	metrics.Module,
+	health.Module(),
+	tracing.Module(),
+	metrics.Module(),
 
 	// Other provides
 	fx.Provide(validator.New),

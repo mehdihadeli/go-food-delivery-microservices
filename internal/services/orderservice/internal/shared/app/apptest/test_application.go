@@ -5,8 +5,7 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/test"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/app"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders"
-
+	ordersconfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders"
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxtest"
 )

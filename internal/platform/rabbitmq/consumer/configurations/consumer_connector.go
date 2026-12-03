@@ -6,7 +6,7 @@ import (
 )
 
 type RabbitMQConsumerConnector interface {
-	consumer.ConsumerConnector
+	consumer.Connector
 	// ConnectRabbitMQConsumer Add a new consumer to existing message type consumers. if there is no consumer, will create a new consumer for the message type
 	ConnectRabbitMQConsumer(
 		messageType types.IMessage,

@@ -3,9 +3,8 @@ package errors
 import (
 	"fmt"
 
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-
 	"emperror.dev/errors"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 )
 
 type deleteStreamError struct {
@@ -17,12 +16,11 @@ type DeleteStreamError interface {
 	IsDeleteStreamError() bool
 }
 
-func NewDeleteStreamError(err error, streamId string) error {
-	internal := customErrors.NewInternalServerErrorWrap(err, fmt.Sprintf("unable to delete stream %s", streamId))
-	customErr := customErrors.GetCustomError(internal)
+func NewDeleteStreamError(err error, streamID string) error {
+	internal := customErrors.NewInternalServerErrorWrap(err, fmt.Sprintf("unable to delete stream %s", streamID))
 
 	br := &deleteStreamError{
-		InternalServerError: customErr.(customErrors.InternalServerError),
+		InternalServerError: internal,
 	}
 
 	return errors.WithStackIf(br)

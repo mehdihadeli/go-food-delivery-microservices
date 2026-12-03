@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core"
@@ -17,11 +18,8 @@ import (
 	defaultLogger "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/defaultlogger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/external/fxlog"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/zap"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/helpers/gormextensions"
-
-	"emperror.dev/errors"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/fx"
@@ -74,10 +72,10 @@ func (c *postgresMessageServiceTest) SetupTest() {
 	app := fxtest.New(
 		c.T(),
 		config.ModuleFunc(environment.Test),
-		zap.Module,
-		fxlog.FxLogger,
-		core.Module,
-		postgresgorm.Module,
+		zap.Module(),
+		fxlog.FxLogger(),
+		core.Module(),
+		postgresgorm.Module(),
 		fx.Decorate(
 			func(cfg *postgresgorm.GormOptions) (*postgresgorm.GormOptions, error) {
 				// using sql-lite with a database file
@@ -92,7 +90,7 @@ func (c *postgresMessageServiceTest) SetupTest() {
 	).RequireStart()
 
 	c.dbContext = gormDBContext
-	c.dbFilePath = gormOptions.Dns()
+	c.dbFilePath = gormOptions.DNS()
 	c.app = app
 
 	c.initDB()
@@ -101,8 +99,6 @@ func (c *postgresMessageServiceTest) SetupTest() {
 func (c *postgresMessageServiceTest) TearDownTest() {
 	err := c.cleanupDB()
 	c.Require().NoError(err)
-
-	mapper.ClearMappings()
 
 	c.app.RequireStop()
 }
@@ -151,7 +147,7 @@ func (c *postgresMessageServiceTest) Test_Add() {
 
 	c.Require().NoError(err)
 
-	m, err := c.messagingRepository.GetById(c.ctx, message.ID)
+	m, err := c.messagingRepository.GetByID(c.ctx, message.ID)
 	if err != nil {
 		return
 	}

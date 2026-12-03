@@ -6,13 +6,13 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 )
 
-func ConfigureProductsMappings() error {
-	err := mapper.CreateMap[*productmodels.Product, *productdtos.ProductDto]()
+func ConfigureProductsMappings(m *mapper.Mapper) error {
+	err := mapper.CreateMap[*productmodels.Product, *productdtos.ProductDto](m)
 	if err != nil {
 		return err
 	}
 
-	err = mapper.CreateMap[*productmodels.Product, *productmodels.Product]()
+	err = mapper.CreateMap[*productmodels.Product, *productmodels.Product](m)
 	if err != nil {
 		return err
 	}

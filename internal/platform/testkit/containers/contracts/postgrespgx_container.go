@@ -12,6 +12,6 @@ type PostgresPgxContainer interface {
 		ctx context.Context,
 		t *testing.T,
 		options ...*PostgresContainerOptions,
-	) (*postgres.PostgresPgxOptions, error)
+	) (*postgres.PgxOptions, error)
 	Cleanup(ctx context.Context) error
 }

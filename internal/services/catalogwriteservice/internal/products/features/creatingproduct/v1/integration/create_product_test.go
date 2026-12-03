@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/brianvoe/gofakeit/v6"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/hypothesis"
@@ -15,13 +16,10 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/creatingproduct/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
-
-	"github.com/brianvoe/gofakeit/v6"
 	"github.com/mehdihadeli/go-mediatr"
-	uuid "github.com/satori/go.uuid"
-
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
+	uuid "github.com/satori/go.uuid"
 )
 
 var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
@@ -51,7 +49,7 @@ var _ = Describe("Creating Product Feature", func() {
 		integrationFixture.SetupTest()
 
 		// child hook codes should be here
-		id = integrationFixture.Items[0].Id
+		id = integrationFixture.Items[0].ID
 	})
 
 	_ = AfterEach(func() {
@@ -121,7 +119,7 @@ var _ = Describe("Creating Product Feature", func() {
 						It(
 							"Should be able to retrieve the product from the database",
 							func() {
-								createdProduct, err = integrationFixture.ProductRepository.GetProductById(
+								createdProduct, err = integrationFixture.ProductRepository.GetProductByID(
 									ctx,
 									result.ProductID,
 								)

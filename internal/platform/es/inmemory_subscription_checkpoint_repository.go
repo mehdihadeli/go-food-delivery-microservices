@@ -14,19 +14,21 @@ func NewInMemorySubscriptionCheckpointRepository() contracts.SubscriptionCheckpo
 	return &inMemorySubscriptionCheckpointRepository{checkpoints: make(map[string]uint64)}
 }
 
-func (i inMemorySubscriptionCheckpointRepository) Load(subscriptionId string, ctx context.Context) (uint64, error) {
-	checkpoint := i.checkpoints[subscriptionId]
+func (i inMemorySubscriptionCheckpointRepository) Load(_ context.Context, subscriptionID string) (uint64, error) {
+	checkpoint := i.checkpoints[subscriptionID]
 	if checkpoint == 0 {
 		return 0, nil
 	}
+
 	return checkpoint, nil
 }
 
 func (i inMemorySubscriptionCheckpointRepository) Store(
-	subscriptionId string,
+	_ context.Context,
+	subscriptionID string,
 	position uint64,
-	ctx context.Context,
 ) error {
-	i.checkpoints[subscriptionId] = position
+	i.checkpoints[subscriptionID] = position
+
 	return nil
 }

@@ -3,10 +3,10 @@ package grpcerrors
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"time"
 
 	defaultLogger "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/defaultlogger"
-
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -30,18 +30,18 @@ type GrpcErr interface {
 	SetDetail(detail string) GrpcErr
 	Error() string
 	ErrBody() error
-	ToJson() string
+	ToJSON() string
 	ToGrpcResponseErr() error
 }
 
 func NewGrpcError(
-	status codes.Code,
+	statusCode codes.Code,
 	title string,
 	detail string,
 	stackTrace string,
 ) GrpcErr {
 	grpcErr := &grpcErr{
-		Status:     status,
+		Status:     statusCode,
 		Title:      title,
 		Timestamp:  time.Now(),
 		Detail:     detail,
@@ -51,12 +51,12 @@ func NewGrpcError(
 	return grpcErr
 }
 
-// ErrBody Error body
+// ErrBody Error body.
 func (p *grpcErr) ErrBody() error {
 	return p
 }
 
-// Error  Error() interface method
+// Error  Error() interface method.
 func (p *grpcErr) Error() string {
 	return fmt.Sprintf(
 		"Error Title: %s - Error Status: %d - Error Detail: %s",
@@ -70,8 +70,8 @@ func (p *grpcErr) GetStatus() codes.Code {
 	return p.Status
 }
 
-func (p *grpcErr) SetStatus(status codes.Code) GrpcErr {
-	p.Status = status
+func (p *grpcErr) SetStatus(statusCode codes.Code) GrpcErr {
+	p.Status = statusCode
 
 	return p
 }
@@ -106,20 +106,26 @@ func (p *grpcErr) SetStackTrace(stackTrace string) GrpcErr {
 	return p
 }
 
-// ToGrpcResponseErr creates a gRPC error response to send grpc engine
+// ToGrpcResponseErr creates a gRPC error response to send grpc engine.
 func (p *grpcErr) ToGrpcResponseErr() error {
-	return status.Error(p.GetStatus(), p.ToJson())
+	return status.Error(p.GetStatus(), p.ToJSON())
 }
 
-func (p *grpcErr) ToJson() string {
+func (p *grpcErr) ToJSON() string {
 	defaultLogger.GetLogger().Error(p.Error())
 	stackTrace := p.GetStackTrace()
-	fmt.Println(stackTrace)
+	fmt.Fprintln(os.Stdout, stackTrace)
 
 	return string(p.json())
 }
 
 func (p *grpcErr) json() []byte {
-	b, _ := json.Marshal(&p)
+	b, err := json.Marshal(&p)
+	if err != nil {
+		defaultLogger.GetLogger().Error(err)
+
+		return nil
+	}
+
 	return b
 }

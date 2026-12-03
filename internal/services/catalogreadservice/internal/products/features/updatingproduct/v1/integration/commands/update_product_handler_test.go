@@ -7,13 +7,11 @@ import (
 	"context"
 	"testing"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/updatingproduct/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/testfixtures/integrationfixtures"
-
 	"github.com/brianvoe/gofakeit/v6"
+	updatingproductv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/updatingproduct/v1"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/testfixtures/integrationfixtures"
 	"github.com/mehdihadeli/go-mediatr"
 	uuid "github.com/satori/go.uuid"
-
 	. "github.com/smartystreets/goconvey/convey"
 )
 
@@ -28,11 +26,11 @@ func TestUpdateProduct(t *testing.T) {
 		// scenario
 		Convey("Updating an existing product in the database", func() {
 			Convey("Given an existing product in the system", func() {
-				productId, err := uuid.FromString(integrationTestSharedFixture.Items[0].ProductId)
+				productID, err := uuid.FromString(integrationTestSharedFixture.Items[0].ProductID)
 				So(err, ShouldBeNil)
 
 				updateProduct, err := updatingproductv1.NewUpdateProduct(
-					productId,
+					productID,
 					gofakeit.Name(),
 					gofakeit.AdjectiveDescriptive(),
 					gofakeit.Price(150, 6000),
@@ -49,9 +47,9 @@ func TestUpdateProduct(t *testing.T) {
 
 						Convey("And the updated product details should be reflected in the system", func() {
 							// Fetch the updated product from the database.
-							updatedProduct, _ := integrationTestSharedFixture.ProductRepository.GetProductByProductId(
+							updatedProduct, _ := integrationTestSharedFixture.ProductRepository.GetProductByProductID(
 								ctx,
-								productId.String(),
+								productID.String(),
 							)
 
 							Convey("And the product's properties should match the updated data", func() {

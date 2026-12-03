@@ -21,10 +21,10 @@ func (m Metadata) GetTime(key string) time.Time {
 		return val
 	}
 
-	return *new(time.Time)
+	return time.Time{}
 }
 
-func (m Metadata) ToJson() string {
+func (m Metadata) ToJSON() string {
 	marshal, err := json.Marshal(m)
 	if err != nil {
 		return ""

@@ -29,12 +29,14 @@ type config struct {
 	instrumentationName string
 }
 
-var defualtConfig = config{
-	metricsProvider:     otel.GetMeterProvider(),
-	tracerProvider:      otel.GetTracerProvider(),
-	propagator:          otel.GetTextMapPropagator(),
-	serviceName:         "application",
-	instrumentationName: "grpc-otel",
+func defaultConfig() config {
+	return config{
+		metricsProvider:     otel.GetMeterProvider(),
+		tracerProvider:      otel.GetTracerProvider(),
+		propagator:          otel.GetTextMapPropagator(),
+		serviceName:         "application",
+		instrumentationName: "grpc-otel",
+	}
 }
 
 func WithMeterProvider(m metric.MeterProvider) Option {

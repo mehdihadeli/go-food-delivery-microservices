@@ -205,9 +205,9 @@ func (_c *AggregateStore_LoadWithReadPosition_Call[T]) RunAndReturn(run func(con
 	return _c
 }
 
-// Store provides a mock function with given fields: aggregate, _a1, ctx
-func (_m *AggregateStore[T]) Store(aggregate T, _a1 metadata.Metadata, ctx context.Context) (*appendResult.AppendEventsResult, error) {
-	ret := _m.Called(aggregate, _a1, ctx)
+// Store provides a mock function with given fields: ctx, aggregate, _a1
+func (_m *AggregateStore[T]) Store(ctx context.Context, aggregate T, _a1 metadata.Metadata) (*appendResult.AppendEventsResult, error) {
+	ret := _m.Called(ctx, aggregate, _a1)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Store")
@@ -215,19 +215,19 @@ func (_m *AggregateStore[T]) Store(aggregate T, _a1 metadata.Metadata, ctx conte
 
 	var r0 *appendResult.AppendEventsResult
 	var r1 error
-	if rf, ok := ret.Get(0).(func(T, metadata.Metadata, context.Context) (*appendResult.AppendEventsResult, error)); ok {
-		return rf(aggregate, _a1, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, T, metadata.Metadata) (*appendResult.AppendEventsResult, error)); ok {
+		return rf(ctx, aggregate, _a1)
 	}
-	if rf, ok := ret.Get(0).(func(T, metadata.Metadata, context.Context) *appendResult.AppendEventsResult); ok {
-		r0 = rf(aggregate, _a1, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, T, metadata.Metadata) *appendResult.AppendEventsResult); ok {
+		r0 = rf(ctx, aggregate, _a1)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*appendResult.AppendEventsResult)
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(T, metadata.Metadata, context.Context) error); ok {
-		r1 = rf(aggregate, _a1, ctx)
+	if rf, ok := ret.Get(1).(func(context.Context, T, metadata.Metadata) error); ok {
+		r1 = rf(ctx, aggregate, _a1)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -241,16 +241,16 @@ type AggregateStore_Store_Call[T models.IHaveEventSourcedAggregate] struct {
 }
 
 // Store is a helper method to define mock.On call
+//   - ctx context.Context
 //   - aggregate T
 //   - _a1 metadata.Metadata
-//   - ctx context.Context
-func (_e *AggregateStore_Expecter[T]) Store(aggregate interface{}, _a1 interface{}, ctx interface{}) *AggregateStore_Store_Call[T] {
-	return &AggregateStore_Store_Call[T]{Call: _e.mock.On("Store", aggregate, _a1, ctx)}
+func (_e *AggregateStore_Expecter[T]) Store(ctx interface{}, aggregate interface{}, _a1 interface{}) *AggregateStore_Store_Call[T] {
+	return &AggregateStore_Store_Call[T]{Call: _e.mock.On("Store", ctx, aggregate, _a1)}
 }
 
-func (_c *AggregateStore_Store_Call[T]) Run(run func(aggregate T, _a1 metadata.Metadata, ctx context.Context)) *AggregateStore_Store_Call[T] {
+func (_c *AggregateStore_Store_Call[T]) Run(run func(ctx context.Context, aggregate T, _a1 metadata.Metadata)) *AggregateStore_Store_Call[T] {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(T), args[1].(metadata.Metadata), args[2].(context.Context))
+		run(args[0].(context.Context), args[1].(T), args[2].(metadata.Metadata))
 	})
 	return _c
 }
@@ -260,14 +260,14 @@ func (_c *AggregateStore_Store_Call[T]) Return(_a0 *appendResult.AppendEventsRes
 	return _c
 }
 
-func (_c *AggregateStore_Store_Call[T]) RunAndReturn(run func(T, metadata.Metadata, context.Context) (*appendResult.AppendEventsResult, error)) *AggregateStore_Store_Call[T] {
+func (_c *AggregateStore_Store_Call[T]) RunAndReturn(run func(context.Context, T, metadata.Metadata) (*appendResult.AppendEventsResult, error)) *AggregateStore_Store_Call[T] {
 	_c.Call.Return(run)
 	return _c
 }
 
-// StoreWithVersion provides a mock function with given fields: aggregate, _a1, expectedVersion, ctx
-func (_m *AggregateStore[T]) StoreWithVersion(aggregate T, _a1 metadata.Metadata, expectedVersion expectedStreamVersion.ExpectedStreamVersion, ctx context.Context) (*appendResult.AppendEventsResult, error) {
-	ret := _m.Called(aggregate, _a1, expectedVersion, ctx)
+// StoreWithVersion provides a mock function with given fields: ctx, aggregate, _a1, expectedVersion
+func (_m *AggregateStore[T]) StoreWithVersion(ctx context.Context, aggregate T, _a1 metadata.Metadata, expectedVersion expectedStreamVersion.ExpectedStreamVersion) (*appendResult.AppendEventsResult, error) {
+	ret := _m.Called(ctx, aggregate, _a1, expectedVersion)
 
 	if len(ret) == 0 {
 		panic("no return value specified for StoreWithVersion")
@@ -275,19 +275,19 @@ func (_m *AggregateStore[T]) StoreWithVersion(aggregate T, _a1 metadata.Metadata
 
 	var r0 *appendResult.AppendEventsResult
 	var r1 error
-	if rf, ok := ret.Get(0).(func(T, metadata.Metadata, expectedStreamVersion.ExpectedStreamVersion, context.Context) (*appendResult.AppendEventsResult, error)); ok {
-		return rf(aggregate, _a1, expectedVersion, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, T, metadata.Metadata, expectedStreamVersion.ExpectedStreamVersion) (*appendResult.AppendEventsResult, error)); ok {
+		return rf(ctx, aggregate, _a1, expectedVersion)
 	}
-	if rf, ok := ret.Get(0).(func(T, metadata.Metadata, expectedStreamVersion.ExpectedStreamVersion, context.Context) *appendResult.AppendEventsResult); ok {
-		r0 = rf(aggregate, _a1, expectedVersion, ctx)
+	if rf, ok := ret.Get(0).(func(context.Context, T, metadata.Metadata, expectedStreamVersion.ExpectedStreamVersion) *appendResult.AppendEventsResult); ok {
+		r0 = rf(ctx, aggregate, _a1, expectedVersion)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*appendResult.AppendEventsResult)
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(T, metadata.Metadata, expectedStreamVersion.ExpectedStreamVersion, context.Context) error); ok {
-		r1 = rf(aggregate, _a1, expectedVersion, ctx)
+	if rf, ok := ret.Get(1).(func(context.Context, T, metadata.Metadata, expectedStreamVersion.ExpectedStreamVersion) error); ok {
+		r1 = rf(ctx, aggregate, _a1, expectedVersion)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -301,17 +301,17 @@ type AggregateStore_StoreWithVersion_Call[T models.IHaveEventSourcedAggregate] s
 }
 
 // StoreWithVersion is a helper method to define mock.On call
+//   - ctx context.Context
 //   - aggregate T
 //   - _a1 metadata.Metadata
 //   - expectedVersion expectedStreamVersion.ExpectedStreamVersion
-//   - ctx context.Context
-func (_e *AggregateStore_Expecter[T]) StoreWithVersion(aggregate interface{}, _a1 interface{}, expectedVersion interface{}, ctx interface{}) *AggregateStore_StoreWithVersion_Call[T] {
-	return &AggregateStore_StoreWithVersion_Call[T]{Call: _e.mock.On("StoreWithVersion", aggregate, _a1, expectedVersion, ctx)}
+func (_e *AggregateStore_Expecter[T]) StoreWithVersion(ctx interface{}, aggregate interface{}, _a1 interface{}, expectedVersion interface{}) *AggregateStore_StoreWithVersion_Call[T] {
+	return &AggregateStore_StoreWithVersion_Call[T]{Call: _e.mock.On("StoreWithVersion", ctx, aggregate, _a1, expectedVersion)}
 }
 
-func (_c *AggregateStore_StoreWithVersion_Call[T]) Run(run func(aggregate T, _a1 metadata.Metadata, expectedVersion expectedStreamVersion.ExpectedStreamVersion, ctx context.Context)) *AggregateStore_StoreWithVersion_Call[T] {
+func (_c *AggregateStore_StoreWithVersion_Call[T]) Run(run func(ctx context.Context, aggregate T, _a1 metadata.Metadata, expectedVersion expectedStreamVersion.ExpectedStreamVersion)) *AggregateStore_StoreWithVersion_Call[T] {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(T), args[1].(metadata.Metadata), args[2].(expectedStreamVersion.ExpectedStreamVersion), args[3].(context.Context))
+		run(args[0].(context.Context), args[1].(T), args[2].(metadata.Metadata), args[3].(expectedStreamVersion.ExpectedStreamVersion))
 	})
 	return _c
 }
@@ -321,7 +321,7 @@ func (_c *AggregateStore_StoreWithVersion_Call[T]) Return(_a0 *appendResult.Appe
 	return _c
 }
 
-func (_c *AggregateStore_StoreWithVersion_Call[T]) RunAndReturn(run func(T, metadata.Metadata, expectedStreamVersion.ExpectedStreamVersion, context.Context) (*appendResult.AppendEventsResult, error)) *AggregateStore_StoreWithVersion_Call[T] {
+func (_c *AggregateStore_StoreWithVersion_Call[T]) RunAndReturn(run func(context.Context, T, metadata.Metadata, expectedStreamVersion.ExpectedStreamVersion) (*appendResult.AppendEventsResult, error)) *AggregateStore_StoreWithVersion_Call[T] {
 	_c.Call.Return(run)
 	return _c
 }
@@ -331,7 +331,8 @@ func (_c *AggregateStore_StoreWithVersion_Call[T]) RunAndReturn(run func(T, meta
 func NewAggregateStore[T models.IHaveEventSourcedAggregate](t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *AggregateStore[T] {
+},
+) *AggregateStore[T] {
 	mock := &AggregateStore[T]{}
 	mock.Mock.Test(t)
 

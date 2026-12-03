@@ -5,6 +5,7 @@ import (
 
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordercontracts"
@@ -15,17 +16,20 @@ type GetOrdersHandler struct {
 	log                      logger.Logger
 	mongoOrderReadRepository ordercontracts.OrderMongoRepository
 	tracer                   tracing.AppTracer
+	mapper                   *mapper.Mapper
 }
 
 func NewGetOrdersHandler(
 	log logger.Logger,
 	mongoOrderReadRepository ordercontracts.OrderMongoRepository,
 	tracer tracing.AppTracer,
+	m *mapper.Mapper,
 ) *GetOrdersHandler {
 	return &GetOrdersHandler{
 		log:                      log,
 		mongoOrderReadRepository: mongoOrderReadRepository,
 		tracer:                   tracer,
+		mapper:                   m,
 	}
 }
 
@@ -41,7 +45,7 @@ func (c *GetOrdersHandler) Handle(
 		)
 	}
 
-	listResultDto, err := utils.ListResultToListResultDto[*ordersdtosv1.OrderReadDto](products)
+	listResultDto, err := utils.ListResultToListResultDto[*ordersdtosv1.OrderReadDto](c.mapper, products)
 	if err != nil {
 		return nil, customErrors.NewApplicationErrorWrap(
 			err,

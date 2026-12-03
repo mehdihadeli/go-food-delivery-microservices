@@ -13,70 +13,62 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 )
 
-type GetProductByIdHandler struct {
+type GetProductByIDHandler struct {
 	log             logger.Logger
 	mongoRepository productcontracts.ProductRepository
 	redisRepository productcontracts.ProductCacheRepository
 	tracer          tracing.AppTracer
+	mapper          *mapper.Mapper
 }
 
-func NewGetProductByIdHandler(
+func NewGetProductByIDHandler(
 	log logger.Logger,
 	mongoRepository productcontracts.ProductRepository,
 	redisRepository productcontracts.ProductCacheRepository,
 	tracer tracing.AppTracer,
-) *GetProductByIdHandler {
-	return &GetProductByIdHandler{
+	m *mapper.Mapper,
+) *GetProductByIDHandler {
+	return &GetProductByIDHandler{
 		log:             log,
 		mongoRepository: mongoRepository,
 		redisRepository: redisRepository,
 		tracer:          tracer,
+		mapper:          m,
 	}
 }
 
-func (q *GetProductByIdHandler) Handle(
+func (q *GetProductByIDHandler) Handle(
 	ctx context.Context,
-	query *GetProductById,
-) (*GetProductByIdResponseDto, error) {
-	redisProduct, err := q.redisRepository.GetProductById(
+	query *GetProductByID,
+) (*GetProductByIDResponseDto, error) {
+	redisProduct, err := q.redisRepository.GetProductByID(
 		ctx,
-		query.Id.String(),
+		query.ID.String(),
 	)
 	if err != nil {
 		return nil, customErrors.NewApplicationErrorWrap(
 			err,
 			fmt.Sprintf(
 				"error in getting product with id %d in the redis repository",
-				query.Id,
+				query.ID,
 			),
 		)
 	}
 
-	var product *productmodels.Product
-
-	if redisProduct != nil {
-		product = redisProduct
-	} else {
-		var mongoProduct *productmodels.Product
-		mongoProduct, err = q.mongoRepository.GetProductById(ctx, query.Id.String())
-		if err != nil {
-			return nil, customErrors.NewApplicationErrorWrap(err, fmt.Sprintf("error in getting product with id %d in the mongo repository", query.Id))
-		}
-		if mongoProduct == nil {
-			mongoProduct, err = q.mongoRepository.GetProductByProductId(ctx, query.Id.String())
-		}
+	product := redisProduct
+	if product == nil {
+		product, err = q.getProductFromMongo(ctx, query)
 		if err != nil {
 			return nil, err
 		}
 
-		product = mongoProduct
-		err = q.redisRepository.PutProduct(ctx, product.Id, product)
+		err = q.redisRepository.PutProduct(ctx, product.ID, product)
 		if err != nil {
-			return new(GetProductByIdResponseDto), err
+			return new(GetProductByIDResponseDto), err
 		}
 	}
 
-	productDto, err := mapper.Map[*productdtos.ProductDto](product)
+	productDto, err := mapper.Map[*productdtos.ProductDto](q.mapper, product)
 	if err != nil {
 		return nil, customErrors.NewApplicationErrorWrap(
 			err,
@@ -87,10 +79,33 @@ func (q *GetProductByIdHandler) Handle(
 	q.log.Infow(
 		fmt.Sprintf(
 			"product with id: {%s} fetched",
-			query.Id,
+			query.ID,
 		),
-		logger.Fields{"ProductId": product.ProductId, "Id": product.Id},
+		logger.Fields{"ProductId": product.ProductID, "Id": product.ID},
 	)
 
-	return &GetProductByIdResponseDto{Product: productDto}, nil
+	return &GetProductByIDResponseDto{Product: productDto}, nil
+}
+
+func (q *GetProductByIDHandler) getProductFromMongo(
+	ctx context.Context,
+	query *GetProductByID,
+) (*productmodels.Product, error) {
+	mongoProduct, err := q.mongoRepository.GetProductByID(ctx, query.ID.String())
+	if err != nil {
+		return nil, customErrors.NewApplicationErrorWrap(
+			err,
+			fmt.Sprintf("error in getting product with id %d in the mongo repository", query.ID),
+		)
+	}
+
+	if mongoProduct == nil {
+		mongoProduct, err = q.mongoRepository.GetProductByProductID(ctx, query.ID.String())
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return mongoProduct, nil
 }

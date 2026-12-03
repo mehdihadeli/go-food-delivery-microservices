@@ -7,11 +7,11 @@ type OptionBuilder struct {
 }
 
 func NewOptionBuilder() *OptionBuilder {
-	return &OptionBuilder{}
+	return &OptionBuilder{internalErrors: map[reflect.Type]func(err error) ProblemDetailErr{}}
 }
 
 func (p *OptionBuilder) Map(srcErrorType reflect.Type, problem ProblemDetailFunc[error]) *OptionBuilder {
-	internalErrorMaps[srcErrorType] = problem
+	p.internalErrors[srcErrorType] = problem
 
 	return p
 }

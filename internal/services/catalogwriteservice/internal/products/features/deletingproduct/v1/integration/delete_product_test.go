@@ -14,12 +14,10 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/messaging"
 	v1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/deletingproduct/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
-
 	"github.com/mehdihadeli/go-mediatr"
-	uuid "github.com/satori/go.uuid"
-
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
+	uuid "github.com/satori/go.uuid"
 )
 
 var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
@@ -49,7 +47,7 @@ var _ = Describe("Delete Product Feature", func() {
 		integrationFixture.SetupTest()
 
 		// child hook codes should be here
-		id = integrationFixture.Items[0].Id
+		id = integrationFixture.Items[0].ID
 	})
 
 	_ = AfterEach(func() {
@@ -106,7 +104,7 @@ var _ = Describe("Delete Product Feature", func() {
 					})
 
 					It("Should delete the product from the database", func() {
-						deletedProduct, err := integrationFixture.ProductRepository.GetProductById(
+						deletedProduct, err := integrationFixture.ProductRepository.GetProductByID(
 							ctx,
 							id,
 						)

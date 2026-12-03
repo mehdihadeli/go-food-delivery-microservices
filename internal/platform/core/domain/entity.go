@@ -14,23 +14,23 @@ type Entity struct {
 }
 
 type EntityDataModel struct {
-	Id         uuid.UUID `json:"id"          bson:"id,omitempty"`
+	ID         uuid.UUID `json:"id"          bson:"id,omitempty"`
 	EntityType string    `json:"entity_type" bson:"entity_type,omitempty"`
 	CreatedAt  time.Time `json:"created_at"  bson:"created_at,omitempty"`
 	UpdatedAt  time.Time `json:"updated_at"  bson:"updated_at"`
 }
 
 type IEntity interface {
-	Id() uuid.UUID
+	ID() uuid.UUID
 	CreatedAt() time.Time
 	UpdatedAt() time.Time
 	SetUpdatedAt(updatedAt time.Time)
 	SetEntityType(entityType string)
-	SetId(id uuid.UUID)
+	SetID(id uuid.UUID)
 }
 
-// NewEntityWithId creates a new Entity with an id
-func NewEntityWithId(id uuid.UUID, entityType string) *Entity {
+// NewEntityWithID creates a new Entity with an id.
+func NewEntityWithID(id uuid.UUID, entityType string) *Entity {
 	return &Entity{
 		id:         id,
 		createdAt:  time.Now(),
@@ -38,7 +38,7 @@ func NewEntityWithId(id uuid.UUID, entityType string) *Entity {
 	}
 }
 
-// NewEntity creates a new Entity
+// NewEntity creates a new Entity.
 func NewEntity(entityType string) *Entity {
 	return &Entity{
 		createdAt:  time.Now(),
@@ -46,7 +46,7 @@ func NewEntity(entityType string) *Entity {
 	}
 }
 
-func (e *Entity) Id() uuid.UUID {
+func (e *Entity) ID() uuid.UUID {
 	return e.id
 }
 
@@ -70,6 +70,6 @@ func (e *Entity) SetEntityType(entityType string) {
 	e.entityType = entityType
 }
 
-func (e *Entity) SetId(id uuid.UUID) {
+func (e *Entity) SetID(id uuid.UUID) {
 	e.id = id
 }

@@ -2,7 +2,7 @@ package producer
 
 import "go.opentelemetry.io/otel/attribute"
 
-type ProducerTracingOptions struct {
+type TracingOptions struct {
 	MessagingSystem string
 	DestinationKind string
 	Destination     string

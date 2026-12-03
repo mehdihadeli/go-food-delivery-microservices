@@ -1,6 +1,7 @@
 package productrabbitmq
 
 import (
+	"github.com/go-playground/validator"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/consumer"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
@@ -10,8 +11,6 @@ import (
 	creatingproductv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/creatingproduct/v1"
 	deletingproductv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/deletingproduct/v1"
 	updatingproductv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/updatingproduct/v1"
-
-	"github.com/go-playground/validator"
 )
 
 // ConfigProductsRabbitMQ binds one consumer to each product event published by
@@ -29,7 +28,7 @@ func ConfigProductsRabbitMQ(
 			productsv1.ProductCreatedV1{},
 			func(builder consumerConfigurations.RabbitMQConsumerConfigurationBuilder) {
 				builder.WithHandlers(
-					func(handlersBuilder consumer.ConsumerHandlerConfigurationBuilder) {
+					func(handlersBuilder consumer.HandlerConfigurationBuilder) {
 						handlersBuilder.AddHandler(
 							creatingproductv1.NewProductCreatedConsumer(
 								logger,
@@ -44,7 +43,7 @@ func ConfigProductsRabbitMQ(
 			productsv1.ProductDeletedV1{},
 			func(builder consumerConfigurations.RabbitMQConsumerConfigurationBuilder) {
 				builder.WithHandlers(
-					func(handlersBuilder consumer.ConsumerHandlerConfigurationBuilder) {
+					func(handlersBuilder consumer.HandlerConfigurationBuilder) {
 						handlersBuilder.AddHandler(
 							deletingproductv1.NewProductDeletedConsumer(
 								logger,
@@ -59,7 +58,7 @@ func ConfigProductsRabbitMQ(
 			productsv1.ProductUpdatedV1{},
 			func(builder consumerConfigurations.RabbitMQConsumerConfigurationBuilder) {
 				builder.WithHandlers(
-					func(handlersBuilder consumer.ConsumerHandlerConfigurationBuilder) {
+					func(handlersBuilder consumer.HandlerConfigurationBuilder) {
 						handlersBuilder.AddHandler(
 							updatingproductv1.NewProductUpdatedConsumer(
 								logger,

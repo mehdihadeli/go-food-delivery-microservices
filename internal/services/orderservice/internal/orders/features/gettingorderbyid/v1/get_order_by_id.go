@@ -5,12 +5,12 @@ import (
 	uuid "github.com/satori/go.uuid"
 )
 
-type GetOrderById struct {
-	Id uuid.UUID
+type GetOrderByID struct {
+	ID uuid.UUID
 }
 
-func NewGetOrderById(id uuid.UUID) (*GetOrderById, error) {
-	query := &GetOrderById{Id: id}
+func NewGetOrderByID(id uuid.UUID) (*GetOrderByID, error) {
+	query := &GetOrderByID{ID: id}
 
 	err := query.Validate()
 	if err != nil {
@@ -20,8 +20,8 @@ func NewGetOrderById(id uuid.UUID) (*GetOrderById, error) {
 	return query, nil
 }
 
-func (g GetOrderById) Validate() error {
+func (g GetOrderByID) Validate() error {
 	return validation.ValidateStruct(&g,
-		validation.Field(&g.Id, validation.Required),
+		validation.Field(&g.ID, validation.Required),
 	)
 }

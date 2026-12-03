@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"emperror.dev/errors"
 	"github.com/redis/go-redis/extra/redisotel/v9"
 	"github.com/redis/go-redis/v9"
 )
@@ -19,7 +20,7 @@ const (
 	poolTimeout     = 6 * time.Second
 )
 
-func NewRedisClient(cfg *RedisOptions) *redis.Client {
+func NewRedisClient(cfg *Options) (*redis.Client, error) {
 	universalClient := redis.NewClient(&redis.Options{
 		Addr:            fmt.Sprintf("%s:%d", cfg.Host, cfg.Port),
 		Password:        cfg.Password, // no password set
@@ -36,8 +37,10 @@ func NewRedisClient(cfg *RedisOptions) *redis.Client {
 	})
 
 	if cfg.EnableTracing {
-		_ = redisotel.InstrumentTracing(universalClient)
+		if err := redisotel.InstrumentTracing(universalClient); err != nil {
+			return nil, errors.WrapIf(err, "failed to instrument redis tracing")
+		}
 	}
 
-	return universalClient
+	return universalClient, nil
 }

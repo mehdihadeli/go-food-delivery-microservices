@@ -3,9 +3,8 @@ package errors
 import (
 	"fmt"
 
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-
 	"emperror.dev/errors"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 )
 
 type appendToStreamError struct {
@@ -17,11 +16,10 @@ type AppendToStreamError interface {
 	IsAppendToStreamError() bool
 }
 
-func NewAppendToStreamError(err error, streamId string) error {
-	bad := customErrors.NewBadRequestErrorWrap(err, fmt.Sprintf("unable to append events to stream %s", streamId))
-	customErr := customErrors.GetCustomError(bad)
+func NewAppendToStreamError(err error, streamID string) error {
+	bad := customErrors.NewBadRequestErrorWrap(err, fmt.Sprintf("unable to append events to stream %s", streamID))
 	br := &appendToStreamError{
-		BadRequestError: customErr.(customErrors.BadRequestError),
+		BadRequestError: bad,
 	}
 
 	return errors.WithStackIf(br)

@@ -5,9 +5,8 @@ import (
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders/infrastructure"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/contracts"
-
+	ordersinfrastructure "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders/infrastructure"
+	sharedcontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/contracts"
 	"go.opentelemetry.io/otel/metric"
 	api "go.opentelemetry.io/otel/metric"
 	"go.uber.org/fx"
@@ -39,6 +38,7 @@ func configOrdersMetrics(
 	}
 
 	appOptions := cfg.AppOptions
+
 	successGrpcRequests, err := meter.Float64Counter(
 		fmt.Sprintf("%s_success_grpc_requests_total", appOptions.ServiceName),
 		api.WithDescription("The total number of success grpc requests"),
@@ -87,7 +87,7 @@ func configOrdersMetrics(
 		return nil, err
 	}
 
-	getOrderByIdGrpcRequests, err := meter.Float64Counter(
+	getOrderByIDGrpcRequests, err := meter.Float64Counter(
 		fmt.Sprintf("%s_get_order_by_id_grpc_requests_total", appOptions.ServiceName),
 		api.WithDescription("The total number of get order by id grpc requests"),
 	)
@@ -111,7 +111,7 @@ func configOrdersMetrics(
 		return nil, err
 	}
 
-	getOrdersHttpRequests, err := meter.Float64Counter(
+	getOrdersHTTPRequests, err := meter.Float64Counter(
 		fmt.Sprintf("%s_get_orders_http_requests_total", appOptions.ServiceName),
 		api.WithDescription("The total number of get orders http requests"),
 	)
@@ -119,7 +119,7 @@ func configOrdersMetrics(
 		return nil, err
 	}
 
-	createOrderHttpRequests, err := meter.Float64Counter(
+	createOrderHTTPRequests, err := meter.Float64Counter(
 		fmt.Sprintf("%s_create_order_http_requests_total", appOptions.ServiceName),
 		api.WithDescription("The total number of create order http requests"),
 	)
@@ -127,7 +127,7 @@ func configOrdersMetrics(
 		return nil, err
 	}
 
-	updateOrderHttpRequests, err := meter.Float64Counter(
+	updateOrderHTTPRequests, err := meter.Float64Counter(
 		fmt.Sprintf("%s_update_order_http_requests_total", appOptions.ServiceName),
 		api.WithDescription("The total number of update order http requests"),
 	)
@@ -135,7 +135,7 @@ func configOrdersMetrics(
 		return nil, err
 	}
 
-	payOrderHttpRequests, err := meter.Float64Counter(
+	payOrderHTTPRequests, err := meter.Float64Counter(
 		fmt.Sprintf("%s_pay_order_http_requests_total", appOptions.ServiceName),
 		api.WithDescription("The total number of pay order http requests"),
 	)
@@ -143,7 +143,7 @@ func configOrdersMetrics(
 		return nil, err
 	}
 
-	submitOrderHttpRequests, err := meter.Float64Counter(
+	submitOrderHTTPRequests, err := meter.Float64Counter(
 		fmt.Sprintf("%s_submit_order_http_requests_total", appOptions.ServiceName),
 		api.WithDescription("The total number of submit order http requests"),
 	)
@@ -151,7 +151,7 @@ func configOrdersMetrics(
 		return nil, err
 	}
 
-	getOrderByIdHttpRequests, err := meter.Float64Counter(
+	getOrderByIDHTTPRequests, err := meter.Float64Counter(
 		fmt.Sprintf("%s_get_order_by_id_http_requests_total", appOptions.ServiceName),
 		api.WithDescription("The total number of get order by id http requests"),
 	)
@@ -159,7 +159,7 @@ func configOrdersMetrics(
 		return nil, err
 	}
 
-	searchOrderHttpRequests, err := meter.Float64Counter(
+	searchOrderHTTPRequests, err := meter.Float64Counter(
 		fmt.Sprintf("%s_search_order_http_requests_total", appOptions.ServiceName),
 		api.WithDescription("The total number of search order http requests"),
 	)
@@ -192,22 +192,22 @@ func configOrdersMetrics(
 	}
 
 	return &sharedcontracts.OrdersMetrics{
-		CreateOrderHttpRequests:     createOrderHttpRequests,
+		CreateOrderHTTPRequests:     createOrderHTTPRequests,
 		SuccessGrpcRequests:         successGrpcRequests,
 		ErrorGrpcRequests:           errorGrpcRequests,
 		CreateOrderGrpcRequests:     createOrderGrpcRequests,
 		UpdateOrderGrpcRequests:     updateOrderGrpcRequests,
 		PayOrderGrpcRequests:        payOrderGrpcRequests,
 		SubmitOrderGrpcRequests:     submitOrderGrpcRequests,
-		GetOrderByIdGrpcRequests:    getOrderByIdGrpcRequests,
+		GetOrderByIDGrpcRequests:    getOrderByIDGrpcRequests,
 		GetOrdersGrpcRequests:       getOrdersGrpcRequests,
 		SearchOrderGrpcRequests:     searchOrderGrpcRequests,
-		GetOrdersHttpRequests:       getOrdersHttpRequests,
-		UpdateOrderHttpRequests:     updateOrderHttpRequests,
-		PayOrderHttpRequests:        payOrderHttpRequests,
-		SubmitOrderHttpRequests:     submitOrderHttpRequests,
-		GetOrderByIdHttpRequests:    getOrderByIdHttpRequests,
-		SearchOrderHttpRequests:     searchOrderHttpRequests,
+		GetOrdersHTTPRequests:       getOrdersHTTPRequests,
+		UpdateOrderHTTPRequests:     updateOrderHTTPRequests,
+		PayOrderHTTPRequests:        payOrderHTTPRequests,
+		SubmitOrderHTTPRequests:     submitOrderHTTPRequests,
+		GetOrderByIDHTTPRequests:    getOrderByIDHTTPRequests,
+		SearchOrderHTTPRequests:     searchOrderHTTPRequests,
 		DeleteOrderRabbitMQMessages: deleteOrderRabbitMQMessages,
 		CreateOrderRabbitMQMessages: createOrderRabbitMQMessages,
 		UpdateOrderRabbitMQMessages: updateOrderRabbitMQMessages,

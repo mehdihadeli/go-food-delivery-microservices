@@ -7,6 +7,8 @@ import (
 	"log"
 	"testing"
 
+	"github.com/brianvoe/gofakeit/v6"
+	_ "github.com/lib/pq" // postgres driver
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/data"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	defaultLogger "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/defaultlogger"
@@ -15,14 +17,10 @@ import (
 	repository "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/repository"
 	gorm2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/testcontainer/gorm"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
-
-	"github.com/brianvoe/gofakeit/v6"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/suite"
 	"gorm.io/gorm"
-
-	_ "github.com/lib/pq" // postgres driver
 )
 
 // Product is a domain_events entity
@@ -72,17 +70,19 @@ func (c *gormGenericRepositoryTest) SetupSuite() {
 	err = migrationDatabase(gormDB)
 	c.Require().NoError(err)
 
-	c.productRepository = repository.NewGenericGormRepository[*ProductGorm](gormDB)
+	m := mapper.NewMapper()
+	c.productRepository = repository.NewGenericGormRepository[*ProductGorm](gormDB, m)
 	c.productRepositoryWithDataModel = repository.NewGenericGormRepositoryWithDataModel[*ProductGorm, *Product](
 		gormDB,
+		m,
 	)
 
-	err = mapper.CreateMap[*ProductGorm, *Product]()
+	err = mapper.CreateMap[*ProductGorm, *Product](m)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	err = mapper.CreateMap[*Product, *ProductGorm]()
+	err = mapper.CreateMap[*Product, *ProductGorm](m)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func (c *gormGenericRepositoryTest) Test_Add() {
 	err := c.productRepository.Add(ctx, product)
 	c.Require().NoError(err)
 
-	p, err := c.productRepository.GetById(ctx, product.ID)
+	p, err := c.productRepository.GetByID(ctx, product.ID)
 	if err != nil {
 		return
 	}
@@ -134,7 +134,7 @@ func (c *gormGenericRepositoryTest) Test_Add_With_Data_Model() {
 	err := c.productRepositoryWithDataModel.Add(ctx, product)
 	c.Require().NoError(err)
 
-	p, err := c.productRepositoryWithDataModel.GetById(ctx, product.ID)
+	p, err := c.productRepositoryWithDataModel.GetByID(ctx, product.ID)
 	if err != nil {
 		return
 	}
@@ -171,7 +171,7 @@ func (c *gormGenericRepositoryTest) Test_Get_By_Id() {
 	for _, s := range testCases {
 		c.T().Run(s.Name, func(t *testing.T) {
 			t.Parallel()
-			res, err := c.productRepository.GetById(ctx, s.ProductId)
+			res, err := c.productRepository.GetByID(ctx, s.ProductId)
 			if s.ExpectResult == nil {
 				assert.Error(t, err)
 				assert.True(t, customErrors.IsNotFoundError(err))
@@ -217,7 +217,7 @@ func (c *gormGenericRepositoryTest) Test_Get_By_Id_With_Data_Model() {
 	for _, s := range testCases {
 		c.T().Run(s.Name, func(t *testing.T) {
 			t.Parallel()
-			res, err := c.productRepositoryWithDataModel.GetById(
+			res, err := c.productRepositoryWithDataModel.GetByID(
 				ctx,
 				s.ProductId,
 			)
@@ -322,7 +322,7 @@ func (c *gormGenericRepositoryTest) Test_Update() {
 	err = c.productRepository.Update(ctx, product)
 	c.Require().NoError(err)
 
-	single, err := c.productRepository.GetById(ctx, product.ID)
+	single, err := c.productRepository.GetByID(ctx, product.ID)
 	c.Require().NoError(err)
 
 	c.Assert().NotNil(single)
@@ -344,7 +344,7 @@ func (c *gormGenericRepositoryTest) Test_Update_With_Data_Model() {
 	err = c.productRepositoryWithDataModel.Update(ctx, product)
 	c.Require().NoError(err)
 
-	single, err := c.productRepositoryWithDataModel.GetById(ctx, product.ID)
+	single, err := c.productRepositoryWithDataModel.GetByID(ctx, product.ID)
 	c.Require().NoError(err)
 
 	c.Assert().NotNil(single)
@@ -366,7 +366,7 @@ func (c *gormGenericRepositoryTest) Test_Update_With_Data_Model() {
 //		return
 //	}
 //
-//	single, err := repository.GetById(ctx, product.ID)
+//	single, err := repository.GetByID(ctx, product.ID)
 //	assert.Nil(t, single)
 //}
 //
@@ -385,7 +385,7 @@ func (c *gormGenericRepositoryTest) Test_Update_With_Data_Model() {
 //		return
 //	}
 //
-//	single, err := repository.GetById(ctx, product.ID)
+//	single, err := repository.GetByID(ctx, product.ID)
 //	assert.Nil(t, single)
 //}
 //

@@ -26,7 +26,7 @@ func (_m *Consumer) EXPECT() *Consumer_Expecter {
 }
 
 // ConnectHandler provides a mock function with given fields: handler
-func (_m *Consumer) ConnectHandler(handler consumer.ConsumerHandler) {
+func (_m *Consumer) ConnectHandler(handler consumer.Handler) {
 	_m.Called(handler)
 }
 
@@ -41,9 +41,9 @@ func (_e *Consumer_Expecter) ConnectHandler(handler interface{}) *Consumer_Conne
 	return &Consumer_ConnectHandler_Call{Call: _e.mock.On("ConnectHandler", handler)}
 }
 
-func (_c *Consumer_ConnectHandler_Call) Run(run func(handler consumer.ConsumerHandler)) *Consumer_ConnectHandler_Call {
+func (_c *Consumer_ConnectHandler_Call) Run(run func(handler consumer.Handler)) *Consumer_ConnectHandler_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(consumer.ConsumerHandler))
+		run(args[0].(consumer.Handler))
 	})
 	return _c
 }
@@ -53,7 +53,7 @@ func (_c *Consumer_ConnectHandler_Call) Return() *Consumer_ConnectHandler_Call {
 	return _c
 }
 
-func (_c *Consumer_ConnectHandler_Call) RunAndReturn(run func(consumer.ConsumerHandler)) *Consumer_ConnectHandler_Call {
+func (_c *Consumer_ConnectHandler_Call) RunAndReturn(run func(consumer.Handler)) *Consumer_ConnectHandler_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -232,7 +232,8 @@ func (_c *Consumer_Stop_Call) RunAndReturn(run func() error) *Consumer_Stop_Call
 func NewConsumer(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *Consumer {
+},
+) *Consumer {
 	mock := &Consumer{}
 	mock.Mock.Test(t)
 

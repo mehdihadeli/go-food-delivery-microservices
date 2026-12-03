@@ -8,5 +8,5 @@ import (
 type Bus interface {
 	producer.Producer
 	consumer2.BusControl
-	consumer2.ConsumerConnector
+	consumer2.Connector
 }

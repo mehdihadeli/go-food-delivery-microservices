@@ -6,11 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	gormPostgres "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/contracts"
-
-	"emperror.dev/errors"
 	"github.com/moby/moby/api/types/container"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
@@ -20,6 +19,14 @@ import (
 
 // https://github.com/testcontainers/testcontainers-go/issues/1359
 // https://github.com/testcontainers/testcontainers-go/issues/1249
+const (
+	postgresImage       = "postgres"
+	defaultCredential   = "testcontainers"
+	readyLogOccurrence  = 2
+	readyStartupTimeout = 5 * time.Second
+	containerDeadline   = 120 * time.Second
+)
+
 type gormTestContainers struct {
 	container      testcontainers.Container
 	defaultOptions *contracts.PostgresContainerOptions
@@ -32,10 +39,10 @@ func NewGormTestContainers(l logger.Logger) contracts.GormContainer {
 			Database:  "test_db",
 			Port:      "5432/tcp",
 			Host:      "localhost",
-			UserName:  "testcontainers",
-			Password:  "testcontainers",
+			UserName:  defaultCredential,
+			Password:  defaultCredential,
 			Tag:       "latest",
-			ImageName: "postgres",
+			ImageName: postgresImage,
 			Name:      "postgresql-testcontainer",
 		},
 		logger: l,
@@ -45,13 +52,14 @@ func NewGormTestContainers(l logger.Logger) contracts.GormContainer {
 func (g *gormTestContainers) PopulateContainerOptions(
 	ctx context.Context,
 	t *testing.T,
-	options ...*contracts.PostgresContainerOptions,
+	opts ...*contracts.PostgresContainerOptions,
 ) (*gormPostgres.GormOptions, error) {
+	t.Helper()
+
 	// https://github.com/testcontainers/testcontainers-go
 	// https://dev.to/remast/go-integration-tests-using-testcontainers-9o5
-	containerReq := g.getRunOptions(options...)
+	containerReq := g.getRunOptions(opts...)
 
-	// TODO: Using Parallel Container
 	dbContainer, err := testcontainers.GenericContainer(
 		ctx,
 		testcontainers.GenericContainerRequest{
@@ -81,7 +89,7 @@ func (g *gormTestContainers) PopulateContainerOptions(
 
 	isConnectable := isConnectable(ctx, g.logger, g.defaultOptions)
 	if !isConnectable {
-		return g.PopulateContainerOptions(context.Background(), t, options...)
+		return g.PopulateContainerOptions(context.Background(), t, opts...)
 	}
 
 	g.container = dbContainer
@@ -94,6 +102,7 @@ func (g *gormTestContainers) PopulateContainerOptions(
 		SSLMode:  false,
 		User:     g.defaultOptions.UserName,
 	}
+
 	return gormOptions, nil
 }
 
@@ -108,6 +117,9 @@ func (g *gormTestContainers) Start(
 	}
 
 	db, err := gormPostgres.NewGorm(gormOptions)
+	if err != nil {
+		return nil, err
+	}
 
 	return db, nil
 }
@@ -116,44 +128,52 @@ func (g *gormTestContainers) Cleanup(ctx context.Context) error {
 	if err := g.container.Terminate(ctx); err != nil {
 		return errors.WrapIf(err, "failed to terminate container: %s")
 	}
+
 	return nil
+}
+
+func (g *gormTestContainers) applyOptionOverrides(option *contracts.PostgresContainerOptions) {
+	if option.ImageName != "" {
+		g.defaultOptions.ImageName = option.ImageName
+	}
+
+	if option.Host != "" {
+		g.defaultOptions.Host = option.Host
+	}
+
+	if option.Port != "" {
+		g.defaultOptions.Port = option.Port
+	}
+
+	if option.UserName != "" {
+		g.defaultOptions.UserName = option.UserName
+	}
+
+	if option.Password != "" {
+		g.defaultOptions.Password = option.Password
+	}
+
+	if option.Tag != "" {
+		g.defaultOptions.Tag = option.Tag
+	}
 }
 
 func (g *gormTestContainers) getRunOptions(
 	opts ...*contracts.PostgresContainerOptions,
 ) testcontainers.ContainerRequest {
 	if len(opts) > 0 && opts[0] != nil {
-		option := opts[0]
-		if option.ImageName != "" {
-			g.defaultOptions.ImageName = option.ImageName
-		}
-		if option.Host != "" {
-			g.defaultOptions.Host = option.Host
-		}
-		if option.Port != "" {
-			g.defaultOptions.Port = option.Port
-		}
-		if option.UserName != "" {
-			g.defaultOptions.UserName = option.UserName
-		}
-		if option.Password != "" {
-			g.defaultOptions.Password = option.Password
-		}
-		if option.Tag != "" {
-			g.defaultOptions.Tag = option.Tag
-		}
+		g.applyOptionOverrides(opts[0])
 	}
 
 	strategies := []wait.Strategy{wait.ForLog("database system is ready to accept connections").
-		WithOccurrence(2).
-		WithStartupTimeout(5 * time.Second)}
-	deadline := 120 * time.Second
+		WithOccurrence(readyLogOccurrence).
+		WithStartupTimeout(readyStartupTimeout)}
 
 	containerReq := testcontainers.ContainerRequest{
 		Image:        fmt.Sprintf("%s:%s", g.defaultOptions.ImageName, g.defaultOptions.Tag),
 		ExposedPorts: []string{g.defaultOptions.Port},
-		WaitingFor:   wait.ForAll(strategies...).WithDeadline(deadline),
-		Cmd:          []string{"postgres", "-c", "fsync=off"},
+		WaitingFor:   wait.ForAll(strategies...).WithDeadline(containerDeadline),
+		Cmd:          []string{postgresImage, "-c", "fsync=off"},
 		HostConfigModifier: func(hostConfig *container.HostConfig) {
 			hostConfig.AutoRemove = true
 		},
@@ -169,7 +189,7 @@ func (g *gormTestContainers) getRunOptions(
 
 func isConnectable(
 	ctx context.Context,
-	logger logger.Logger,
+	l logger.Logger,
 	postgresOptions *contracts.PostgresContainerOptions,
 ) bool {
 	orm, err := gorm.Open(
@@ -189,14 +209,14 @@ func isConnectable(
 		},
 	)
 	if err != nil {
-		logError(logger, postgresOptions.Host, postgresOptions.HostPort)
+		logError(l, postgresOptions.Host, postgresOptions.HostPort)
 
 		return false
 	}
 
 	db, err := orm.DB()
 	if err != nil {
-		logError(logger, postgresOptions.Host, postgresOptions.HostPort)
+		logError(l, postgresOptions.Host, postgresOptions.HostPort)
 
 		return false
 	}
@@ -205,18 +225,18 @@ func isConnectable(
 
 	err = db.PingContext(ctx)
 	if err != nil {
-		logError(logger, postgresOptions.Host, postgresOptions.HostPort)
+		logError(l, postgresOptions.Host, postgresOptions.HostPort)
 
 		return false
 	}
 
-	logger.Infof(
+	l.Infof(
 		"Opened postgres connection on host: %s:%d", postgresOptions.Host, postgresOptions.HostPort)
 
 	return true
 }
 
-func logError(logger logger.Logger, host string, hostPort int) {
+func logError(l logger.Logger, host string, hostPort int) {
 	// we should not use `t.Error` or `t.Errorf` for logging errors because it will `fail` our test at the end and, we just should use logs without error like log.Error (not log.Fatal)
-	logger.Errorf("Error in creating postgres connection with %s:%d", host, hostPort)
+	l.Errorf("Error in creating postgres connection with %s:%d", host, hostPort)
 }

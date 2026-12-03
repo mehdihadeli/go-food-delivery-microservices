@@ -9,12 +9,10 @@ import (
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 	gettingproductsv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/gettingproducts/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
-
 	"github.com/stretchr/testify/suite"
 )
 
@@ -41,6 +39,7 @@ func (c *getProductsHandlerUnitTests) SetupTest() {
 			Tracer:            c.Tracer,
 			RabbitmqProducer:  c.Bus,
 			Log:               c.Log,
+			Mapper:            c.Mapper,
 		})
 }
 
@@ -64,7 +63,7 @@ func (c *getProductsHandlerUnitTests) Test_Handle_Should_Return_Error_For_Mappin
 	query, err := gettingproductsv1.NewGetProducts(utils.NewListQuery(10, 1))
 	c.Require().NoError(err)
 
-	mapper.ClearMappings()
+	c.Mapper.ClearMappings()
 
 	res, err := c.handler.Handle(c.Ctx, query)
 	c.Require().Error(err)

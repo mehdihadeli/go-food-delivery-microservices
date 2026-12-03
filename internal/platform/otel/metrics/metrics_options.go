@@ -1,11 +1,10 @@
 package metrics
 
 import (
+	"github.com/iancoleman/strcase"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"github.com/iancoleman/strcase"
 )
 
 type OTLPProvider struct {
@@ -15,7 +14,7 @@ type OTLPProvider struct {
 	OTLPHeaders  map[string]string `mapstructure:"otlpHeaders"`
 }
 
-type MetricsOptions struct {
+type Options struct {
 	Host                      string         `mapstructure:"host"`
 	Port                      string         `mapstructure:"port"`
 	ServiceName               string         `mapstructure:"serviceName"`
@@ -32,11 +31,11 @@ type MetricsOptions struct {
 }
 
 func ProvideMetricsConfig(
-	environment environment.Environment,
-) (*MetricsOptions, error) {
+	env environment.Environment,
+) (*Options, error) {
 	optionName := strcase.ToLowerCamel(
-		typeMapper.GetGenericTypeNameByT[MetricsOptions](),
+		typeMapper.GetGenericTypeNameByT[Options](),
 	)
 
-	return config.BindConfigKey[*MetricsOptions](optionName, environment)
+	return config.BindConfigKey[*Options](optionName, env)
 }

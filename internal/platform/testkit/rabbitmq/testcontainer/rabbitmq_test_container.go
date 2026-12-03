@@ -6,11 +6,12 @@ import (
 	"testing"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/config"
-
 	"github.com/moby/moby/api/types/container"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
 )
+
+const rabbitmqDefaultCredential = "guest"
 
 func CreatingContainerOptions(
 	ctx context.Context,
@@ -35,8 +36,8 @@ func CreatingContainerOptions(
 		},
 		Hostname: "localhost",
 		Env: map[string]string{
-			"RABBITMQ_DEFAULT_USER": "guest",
-			"RABBITMQ_DEFAULT_PASS": "guest",
+			"RABBITMQ_DEFAULT_USER": rabbitmqDefaultCredential,
+			"RABBITMQ_DEFAULT_PASS": rabbitmqDefaultCredential,
 		},
 	}
 
@@ -65,7 +66,7 @@ func CreatingContainerOptions(
 
 	// https://github.com/michaelklishin/rabbit-hole/issues/74
 	// get a free random host port for rabbitmq UI `Http Port`
-	uiHttpPort, err := dbContainer.MappedPort(
+	uiHTTPPort, err := dbContainer.MappedPort(
 		ctx,
 		"15672/tcp",
 	)
@@ -79,12 +80,12 @@ func CreatingContainerOptions(
 	}
 
 	option := &config.RabbitmqHostOptions{
-		UserName:    "guest",
-		Password:    "guest",
+		UserName:    rabbitmqDefaultCredential,
+		Password:    rabbitmqDefaultCredential,
 		HostName:    host,
 		VirtualHost: "/",
 		Port:        int(hostPort.Num()),
-		HttpPort:    int(uiHttpPort.Num()),
+		HTTPPort:    int(uiHTTPPort.Num()),
 	}
 
 	return option, nil

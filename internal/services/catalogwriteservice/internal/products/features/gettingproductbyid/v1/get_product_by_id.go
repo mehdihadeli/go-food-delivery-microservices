@@ -1,33 +1,32 @@
 package gettingproductbyidv1
 
 import (
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-
 	validation "github.com/go-ozzo/ozzo-validation"
 	"github.com/go-ozzo/ozzo-validation/is"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	uuid "github.com/satori/go.uuid"
 )
 
 // https://echo.labstack.com/guide/request/
 // https://github.com/go-playground/validator
 
-type GetProductById struct {
+type GetProductByID struct {
 	cqrs.Query
 	ProductID uuid.UUID
 }
 
-func NewGetProductById(productId uuid.UUID) *GetProductById {
-	query := &GetProductById{
-		Query:     cqrs.NewQueryByT[GetProductById](),
-		ProductID: productId,
+func NewGetProductByID(productID uuid.UUID) *GetProductByID {
+	query := &GetProductByID{
+		Query:     cqrs.NewQueryByT[GetProductByID](),
+		ProductID: productID,
 	}
 
 	return query
 }
 
-func NewGetProductByIdWithValidation(productId uuid.UUID) (*GetProductById, error) {
-	query := NewGetProductById(productId)
+func NewGetProductByIDWithValidation(productID uuid.UUID) (*GetProductByID, error) {
+	query := NewGetProductByID(productID)
 	if err := query.Validate(); err != nil {
 		return nil, err
 	}
@@ -35,7 +34,7 @@ func NewGetProductByIdWithValidation(productId uuid.UUID) (*GetProductById, erro
 	return query, nil
 }
 
-func (p *GetProductById) Validate() error {
+func (p *GetProductByID) Validate() error {
 	err := validation.ValidateStruct(
 		p,
 		validation.Field(&p.ProductID, validation.Required, is.UUIDv4),

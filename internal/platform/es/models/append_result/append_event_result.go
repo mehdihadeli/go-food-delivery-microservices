@@ -5,11 +5,13 @@ type AppendEventsResult struct {
 	NextExpectedVersion uint64
 }
 
-func From(globalPosition uint64, nextExpectedVersion uint64) *AppendEventsResult {
+func From(globalPosition, nextExpectedVersion uint64) *AppendEventsResult {
 	return &AppendEventsResult{
 		GlobalPosition:      globalPosition,
 		NextExpectedVersion: nextExpectedVersion,
 	}
 }
 
-var NoOp = From(0, 0)
+func NoOp() *AppendEventsResult {
+	return From(0, 0)
+}

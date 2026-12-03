@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"emperror.dev/errors"
+	"github.com/brianvoe/gofakeit/v6"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/bus"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
@@ -15,14 +17,18 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productcontracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/app/apptest"
-
-	"emperror.dev/errors"
-	"github.com/brianvoe/gofakeit/v6"
 	rabbithole "github.com/michaelklishin/rabbit-hole"
 	uuid "github.com/satori/go.uuid"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
 	"go.opentelemetry.io/otel/trace"
+)
+
+const (
+	seedMinPrice        = 100
+	seedMaxPrice        = 1000
+	listQueryPageSize   = 10
+	listQueryPageNumber = 1
 )
 
 type IntegrationTestSharedFixture struct {
@@ -34,7 +40,7 @@ type IntegrationTestSharedFixture struct {
 	Container              contracts.Container
 	RabbitmqCleaner        *rabbithole.Client
 	rabbitmqOptions        *config2.RabbitmqOptions
-	MongoOptions           *mongodb.MongoDbOptions
+	MongoOptions           *mongodb.MongoOptions
 	BaseAddress            string
 	mongoClient            *mongo.Client
 	Items                  []*productmodels.Product
@@ -44,11 +50,13 @@ type IntegrationTestSharedFixture struct {
 func NewIntegrationTestSharedFixture(
 	t *testing.T,
 ) *IntegrationTestSharedFixture {
+	t.Helper()
+
 	result := apptest.NewTestApp().Run(t)
 
 	// https://github.com/michaelklishin/rabbit-hole
 	rmqc, err := rabbithole.NewClient(
-		result.RabbitmqOptions.RabbitmqHostOptions.HttpEndPoint(),
+		result.RabbitmqOptions.RabbitmqHostOptions.HTTPEndPoint(),
 		result.RabbitmqOptions.RabbitmqHostOptions.UserName,
 		result.RabbitmqOptions.RabbitmqHostOptions.Password)
 	if err != nil {
@@ -65,7 +73,7 @@ func NewIntegrationTestSharedFixture(
 		Bus:                    result.Bus,
 		rabbitmqOptions:        result.RabbitmqOptions,
 		MongoOptions:           result.MongoDbOptions,
-		BaseAddress:            result.EchoHttpOptions.BasePathAddress(),
+		BaseAddress:            result.EchoHTTPOptions.BasePathAddress(),
 		mongoClient:            result.MongoClient,
 		Tracer:                 result.Tracer,
 	}
@@ -106,20 +114,20 @@ func seedData(
 
 	products := []*productmodels.Product{
 		{
-			Id:          uuid.NewV4().String(),
-			ProductId:   uuid.NewV4().String(),
+			ID:          uuid.NewV4().String(),
+			ProductID:   uuid.NewV4().String(),
 			Name:        gofakeit.Name(),
 			CreatedAt:   time.Now(),
 			Description: gofakeit.AdjectiveDescriptive(),
-			Price:       gofakeit.Price(100, 1000),
+			Price:       gofakeit.Price(seedMinPrice, seedMaxPrice),
 		},
 		{
-			Id:          uuid.NewV4().String(),
-			ProductId:   uuid.NewV4().String(),
+			ID:          uuid.NewV4().String(),
+			ProductID:   uuid.NewV4().String(),
 			Name:        gofakeit.Name(),
 			CreatedAt:   time.Now(),
 			Description: gofakeit.AdjectiveDescriptive(),
-			Price:       gofakeit.Price(100, 1000),
+			Price:       gofakeit.Price(seedMinPrice, seedMaxPrice),
 		},
 	}
 
@@ -131,6 +139,7 @@ func seedData(
 	}
 
 	collection := db.Database(databaseName).Collection("products")
+
 	_, err := collection.InsertMany(
 		context.Background(),
 		productsData,
@@ -142,10 +151,13 @@ func seedData(
 
 	result, err := mongodb.Paginate[*productmodels.Product](
 		ctx,
-		utils.NewListQuery(10, 1),
+		utils.NewListQuery(listQueryPageSize, listQueryPageNumber),
 		collection,
 		nil,
 	)
+	if err != nil {
+		return nil, errors.WrapIf(err, "error in paginating seeded products")
+	}
 
 	return result.Items, nil
 }
@@ -161,13 +173,14 @@ func (i *IntegrationTestSharedFixture) cleanupRabbitmqData() error {
 	}
 
 	// clear each queue
-	for _, queue := range queues {
+	for idx := range queues {
 		_, err = i.RabbitmqCleaner.PurgeQueue(
 			i.rabbitmqOptions.RabbitmqHostOptions.VirtualHost,
-			queue.Name,
+			queues[idx].Name,
 		)
-
-		return err
+		if err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -201,5 +214,6 @@ func cleanupCollections(
 			return err
 		}
 	}
+
 	return nil
 }

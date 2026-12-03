@@ -8,26 +8,35 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 )
 
-var EventstoreDBContainerOptionsDecorator = func(t *testing.T, ctx context.Context) interface{} {
+func ContainerOptionsDecorator(ctx context.Context, t *testing.T) interface{} {
+	t.Helper()
+
 	return func(c *config.EventStoreDbOptions, logger logger.Logger) (*config.EventStoreDbOptions, error) {
 		newOption, err := NewEventstoreDBTestContainers(logger).PopulateContainerOptions(ctx, t)
 		if err != nil {
 			return nil, err
 		}
+
 		newOption.Subscription = c.Subscription
 
 		return newOption, nil
 	}
 }
 
-var ReplaceEventStoreContainerOptions = func(t *testing.T, options *config.EventStoreDbOptions, ctx context.Context, logger logger.Logger) error {
-	newOption, err := NewEventstoreDBTestContainers(logger).PopulateContainerOptions(ctx, t)
+func ReplaceEventStoreContainerOptions(
+	t *testing.T,
+	options *config.EventStoreDbOptions,
+	l logger.Logger,
+) error {
+	t.Helper()
+
+	newOption, err := NewEventstoreDBTestContainers(l).PopulateContainerOptions(t.Context(), t)
 	if err != nil {
 		return err
 	}
 
-	options.HttpPort = newOption.HttpPort
-	options.TcpPort = newOption.TcpPort
+	options.HTTPPort = newOption.HTTPPort
+	options.TCPPort = newOption.TCPPort
 	options.Host = newOption.Host
 
 	return nil

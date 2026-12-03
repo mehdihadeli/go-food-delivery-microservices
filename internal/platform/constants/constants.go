@@ -6,8 +6,8 @@ const (
 	ConfigPath           = "CONFIG_PATH"
 	AppEnv               = "APP_ENV"
 	AppRootPath          = "APP_ROOT"
-	PROJECT_NAME_ENV     = "PROJECT_NAME"
-	Json                 = "json"
+	ProjectNameEnv       = "PROJECT_NAME"
+	JSON                 = "json"
 	GRPC                 = "GRPC"
 	METHOD               = "METHOD"
 	NAME                 = "NAME"
@@ -37,5 +37,5 @@ const (
 	ErrInternalServerErrorTitle = "Internal Server Error"
 	ErrDomainTitle              = "Domain Model Error"
 	ErrApplicationTitle         = "Application Service Error"
-	ErrApiTitle                 = "Api Error"
+	ErrAPITitle                 = "Api Error"
 )

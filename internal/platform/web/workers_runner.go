@@ -12,25 +12,21 @@ func NewWorkersRunner(workers []Worker) *WorkersRunner {
 }
 
 func (r *WorkersRunner) Start(ctx context.Context) chan error {
-	if r.workers == nil || len(r.workers) == 0 {
+	if len(r.workers) == 0 {
 		return nil
 	}
 
 	for _, w := range r.workers {
 		err := w.Start(ctx)
+
 		go func() {
-			for {
-				select {
-				case e := <-err:
-					r.errChan <- e
-					return
-				case <-ctx.Done():
-					stopErr := r.Stop(ctx)
-					if stopErr != nil {
-						r.errChan <- stopErr
-						return
-					}
-					return
+			select {
+			case e := <-err:
+				r.errChan <- e
+			case <-ctx.Done():
+				stopErr := r.Stop(ctx)
+				if stopErr != nil {
+					r.errChan <- stopErr
 				}
 			}
 		}()
@@ -40,7 +36,7 @@ func (r *WorkersRunner) Start(ctx context.Context) chan error {
 }
 
 func (r *WorkersRunner) Stop(ctx context.Context) error {
-	if r.workers == nil || len(r.workers) == 0 {
+	if len(r.workers) == 0 {
 		return nil
 	}
 

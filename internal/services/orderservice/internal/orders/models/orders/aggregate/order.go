@@ -5,19 +5,17 @@ package orderaggregate
 import (
 	"time"
 
+	"github.com/goccy/go-json"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/domain"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	domainExceptions "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/domainexceptions"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1/domainevents"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/updatingshoppingcard/v1/domainevents"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/valueobjects"
+	creatingorderdomainevents "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1/domainevents"
+	updatingshoppingcarddomainevents "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/updatingshoppingcard/v1/domainevents"
+	ordervalueobjects "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/valueobjects"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
-
-	"github.com/goccy/go-json"
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -33,7 +31,7 @@ type Order struct {
 	submitted       bool
 	completed       bool
 	canceled        bool
-	paymentId       uuid.UUID
+	paymentID       uuid.UUID
 	createdAt       time.Time
 	updatedAt       time.Time
 }
@@ -53,7 +51,7 @@ func NewOrder(
 ) (*Order, error) {
 	order := &Order{}
 	order.NewEmptyAggregate()
-	order.SetId(id)
+	order.SetID(id)
 
 	if shopItems == nil || len(shopItems) == 0 {
 		return nil, domainExceptions.NewOrderShopItemsRequiredError(
@@ -61,13 +59,7 @@ func NewOrder(
 		)
 	}
 
-	itemsDto, err := mapper.Map[[]*ordersdtosv1.ShopItemDto](shopItems)
-	if err != nil {
-		return nil, customErrors.NewDomainErrorWrap(
-			err,
-			"[Order_NewOrder.Map] error in the mapping []ShopItems to []ShopItemsDto",
-		)
-	}
+	itemsDto := shopItemDtosFromShopItems(shopItems)
 
 	event, err := creatingorderdomainevents.NewOrderCreatedEventV1(
 		id,
@@ -111,27 +103,21 @@ func (o *Order) UpdateShoppingCard(shopItems []*ordervalueobjects.ShopItem) erro
 
 func (o *Order) When(event domain.IDomainEvent) error {
 	switch evt := event.(type) {
-
 	case *creatingorderdomainevents.OrderCreatedV1:
 		return o.onOrderCreated(evt)
 
 	default:
-		return errors.InvalidEventTypeError
+		return errors.ErrInvalidEventType
 	}
 }
 
 func (o *Order) onOrderCreated(evt *creatingorderdomainevents.OrderCreatedV1) error {
-	items, err := mapper.Map[[]*ordervalueobjects.ShopItem](evt.ShopItems)
-	if err != nil {
-		return err
-	}
-
 	o.accountEmail = evt.AccountEmail
-	o.shopItems = items
+	o.shopItems = shopItemsFromShopItemDtos(evt.ShopItems)
 	o.deliveryAddress = evt.DeliveryAddress
 	o.deliveredTime = evt.DeliveredTime
 	o.createdAt = evt.CreatedAt
-	o.SetId(evt.GetAggregateId()) // o.SetId(evt.Id)
+	o.SetID(evt.GetAggregateID())
 
 	return nil
 }
@@ -140,8 +126,36 @@ func (o *Order) ShopItems() []*ordervalueobjects.ShopItem {
 	return o.shopItems
 }
 
+func shopItemDtosFromShopItems(items []*ordervalueobjects.ShopItem) []*ordersdtosv1.ShopItemDto {
+	dtos := make([]*ordersdtosv1.ShopItemDto, 0, len(items))
+	for _, item := range items {
+		dtos = append(dtos, &ordersdtosv1.ShopItemDto{
+			Title:       item.Title(),
+			Description: item.Description(),
+			Quantity:    item.Quantity(),
+			Price:       item.Price(),
+		})
+	}
+
+	return dtos
+}
+
+func shopItemsFromShopItemDtos(dtos []*ordersdtosv1.ShopItemDto) []*ordervalueobjects.ShopItem {
+	items := make([]*ordervalueobjects.ShopItem, 0, len(dtos))
+	for _, dto := range dtos {
+		items = append(items, ordervalueobjects.CreateNewShopItem(
+			dto.Title,
+			dto.Description,
+			dto.Quantity,
+			dto.Price,
+		))
+	}
+
+	return items
+}
+
 func (o *Order) PaymentId() uuid.UUID {
-	return o.paymentId
+	return o.paymentID
 }
 
 func (o *Order) AccountEmail() string {
@@ -186,6 +200,7 @@ func (o *Order) CancelReason() string {
 
 func (o *Order) String() string {
 	j, _ := json.Marshal(o)
+
 	return string(j)
 }
 

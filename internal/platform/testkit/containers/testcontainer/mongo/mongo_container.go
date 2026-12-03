@@ -6,11 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mongodb"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/contracts"
-
-	"emperror.dev/errors"
 	"github.com/moby/moby/api/types/container"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
@@ -23,6 +22,8 @@ const (
 	maxConnIdleTime = 3 * time.Minute
 	minPoolSize     = 20
 	maxPoolSize     = 300
+	pollInterval    = 2 * time.Second
+	credential      = "testcontainers"
 )
 
 type mongoTestContainers struct {
@@ -37,8 +38,8 @@ func NewMongoTestContainers(l logger.Logger) contracts.MongoContainer {
 			Database:  "test_db",
 			Port:      "27017/tcp",
 			Host:      "localhost",
-			UserName:  "testcontainers",
-			Password:  "testcontainers",
+			UserName:  credential,
+			Password:  credential,
 			Tag:       "latest",
 			ImageName: "mongo",
 			Name:      "mongo-testcontainer",
@@ -50,13 +51,14 @@ func NewMongoTestContainers(l logger.Logger) contracts.MongoContainer {
 func (g *mongoTestContainers) PopulateContainerOptions(
 	ctx context.Context,
 	t *testing.T,
-	options ...*contracts.MongoContainerOptions,
-) (*mongodb.MongoDbOptions, error) {
+	opts ...*contracts.MongoContainerOptions,
+) (*mongodb.MongoOptions, error) {
+	t.Helper()
+
 	// https://github.com/testcontainers/testcontainers-go
 	// https://dev.to/remast/go-integration-tests-using-testcontainers-9o5
-	containerReq := g.getRunOptions(options...)
+	containerReq := g.getRunOptions(opts...)
 
-	// TODO: Using Parallel Container
 	dbContainer, err := testcontainers.GenericContainer(
 		ctx,
 		testcontainers.GenericContainerRequest{
@@ -89,12 +91,12 @@ func (g *mongoTestContainers) PopulateContainerOptions(
 
 	isConnectable := isConnectable(ctx, g.logger, g.defaultOptions)
 	if !isConnectable {
-		return g.PopulateContainerOptions(context.Background(), t, options...)
+		return g.PopulateContainerOptions(context.Background(), t, opts...)
 	}
 
 	g.container = dbContainer
 
-	option := &mongodb.MongoDbOptions{
+	option := &mongodb.MongoOptions{
 		User:     g.defaultOptions.UserName,
 		Password: g.defaultOptions.Password,
 		UseAuth:  false,
@@ -114,29 +116,37 @@ func (g *mongoTestContainers) Cleanup(ctx context.Context) error {
 	return nil
 }
 
+func (g *mongoTestContainers) applyOptionOverrides(option *contracts.MongoContainerOptions) {
+	if option.ImageName != "" {
+		g.defaultOptions.ImageName = option.ImageName
+	}
+
+	if option.Host != "" {
+		g.defaultOptions.Host = option.Host
+	}
+
+	if option.Port != "" {
+		g.defaultOptions.Port = option.Port
+	}
+
+	if option.UserName != "" {
+		g.defaultOptions.UserName = option.UserName
+	}
+
+	if option.Password != "" {
+		g.defaultOptions.Password = option.Password
+	}
+
+	if option.Tag != "" {
+		g.defaultOptions.Tag = option.Tag
+	}
+}
+
 func (g *mongoTestContainers) getRunOptions(
 	opts ...*contracts.MongoContainerOptions,
 ) testcontainers.ContainerRequest {
 	if len(opts) > 0 && opts[0] != nil {
-		option := opts[0]
-		if option.ImageName != "" {
-			g.defaultOptions.ImageName = option.ImageName
-		}
-		if option.Host != "" {
-			g.defaultOptions.Host = option.Host
-		}
-		if option.Port != "" {
-			g.defaultOptions.Port = option.Port
-		}
-		if option.UserName != "" {
-			g.defaultOptions.UserName = option.UserName
-		}
-		if option.Password != "" {
-			g.defaultOptions.Password = option.Password
-		}
-		if option.Tag != "" {
-			g.defaultOptions.Tag = option.Tag
-		}
+		g.applyOptionOverrides(opts[0])
 	}
 
 	containerReq := testcontainers.ContainerRequest{
@@ -147,7 +157,7 @@ func (g *mongoTestContainers) getRunOptions(
 		),
 		ExposedPorts: []string{g.defaultOptions.Port},
 		WaitingFor: wait.ForListeningPort(g.defaultOptions.Port).
-			WithPollInterval(2 * time.Second),
+			WithPollInterval(pollInterval),
 		Hostname: g.defaultOptions.Host,
 		HostConfigModifier: func(hostConfig *container.HostConfig) {
 			hostConfig.AutoRemove = true
@@ -163,7 +173,7 @@ func (g *mongoTestContainers) getRunOptions(
 
 func isConnectable(
 	ctx context.Context,
-	logger logger.Logger,
+	l logger.Logger,
 	mongoOptions *contracts.MongoContainerOptions,
 ) bool {
 	uriAddress := fmt.Sprintf(
@@ -186,22 +196,26 @@ func isConnectable(
 	)
 
 	mongoClient, err := mongo.Connect(ctx, opt)
-
-	defer mongoClient.Disconnect(ctx)
-
 	if err != nil {
-		logError(logger, mongoOptions.Host, mongoOptions.HostPort)
+		logError(l, mongoOptions.Host, mongoOptions.HostPort)
 
 		return false
 	}
+
+	defer func() {
+		if err := mongoClient.Disconnect(ctx); err != nil {
+			l.Errorf("failed to disconnect mongodb client: %v", err)
+		}
+	}()
 
 	err = mongoClient.Ping(ctx, nil)
 	if err != nil {
-		logError(logger, mongoOptions.Host, mongoOptions.HostPort)
+		logError(l, mongoOptions.Host, mongoOptions.HostPort)
 
 		return false
 	}
-	logger.Infof(
+
+	l.Infof(
 		"Opened mongodb connection on host: %s:%d",
 		mongoOptions.Host,
 		mongoOptions.HostPort,
@@ -210,9 +224,9 @@ func isConnectable(
 	return true
 }
 
-func logError(logger logger.Logger, host string, hostPort int) {
+func logError(l logger.Logger, host string, hostPort int) {
 	// we should not use `t.Error` or `t.Errorf` for logging errors because it will `fail` our test at the end and, we just should use logs without error like log.Error (not log.Fatal)
-	logger.Errorf(
+	l.Errorf(
 		"Error in creating mongodb connection with %s:%d", host, hostPort,
 	)
 }

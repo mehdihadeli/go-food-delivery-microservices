@@ -3,13 +3,12 @@ package gettingproductsv1
 import (
 	"net/http"
 
+	"emperror.dev/errors"
+	"github.com/labstack/echo/v4"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productparams"
-
-	"emperror.dev/errors"
-	"github.com/labstack/echo/v4"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
@@ -37,7 +36,7 @@ func (ep *getProductsEndpoint) MapEndpoint() {
 // @Produce json
 // @Param getProductsRequestDto query GetProductsRequestDto false "GetProductsRequestDto"
 // @Success 200 {object} GetProductsResponseDto
-// @Router /api/v1/products [get]
+// @Router /api/v1/products [get].
 func (ep *getProductsEndpoint) handler() echo.HandlerFunc {
 	return func(c echo.Context) error {
 		ctx := c.Request().Context()
@@ -61,6 +60,7 @@ func (ep *getProductsEndpoint) handler() echo.HandlerFunc {
 
 			return badRequestErr
 		}
+
 		query := &GetProducts{ListQuery: request.ListQuery}
 
 		queryResult, err := mediatr.Send[*GetProducts, *GetProductsResponseDto](

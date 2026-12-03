@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/EventStore/EventStore-Client-Go/esdb"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/contracts/store"
 	config4 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/eventstroredb/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
@@ -20,12 +21,10 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/testcontainer/rabbitmq"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/testcontainer/redis"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/config"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/aggregate"
+	orderaggregate "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/aggregate"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordercontracts"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders"
+	ordersconfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/configurations/orders"
 	ordersService "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/grpc/genproto"
-
-	"github.com/EventStore/EventStore-Client-Go/esdb"
 	"github.com/stretchr/testify/require"
 	"go.mongodb.org/mongo-driver/mongo"
 )
@@ -38,15 +37,15 @@ type TestAppResult struct {
 	Container            contracts.Container
 	Logger               logger.Logger
 	RabbitmqOptions      *config2.RabbitmqOptions
-	EchoHttpOptions      *config3.EchoHttpOptions
+	EchoHTTPOptions      *config3.EchoHTTPOptions
 	EventStoreDbOptions  *config4.EventStoreDbOptions
 	OrderMongoRepository ordercontracts.OrderMongoRepository
 	OrderAggregateStore  store.AggregateStore[*orderaggregate.Order]
 	OrdersServiceClient  ordersService.OrdersServiceClient
 	MongoClient          *mongo.Client
 	EsdbClient           *esdb.Client
-	MongoDbOptions       *mongodb.MongoDbOptions
-	GrpcClient           grpc.GrpcClient
+	MongoDbOptions       *mongodb.MongoOptions
+	GrpcClient           grpc.Client
 }
 
 func NewTestApp() *TestApp {
@@ -60,10 +59,10 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 	appBuilder := NewOrdersTestApplicationBuilder(t)
 	appBuilder.ProvideModule(ordersconfigurations.OrderServiceModule)
 
-	appBuilder.Decorate(rabbitmq.RabbitmqContainerOptionsDecorator(t, lifetimeCtx))
-	appBuilder.Decorate(eventstoredb.EventstoreDBContainerOptionsDecorator(t, lifetimeCtx))
-	appBuilder.Decorate(mongo2.MongoContainerOptionsDecorator(t, lifetimeCtx))
-	appBuilder.Decorate(redis.RedisContainerOptionsDecorator(t, lifetimeCtx))
+	appBuilder.Decorate(rabbitmq.ContainerOptionsDecorator(lifetimeCtx, t))
+	appBuilder.Decorate(eventstoredb.ContainerOptionsDecorator(lifetimeCtx, t))
+	appBuilder.Decorate(mongo2.ContainerOptionsDecorator(lifetimeCtx, t))
+	appBuilder.Decorate(redis.ContainerOptionsDecorator(lifetimeCtx, t))
 
 	testApp := appBuilder.Build()
 
@@ -77,14 +76,14 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 			bus bus.RabbitmqBus,
 			logger logger.Logger,
 			rabbitmqOptions *config2.RabbitmqOptions,
-			echoOptions *config3.EchoHttpOptions,
-			grpcClient grpc.GrpcClient,
+			echoOptions *config3.EchoHTTPOptions,
+			grpcClient grpc.Client,
 			eventStoreDbOptions *config4.EventStoreDbOptions,
 			orderMongoRepository ordercontracts.OrderMongoRepository,
 			orderAggregateStore store.AggregateStore[*orderaggregate.Order],
 			mongoClient *mongo.Client,
 			esdbClient *esdb.Client,
-			mongoDbOptions *mongodb.MongoDbOptions,
+			mongoDbOptions *mongodb.MongoOptions,
 		) {
 			result = &TestAppResult{
 				Bus:                  bus,
@@ -94,7 +93,7 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 				RabbitmqOptions:      rabbitmqOptions,
 				MongoClient:          mongoClient,
 				MongoDbOptions:       mongoDbOptions,
-				EchoHttpOptions:      echoOptions,
+				EchoHTTPOptions:      echoOptions,
 				EsdbClient:           esdbClient,
 				EventStoreDbOptions:  eventStoreDbOptions,
 				OrderMongoRepository: orderMongoRepository,
@@ -113,6 +112,7 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 	// short timeout for handling start hooks and setup dependencies
 	startCtx, cancel := context.WithTimeout(context.Background(), duration)
 	defer cancel()
+
 	err := testApp.Start(startCtx)
 	if err != nil {
 		t.Errorf("Error starting, err: %v", err)
@@ -120,7 +120,7 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 	}
 
 	//// waiting for grpc endpoint becomes ready in the given timeout
-	//err = result.GrpcClient.WaitForAvailableConnection()
+	// err = result.GrpcClient.WaitForAvailableConnection()
 	//require.NoError(t, err)
 
 	t.Cleanup(func() {
@@ -132,5 +132,5 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 		require.NoError(t, err)
 	})
 
-	return
+	return result
 }

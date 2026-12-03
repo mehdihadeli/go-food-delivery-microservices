@@ -9,6 +9,8 @@ import (
 )
 
 func Test_Gorm_Container(t *testing.T) {
+	t.Parallel()
+
 	gorm, err := NewGnoMockGormContainer().PopulateContainerOptions(context.Background(), t)
 	require.NoError(t, err)
 

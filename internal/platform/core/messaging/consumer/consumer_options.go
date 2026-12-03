@@ -1,6 +1,6 @@
 package consumer
 
-type ConsumerOptions struct {
+type Options struct {
 	ExitOnError bool
-	ConsumerId  string
+	ConsumerID  string
 }

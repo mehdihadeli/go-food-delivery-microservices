@@ -7,7 +7,7 @@ import (
 )
 
 type OrderDto struct {
-	Id              uuid.UUID      `json:"id"`
+	ID              uuid.UUID      `json:"id"`
 	ShopItems       []*ShopItemDto `json:"shopItems"`
 	AccountEmail    string         `json:"accountEmail"`
 	DeliveryAddress string         `json:"deliveryAddress"`
@@ -18,7 +18,7 @@ type OrderDto struct {
 	Submitted       bool           `json:"submitted"`
 	Completed       bool           `json:"completed"`
 	Canceled        bool           `json:"canceled"`
-	PaymentId       uuid.UUID      `json:"paymentId"`
+	PaymentID       uuid.UUID      `json:"paymentId"`
 	CreatedAt       time.Time      `json:"createdAt"`
 	UpdatedAt       time.Time      `json:"updatedAt"`
 	OriginalVersion int64          `json:"originalVersion"`

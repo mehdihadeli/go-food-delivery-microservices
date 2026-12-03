@@ -6,22 +6,42 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/constants"
-
 	"emperror.dev/errors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/constants"
 	"github.com/spf13/viper"
 )
 
 func FixProjectRootWorkingDirectoryPath() {
-	currentWD, _ := os.Getwd()
+	currentWD := currentWorkingDirectory()
 	log.Printf("Current working directory is: `%s`", currentWD)
 
 	rootDir := GetProjectRootWorkingDirectory()
 	// change working directory
-	_ = os.Chdir(rootDir)
-	newWD, _ := os.Getwd()
+	if err := os.Chdir(rootDir); err != nil {
+		log.Printf("error changing working directory to `%s`: %v", rootDir, err)
+	}
+
+	newWD := currentWorkingDirectory()
 
 	log.Printf("New fixed working directory is: `%s`", newWD)
+}
+
+func currentWorkingDirectory() string {
+	wd, err := os.Getwd()
+	if err != nil {
+		log.Printf("error getting current working directory: %v", err)
+	}
+
+	return wd
+}
+
+func absolutePath(path string) string {
+	absPath, err := filepath.Abs(path)
+	if err != nil {
+		log.Printf("error getting absolute path of `%s`: %v", path, err)
+	}
+
+	return absPath
 }
 
 func GetProjectRootWorkingDirectory() string {
@@ -29,27 +49,27 @@ func GetProjectRootWorkingDirectory() string {
 	// https://articles.wesionary.team/environment-variable-configuration-in-your-golang-project-using-viper-4e8289ef664d
 	// when we `Set` a viper with string value, we should get it from viper with `viper.GetString`, elsewhere we get empty string
 	// viper will get it from `os env` or a .env file
-	pn := viper.GetString(constants.PROJECT_NAME_ENV)
+	pn := viper.GetString(constants.ProjectNameEnv)
 	if pn != "" {
 		rootWorkingDirectory = getProjectRootDirectoryFromProjectName(pn)
 	} else {
-		wd, _ := os.Getwd()
+		wd := currentWorkingDirectory()
+
 		dir, err := searchRootDirectory(wd)
 		if err != nil {
 			log.Fatal(err)
 		}
+
 		rootWorkingDirectory = dir
 	}
 
-	absoluteRootWorkingDirectory, _ := filepath.Abs(rootWorkingDirectory)
-
-	return absoluteRootWorkingDirectory
+	return absolutePath(rootWorkingDirectory)
 }
 
 func getProjectRootDirectoryFromProjectName(pn string) string {
 	// set root working directory of our app in the viper
 	// https://stackoverflow.com/a/47785436/581476
-	wd, _ := os.Getwd()
+	wd := currentWorkingDirectory()
 
 	for !strings.HasSuffix(wd, pn) {
 		wd = filepath.Dir(wd)

@@ -7,7 +7,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/helpers/gormextensions"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
 	"github.com/mehdihadeli/go-mediatr"
 	"gorm.io/gorm"
 )
@@ -56,7 +55,7 @@ func (m *mediatorTransactionPipeline) Handle(
 		if r := recover(); r != nil {
 			tx.WithContext(ctx).Rollback()
 
-			if err, _ := r.(error); err != nil {
+			if err, ok := r.(error); ok {
 				m.logger.Errorf(
 					"panic tn the transaction, rolling back transaction with panic err: %+v",
 					err,
@@ -83,7 +82,7 @@ func (m *mediatorTransactionPipeline) Handle(
 	m.logger.Infof("committing transaction for request `%s`", requestName)
 
 	if err = tx.WithContext(ctx).Commit().Error; err != nil {
-		m.logger.Errorf("transaction commit error: ", err)
+		m.logger.Errorf("transaction commit error: %+v", err)
 	}
 
 	if err != nil {

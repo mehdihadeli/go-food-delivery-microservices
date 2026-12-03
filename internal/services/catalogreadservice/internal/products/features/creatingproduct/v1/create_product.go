@@ -7,10 +7,16 @@ import (
 	uuid "github.com/satori/go.uuid"
 )
 
+const (
+	minFieldLength       = 3
+	maxNameLength        = 250
+	maxDescriptionLength = 500
+)
+
 type CreateProduct struct {
 	// we generate id ourselves because auto generate mongo string id column with type _id is not an uuid
-	Id          string
-	ProductId   string
+	ID          string
+	ProductID   string
 	Name        string
 	Description string
 	Price       float64
@@ -18,15 +24,15 @@ type CreateProduct struct {
 }
 
 func NewCreateProduct(
-	productId string,
+	productID string,
 	name string,
 	description string,
 	price float64,
 	createdAt time.Time,
 ) (*CreateProduct, error) {
 	command := &CreateProduct{
-		Id:          uuid.NewV4().String(),
-		ProductId:   productId,
+		ID:          uuid.NewV4().String(),
+		ProductID:   productID,
 		Name:        name,
 		Description: description,
 		Price:       price,
@@ -40,10 +46,10 @@ func NewCreateProduct(
 }
 
 func (p *CreateProduct) Validate() error {
-	return validation.ValidateStruct(p, validation.Field(&p.Id, validation.Required),
-		validation.Field(&p.ProductId, validation.Required),
-		validation.Field(&p.Name, validation.Required, validation.Length(3, 250)),
-		validation.Field(&p.Description, validation.Required, validation.Length(3, 500)),
+	return validation.ValidateStruct(p, validation.Field(&p.ID, validation.Required),
+		validation.Field(&p.ProductID, validation.Required),
+		validation.Field(&p.Name, validation.Required, validation.Length(minFieldLength, maxNameLength)),
+		validation.Field(&p.Description, validation.Required, validation.Length(minFieldLength, maxDescriptionLength)),
 		validation.Field(&p.Price, validation.Required),
 		validation.Field(&p.CreatedAt, validation.Required))
 }

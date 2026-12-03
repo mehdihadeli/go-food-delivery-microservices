@@ -10,9 +10,9 @@ import (
 type EventstoreDBContainerOptions struct {
 	Host    string
 	Ports   []string
-	TcpPort int
+	TCPPort int
 	// HTTP is the primary protocol for EventStoreDB. It is used in gRPC communication and HTTP APIs (management, gossip and diagnostics).
-	HttpPort  int
+	HTTPPort  int
 	ImageName string
 	Name      string
 	Tag       string

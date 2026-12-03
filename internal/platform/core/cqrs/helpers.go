@@ -15,7 +15,7 @@ func AsHandler(handler interface{}, handlerGroupName string) interface{} {
 		handler,
 		fx.As(new(HandlerRegisterer)),
 		fx.ResultTags(fmt.Sprintf(
-			`group:"%s"`,
+			`group:%q`,
 			handlerGroupName,
 		)),
 	)

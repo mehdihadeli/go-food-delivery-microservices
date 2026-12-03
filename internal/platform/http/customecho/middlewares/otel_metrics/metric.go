@@ -45,12 +45,12 @@ type HTTPMetricsRecorder struct {
 }
 
 // NewHTTPMetricsRecorder creates a new HTTPMetricsRecorder. Calling this function will automatically register the new metrics to reg.
-func NewHTTPMetricsRecorder(cfg config) *HTTPMetricsRecorder {
+func NewHTTPMetricsRecorder(cfg *config) *HTTPMetricsRecorder {
 	// Meter can be a global/package variable.
 	meter := cfg.metricsProvider.Meter(cfg.instrumentationName)
 
 	m := HTTPMetricsRecorder{
-		cfg:   cfg,
+		cfg:   *cfg,
 		mp:    cfg.metricsProvider,
 		meter: meter,
 	}
@@ -105,6 +105,44 @@ func (h *HTTPMetricsRecorder) register() error {
 
 	h.successCounter = successCounter
 
+	if err := h.registerOptionalMetrics(); err != nil {
+		return err
+	}
+
+	resSize, err := h.meter.Int64Histogram(
+		h.namespacedValue("http.server.response.size"),
+		metric.WithUnit("bytes"),
+		metric.WithDescription("The HTTP response sizes in bytes."),
+	)
+	if err != nil {
+		return fmt.Errorf(
+			"meter %s cannot set; %w",
+			"http.server.response.size",
+			err,
+		)
+	}
+
+	h.resSize = resSize
+
+	reqSize, err := h.meter.Int64Histogram(
+		h.namespacedValue("http.server.request.size"),
+		metric.WithUnit("bytes"),
+		metric.WithDescription("The HTTP request sizes in bytes."),
+	)
+	if err != nil {
+		return fmt.Errorf(
+			"meter %s cannot set; %w",
+			"http.server.request.size",
+			err,
+		)
+	}
+
+	h.reqSize = reqSize
+
+	return nil
+}
+
+func (h *HTTPMetricsRecorder) registerOptionalMetrics() error {
 	if h.cfg.enableTotalMetric {
 		reqTotal, err := h.meter.Int64Counter(
 			h.namespacedValue("http.server.total_request"),
@@ -157,36 +195,6 @@ func (h *HTTPMetricsRecorder) register() error {
 
 		h.reqInFlight = reqInFlight
 	}
-
-	resSize, err := h.meter.Int64Histogram(
-		h.namespacedValue("http.server.response.size"),
-		metric.WithUnit("bytes"),
-		metric.WithDescription("The HTTP response sizes in bytes."),
-	)
-	if err != nil {
-		return fmt.Errorf(
-			"meter %s cannot set; %w",
-			"http.server.response.size",
-			err,
-		)
-	}
-
-	h.resSize = resSize
-
-	reqSize, err := h.meter.Int64Histogram(
-		h.namespacedValue("http.server.request.size"),
-		metric.WithUnit("bytes"),
-		metric.WithDescription("The HTTP request sizes in bytes."),
-	)
-	if err != nil {
-		return fmt.Errorf(
-			"meter %s cannot set; %w",
-			"http.server.request.size",
-			err,
-		)
-	}
-
-	h.reqSize = reqSize
 
 	return nil
 }
@@ -359,12 +367,14 @@ func computeApproximateRequestSize(r *http.Request) int {
 
 	s += len(r.Method)
 	s += len(r.Proto)
+
 	for name, values := range r.Header {
 		s += len(name)
 		for _, value := range values {
 			s += len(value)
 		}
 	}
+
 	s += len(r.Host)
 
 	// N.B. r.Form and r.MultipartForm are assumed to be included in r.URL.

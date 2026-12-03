@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"reflect"
 
+	"emperror.dev/errors"
+	"github.com/EventStore/EventStore-Client-Go/esdb"
+	"github.com/ahmetb/go-linq/v3"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/domain"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/metadata"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/contracts/store"
@@ -18,20 +21,23 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/attribute"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/utils"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"emperror.dev/errors"
-	"github.com/EventStore/EventStore-Client-Go/esdb"
-	"github.com/ahmetb/go-linq/v3"
 	uuid "github.com/satori/go.uuid"
 	attribute2 "go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 )
 
+const (
+	aggregateField          = "Aggregate"
+	streamIDField           = "StreamId"
+	appendEventsResultField = "AppendEventsResult"
+)
+
 type esdbAggregateStore[T models.IHaveEventSourcedAggregate] struct {
-	log        logger.Logger
-	eventStore store.EventStore
-	serializer *EsdbSerializer
-	tracer     trace.Tracer
+	log          logger.Logger
+	eventStore   store.EventStore
+	serializer   *EsdbSerializer
+	tracer       trace.Tracer
+	typeRegistry *typeMapper.TypeMapper
 }
 
 func NewEventStoreAggregateStore[T models.IHaveEventSourcedAggregate](
@@ -39,64 +45,70 @@ func NewEventStoreAggregateStore[T models.IHaveEventSourcedAggregate](
 	eventStore store.EventStore,
 	serializer *EsdbSerializer,
 	tracer trace.Tracer,
+	typeRegistry *typeMapper.TypeMapper,
 ) store.AggregateStore[T] {
 	return &esdbAggregateStore[T]{
-		log:        log,
-		eventStore: eventStore,
-		serializer: serializer,
-		tracer:     tracer,
+		log:          log,
+		eventStore:   eventStore,
+		serializer:   serializer,
+		tracer:       tracer,
+		typeRegistry: typeRegistry,
 	}
 }
 
 func (a *esdbAggregateStore[T]) StoreWithVersion(
-	aggregate T,
-	metadata metadata.Metadata,
-	expectedVersion expectedStreamVersion.ExpectedStreamVersion,
 	ctx context.Context,
+	aggregate T,
+	eventMetadata metadata.Metadata,
+	expectedVersion expectedStreamVersion.ExpectedStreamVersion,
 ) (*appendResult.AppendEventsResult, error) {
 	ctx, span := a.tracer.Start(ctx, "esdbAggregateStore.StoreWithVersion")
 	span.SetAttributes(
-		attribute2.String("AggregateID", aggregate.Id().String()),
+		attribute2.String("AggregateID", aggregate.ID().String()),
 	)
+
 	defer span.End()
 
 	if len(aggregate.UncommittedEvents()) == 0 {
 		a.log.Infow(
 			fmt.Sprintf(
 				"[esdbAggregateStore.StoreWithVersion] No events to store for aggregateId %s",
-				aggregate.Id(),
+				aggregate.ID(),
 			),
-			logger.Fields{"AggregateID": aggregate.Id()},
+			logger.Fields{"AggregateID": aggregate.ID()},
 		)
-		return appendResult.NoOp, nil
+
+		return appendResult.NoOp(), nil
 	}
 
-	streamId := streamName.For[T](aggregate)
-	span.SetAttributes(attribute2.String("StreamId", streamId.String()))
+	streamID := streamName.For[T](aggregate)
+	span.SetAttributes(attribute2.String(streamIDField, streamID.String()))
 
 	var streamEvents []*models.StreamEvent
 
 	linq.From(aggregate.UncommittedEvents()).
 		SelectIndexedT(func(i int, domainEvent domain.IDomainEvent) *models.StreamEvent {
 			var inInterface map[string]interface{}
+
 			err := a.serializer.eventSerializer.Serializer().
 				DecodeWithMapStructure(domainEvent, &inInterface)
 			if err != nil {
 				return nil
 			}
+
 			return a.serializer.DomainEventToStreamEvent(
 				domainEvent,
-				metadata,
+				eventMetadata,
 				int64(i)+aggregate.OriginalVersion(),
 			)
 		}).
 		ToSlice(&streamEvents)
 
 	streamAppendResult, err := a.eventStore.AppendEvents(
-		streamId,
+		ctx,
+		streamID,
 		expectedVersion,
 		streamEvents,
-		ctx,
 	)
 	if err != nil {
 		return nil, utils.TraceErrStatusFromSpan(
@@ -104,30 +116,30 @@ func (a *esdbAggregateStore[T]) StoreWithVersion(
 			errors.WrapIff(
 				err,
 				"[esdbAggregateStore_StoreWithVersion:AppendEvents] error in storing aggregate with id {%d}",
-				aggregate.Id(),
+				aggregate.ID(),
 			),
 		)
 	}
 
 	aggregate.MarkUncommittedEventAsCommitted()
 
-	span.SetAttributes(attribute.Object("Aggregate", aggregate))
+	span.SetAttributes(attribute.Object(aggregateField, aggregate))
 
 	a.log.Infow(
 		fmt.Sprintf(
 			"[esdbAggregateStore.StoreWithVersion] aggregate with id %d stored successfully",
-			aggregate.Id(),
+			aggregate.ID(),
 		),
-		logger.Fields{"Aggregate": aggregate, "StreamId": streamId},
+		logger.Fields{aggregateField: aggregate, streamIDField: streamID},
 	)
 
 	return streamAppendResult, nil
 }
 
 func (a *esdbAggregateStore[T]) Store(
-	aggregate T,
-	metadata metadata.Metadata,
 	ctx context.Context,
+	aggregate T,
+	eventMetadata metadata.Metadata,
 ) (*appendResult.AppendEventsResult, error) {
 	ctx, span := a.tracer.Start(ctx, "esdbAggregateStore.Store")
 	defer span.End()
@@ -137,10 +149,10 @@ func (a *esdbAggregateStore[T]) Store(
 	)
 
 	streamAppendResult, err := a.StoreWithVersion(
-		aggregate,
-		metadata,
-		expectedVersion,
 		ctx,
+		aggregate,
+		eventMetadata,
+		expectedVersion,
 	)
 	if err != nil {
 		return nil, utils.TraceErrStatusFromSpan(
@@ -148,7 +160,7 @@ func (a *esdbAggregateStore[T]) Store(
 			errors.WrapIff(
 				err,
 				"[esdbAggregateStore_Store:StoreWithVersion] failed to store aggregate with id{%v}",
-				aggregate.Id(),
+				aggregate.ID(),
 			),
 		)
 	}
@@ -158,36 +170,37 @@ func (a *esdbAggregateStore[T]) Store(
 
 func (a *esdbAggregateStore[T]) Load(
 	ctx context.Context,
-	aggregateId uuid.UUID,
+	aggregateID uuid.UUID,
 ) (T, error) {
 	ctx, span := a.tracer.Start(ctx, "esdbAggregateStore.Load")
 	defer span.End()
 
 	position := readPosition.Start
 
-	return a.LoadWithReadPosition(ctx, aggregateId, position)
+	return a.LoadWithReadPosition(ctx, aggregateID, position)
 }
 
 func (a *esdbAggregateStore[T]) LoadWithReadPosition(
 	ctx context.Context,
-	aggregateId uuid.UUID,
+	aggregateID uuid.UUID,
 	position readPosition.StreamReadPosition,
 ) (T, error) {
 	ctx, span := a.tracer.Start(ctx, "esdbAggregateStore.LoadWithReadPosition")
-	span.SetAttributes(attribute2.String("AggregateID", aggregateId.String()))
+	span.SetAttributes(attribute2.String("AggregateID", aggregateID.String()))
+
 	defer span.End()
 
 	var typeNameType T
-	aggregateInstance := typeMapper.InstancePointerByTypeName(
+
+	aggregateInstance := a.typeRegistry.InstancePointerByTypeName(
 		typeMapper.GetFullTypeName(typeNameType),
 	)
+
 	aggregate, ok := aggregateInstance.(T)
 	if !ok {
-		return *new(T), errors.New(
-			fmt.Sprintf(
-				"[esdbAggregateStore_LoadWithReadPosition] aggregate is not a %s",
-				typeMapper.GetFullTypeName(typeNameType),
-			),
+		return *new(T), errors.Errorf(
+			"[esdbAggregateStore_LoadWithReadPosition] aggregate is not a %s",
+			typeMapper.GetFullTypeName(typeNameType),
 		)
 	}
 
@@ -203,15 +216,15 @@ func (a *esdbAggregateStore[T]) LoadWithReadPosition(
 
 	method.Call([]reflect.Value{})
 
-	streamId := streamName.ForID[T](aggregateId)
-	span.SetAttributes(attribute2.String("StreamId", streamId.String()))
+	streamID := streamName.ForID[T](aggregateID)
+	span.SetAttributes(attribute2.String(streamIDField, streamID.String()))
 
-	streamEvents, err := a.getStreamEvents(streamId, position, ctx)
+	streamEvents, err := a.getStreamEvents(ctx, streamID, position)
 	if errors.Is(err, esdb.ErrStreamNotFound) || len(streamEvents) == 0 {
 		return *new(T), utils.TraceErrStatusFromSpan(
 			span,
 			errors.WithMessage(
-				esErrors.NewAggregateNotFoundError(err, aggregateId),
+				esErrors.NewAggregateNotFoundError(err, aggregateID),
 				"[esdbAggregateStore.LoadWithReadPosition] error in loading aggregate",
 			),
 		)
@@ -223,18 +236,20 @@ func (a *esdbAggregateStore[T]) LoadWithReadPosition(
 			errors.WrapIff(
 				err,
 				"[esdbAggregateStore.LoadWithReadPosition:MethodByName] error in loading aggregate {%s}",
-				aggregateId.String(),
+				aggregateID.String(),
 			),
 		)
 	}
 
 	var meta metadata.Metadata
+
 	var domainEvents []domain.IDomainEvent
 
 	linq.From(streamEvents).
 		Distinct().
 		SelectT(func(streamEvent *models.StreamEvent) domain.IDomainEvent {
 			meta = streamEvent.Metadata
+
 			return streamEvent.Event
 		}).
 		ToSlice(&domainEvents)
@@ -246,44 +261,46 @@ func (a *esdbAggregateStore[T]) LoadWithReadPosition(
 
 	a.log.Infow(
 		fmt.Sprintf("Loaded aggregate with streamId {%s} and aggregateId {%s}",
-			streamId.String(),
-			aggregateId.String()),
-		logger.Fields{"Aggregate": aggregate, "StreamId": streamId.String()},
+			streamID.String(),
+			aggregateID.String()),
+		logger.Fields{aggregateField: aggregate, streamIDField: streamID.String()},
 	)
 
-	span.SetAttributes(attribute.Object("Aggregate", aggregate))
+	span.SetAttributes(attribute.Object(aggregateField, aggregate))
 
 	return aggregate, nil
 }
 
 func (a *esdbAggregateStore[T]) Exists(
 	ctx context.Context,
-	aggregateId uuid.UUID,
+	aggregateID uuid.UUID,
 ) (bool, error) {
 	ctx, span := a.tracer.Start(ctx, "esdbAggregateStore.Exists")
-	span.SetAttributes(attribute2.String("AggregateID", aggregateId.String()))
+	span.SetAttributes(attribute2.String("AggregateID", aggregateID.String()))
+
 	defer span.End()
 
-	streamId := streamName.ForID[T](aggregateId)
-	span.SetAttributes(attribute2.String("StreamId", streamId.String()))
+	streamID := streamName.ForID[T](aggregateID)
+	span.SetAttributes(attribute2.String(streamIDField, streamID.String()))
 
-	return a.eventStore.StreamExists(streamId, ctx)
+	return a.eventStore.StreamExists(ctx, streamID)
 }
 
 func (a *esdbAggregateStore[T]) getStreamEvents(
-	streamId streamName.StreamName,
-	position readPosition.StreamReadPosition,
 	ctx context.Context,
+	streamID streamName.StreamName,
+	position readPosition.StreamReadPosition,
 ) ([]*models.StreamEvent, error) {
 	pageSize := 500
+
 	var streamEvents []*models.StreamEvent
 
-	for true {
+	for {
 		events, err := a.eventStore.ReadEvents(
-			streamId,
+			ctx,
+			streamID,
 			position,
 			uint64(pageSize),
-			ctx,
 		)
 		if err != nil {
 			return nil, errors.WrapIff(
@@ -291,10 +308,12 @@ func (a *esdbAggregateStore[T]) getStreamEvents(
 				"[esdbAggregateStore_getStreamEvents:ReadEvents] failed to read events",
 			)
 		}
+
 		streamEvents = append(streamEvents, events...)
 		if len(events) < pageSize {
 			break
 		}
+
 		position = readPosition.FromInt64(int64(len(events)) + position.Value())
 	}
 

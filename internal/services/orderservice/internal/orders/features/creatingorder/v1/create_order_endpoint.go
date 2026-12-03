@@ -5,13 +5,12 @@ import (
 	"net/http"
 	"time"
 
+	"emperror.dev/errors"
+	"github.com/labstack/echo/v4"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/orderparams"
-
-	"emperror.dev/errors"
-	"github.com/labstack/echo/v4"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
@@ -35,11 +34,11 @@ func (ep *createOrderEndpoint) MapEndpoint() {
 // @Produce json
 // @Param CreateOrderRequestDto body CreateOrderRequestDto true "Order data"
 // @Success 201 {object} CreateOrderResponseDto
-// @Router /api/v1/orders [post]
+// @Router /api/v1/orders [post].
 func (ep *createOrderEndpoint) handler() echo.HandlerFunc {
 	return func(c echo.Context) error {
 		ctx := c.Request().Context()
-		ep.OrdersMetrics.CreateOrderHttpRequests.Add(ctx, 1)
+		ep.OrdersMetrics.CreateOrderHTTPRequests.Add(ctx, 1)
 
 		request := &CreateOrderRequestDto{}
 		if err := c.Bind(request); err != nil {
@@ -50,6 +49,7 @@ func (ep *createOrderEndpoint) handler() echo.HandlerFunc {
 			ep.Logger.Errorf(
 				fmt.Sprintf("[createOrderEndpoint_handler.Bind] err: %v", badRequestErr),
 			)
+
 			return badRequestErr
 		}
 
@@ -67,6 +67,7 @@ func (ep *createOrderEndpoint) handler() echo.HandlerFunc {
 			ep.Logger.Errorf(
 				fmt.Sprintf("[createOrderEndpoint_handler.StructCtx] err: %v", validationErr),
 			)
+
 			return validationErr
 		}
 
@@ -82,11 +83,12 @@ func (ep *createOrderEndpoint) handler() echo.HandlerFunc {
 			ep.Logger.Errorw(
 				fmt.Sprintf(
 					"[createOrderEndpoint_handler.Send] id: {%s}, err: %v",
-					command.OrderId,
+					command.OrderID,
 					err,
 				),
-				logger.Fields{"Id": command.OrderId},
+				logger.Fields{"Id": command.OrderID},
 			)
+
 			return err
 		}
 

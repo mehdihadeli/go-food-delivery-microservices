@@ -8,8 +8,10 @@ import (
 	postgres "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgrespgx"
 )
 
-var PostgresPgxContainerOptionsDecorator = func(t *testing.T, ctx context.Context) interface{} {
-	return func(c *postgres.PostgresPgxOptions, logger logger.Logger) (*postgres.PostgresPgxOptions, error) {
+func PostgresPgxContainerOptionsDecorator(ctx context.Context, t *testing.T) interface{} {
+	t.Helper()
+
+	return func(_ *postgres.PgxOptions, logger logger.Logger) (*postgres.PgxOptions, error) {
 		return NewPostgresPgxContainers(logger).PopulateContainerOptions(ctx, t)
 	}
 }

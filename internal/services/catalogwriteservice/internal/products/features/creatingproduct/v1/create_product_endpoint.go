@@ -3,12 +3,11 @@ package creatingproductv1
 import (
 	"net/http"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
-
 	"emperror.dev/errors"
 	"github.com/labstack/echo/v4"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
@@ -34,7 +33,7 @@ func (ep *createProductEndpoint) MapEndpoint() {
 // @Produce json
 // @Param CreateProductRequestDto body CreateProductRequestDto true "Product data"
 // @Success 201 {object} CreateProductResponseDto
-// @Router /api/v1/products [post]
+// @Router /api/v1/products [post].
 func (ep *createProductEndpoint) handler() echo.HandlerFunc {
 	return func(c echo.Context) error {
 		ctx := c.Request().Context()

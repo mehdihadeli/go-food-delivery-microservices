@@ -4,9 +4,10 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
 	logger2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/configurations/mappings"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/configurations/mediator"
+	productmappings "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/configurations/mappings"
+	productmediator "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/configurations/mediator"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productcontracts"
 )
 
@@ -24,23 +25,25 @@ func NewProductsModuleConfigurator(
 
 func (c *ProductsModuleConfigurator) ConfigureProductsModule() {
 	c.ResolveFunc(
-		func(logger logger2.Logger, mongoRepository productcontracts.ProductRepository, cacheRepository productcontracts.ProductCacheRepository, tracer tracing.AppTracer) error {
+		func(logger logger2.Logger, mongoRepository productcontracts.ProductRepository, cacheRepository productcontracts.ProductCacheRepository, tracer tracing.AppTracer, m *mapper.Mapper) error {
 			// config Products Mediators
 			err := productmediator.ConfigProductsMediator(
 				logger,
 				mongoRepository,
 				cacheRepository,
 				tracer,
+				m,
 			)
 			if err != nil {
 				return err
 			}
 
 			// config Products Mappings
-			err = productmappings.ConfigureProductsMappings()
+			err = productmappings.ConfigureProductsMappings(m)
 			if err != nil {
 				return err
 			}
+
 			return nil
 		},
 	)

@@ -4,6 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"emperror.dev/errors"
+	"github.com/EventStore/EventStore-Client-Go/esdb"
+	"github.com/brianvoe/gofakeit/v6"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/bus"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/contracts/store"
 	config3 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/eventstroredb/config"
@@ -13,16 +16,12 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 	config2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/config"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/aggregate"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
+	orderaggregate "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/aggregate"
+	orderreadmodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordercontracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/app/apptest"
 	contracts2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/contracts"
 	ordersService "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/shared/grpc/genproto"
-
-	"emperror.dev/errors"
-	"github.com/EventStore/EventStore-Client-Go/esdb"
-	"github.com/brianvoe/gofakeit/v6"
 	rabbithole "github.com/michaelklishin/rabbit-hole"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -45,7 +44,7 @@ type IntegrationTestSharedFixture struct {
 	BaseAddress          string
 	mongoClient          *mongo.Client
 	esdbClient           *esdb.Client
-	MongoDbOptions       *mongodb.MongoDbOptions
+	MongoDbOptions       *mongodb.MongoOptions
 	EventStoreDbOptions  *config3.EventStoreDbOptions
 	Items                []*orderreadmodels.OrderReadModel
 	OrdersServiceClient  ordersService.OrdersServiceClient
@@ -58,7 +57,7 @@ func NewIntegrationTestSharedFixture(
 
 	// https://github.com/michaelklishin/rabbit-hole
 	rmqc, err := rabbithole.NewClient(
-		result.RabbitmqOptions.RabbitmqHostOptions.HttpEndPoint(),
+		result.RabbitmqOptions.RabbitmqHostOptions.HTTPEndPoint(),
 		result.RabbitmqOptions.RabbitmqHostOptions.UserName,
 		result.RabbitmqOptions.RabbitmqHostOptions.Password)
 	if err != nil {
@@ -78,7 +77,7 @@ func NewIntegrationTestSharedFixture(
 		mongoClient:          result.MongoClient,
 		Bus:                  result.Bus,
 		rabbitmqOptions:      result.RabbitmqOptions,
-		BaseAddress:          result.EchoHttpOptions.BasePathAddress(),
+		BaseAddress:          result.EchoHTTPOptions.BasePathAddress(),
 		OrdersServiceClient:  result.OrdersServiceClient,
 	}
 
@@ -169,8 +168,8 @@ func seedReadModelData(
 
 	orders := []*orderreadmodels.OrderReadModel{
 		{
-			Id:              gofakeit.UUID(),
-			OrderId:         gofakeit.UUID(),
+			ID:              gofakeit.UUID(),
+			OrderID:         gofakeit.UUID(),
 			ShopItems:       generateShopItems(),
 			AccountEmail:    gofakeit.Email(),
 			DeliveryAddress: gofakeit.Address().Address,
@@ -181,13 +180,13 @@ func seedReadModelData(
 			Submitted:       gofakeit.Bool(),
 			Completed:       gofakeit.Bool(),
 			Canceled:        gofakeit.Bool(),
-			PaymentId:       gofakeit.UUID(),
+			PaymentID:       gofakeit.UUID(),
 			CreatedAt:       gofakeit.Date(),
 			UpdatedAt:       gofakeit.Date(),
 		},
 		{
-			Id:              gofakeit.UUID(),
-			OrderId:         gofakeit.UUID(),
+			ID:              gofakeit.UUID(),
+			OrderID:         gofakeit.UUID(),
 			ShopItems:       generateShopItems(),
 			AccountEmail:    gofakeit.Email(),
 			DeliveryAddress: gofakeit.Address().Address,
@@ -198,7 +197,7 @@ func seedReadModelData(
 			Submitted:       gofakeit.Bool(),
 			Completed:       gofakeit.Bool(),
 			Canceled:        gofakeit.Bool(),
-			PaymentId:       gofakeit.UUID(),
+			PaymentID:       gofakeit.UUID(),
 			CreatedAt:       gofakeit.Date(),
 			UpdatedAt:       gofakeit.Date(),
 		},

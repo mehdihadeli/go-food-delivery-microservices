@@ -27,14 +27,16 @@ type config struct {
 	enableInFlightMetric bool
 }
 
-var defualtConfig = config{
-	metricsProvider:      otel.GetMeterProvider(),
-	enableTotalMetric:    true,
-	enableDurMetric:      true,
-	enableInFlightMetric: true,
-	skipper:              middleware.DefaultSkipper,
-	serviceName:          "application",
-	instrumentationName:  "echo",
+func defaultConfig() config {
+	return config{
+		metricsProvider:      otel.GetMeterProvider(),
+		enableTotalMetric:    true,
+		enableDurMetric:      true,
+		enableInFlightMetric: true,
+		skipper:              middleware.DefaultSkipper,
+		serviceName:          "application",
+		instrumentationName:  "echo",
+	}
 }
 
 type Option interface {

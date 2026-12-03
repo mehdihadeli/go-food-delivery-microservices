@@ -1,6 +1,7 @@
 package metrics_test
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,38 +12,38 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/external/fxlog"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/zap"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/metrics"
-
+	"github.com/onsi/ginkgo/v2"
+	"github.com/onsi/gomega"
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxtest"
-
-	. "github.com/onsi/ginkgo/v2"
-	. "github.com/onsi/gomega"
 )
 
 func TestHealth(t *testing.T) {
-	RegisterFailHandler(Fail)
+	t.Parallel()
 
-	RunSpecs(t, "/health suite")
+	gomega.RegisterFailHandler(ginkgo.Fail)
+
+	ginkgo.RunSpecs(t, "/health suite")
 }
 
-var _ = Describe("/", Ordered, func() {
+var _ = ginkgo.Describe("/", ginkgo.Ordered, func() {
 	var (
 		url string
 		err error
 		res *http.Response
 	)
 
-	BeforeAll(func() {
-		var cfg *metrics.MetricsOptions
+	ginkgo.BeforeAll(func() {
+		var cfg *metrics.Options
 
 		fxtest.New(
-			GinkgoT(),
-			zap.Module,
-			fxlog.FxLogger,
-			config.Module,
-			customEcho.Module,
+			ginkgo.GinkgoT(),
+			zap.Module(),
+			fxlog.FxLogger(),
+			config.Module(),
+			customEcho.Module(),
 
-			metrics.Module,
+			metrics.Module(),
 
 			fx.Populate(&cfg),
 		).RequireStart()
@@ -50,20 +51,23 @@ var _ = Describe("/", Ordered, func() {
 		url = fmt.Sprintf("http://%s:%s/metrics", cfg.Host, cfg.Port)
 	})
 
-	BeforeEach(func() {
-		res, err = http.Get(url)
+	ginkgo.BeforeEach(func() {
+		req, reqErr := http.NewRequestWithContext(context.Background(), http.MethodGet, url, http.NoBody)
+		gomega.Expect(reqErr).To(gomega.BeNil())
+
+		res, err = http.DefaultClient.Do(req)
 	})
-	It("returns status OK", func() {
-		Expect(err).To(BeNil())
-		Expect(res.StatusCode).To(Equal(http.StatusOK))
+	ginkgo.It("returns status OK", func() {
+		gomega.Expect(err).To(gomega.BeNil())
+		gomega.Expect(res.StatusCode).To(gomega.Equal(http.StatusOK))
 	})
 
-	It("returns how many requests were made", func() {
+	ginkgo.It("returns how many requests were made", func() {
 		b, err := io.ReadAll(res.Body)
-		Expect(err).To(BeNil())
+		gomega.Expect(err).To(gomega.BeNil())
 
-		Expect(
+		gomega.Expect(
 			b,
-		).To(ContainSubstring(`promhttp_metric_handler_requests_total{code="200"} 1`))
+		).To(gomega.ContainSubstring(`promhttp_metric_handler_requests_total{code="200"} 1`))
 	})
 })

@@ -1,14 +1,14 @@
 package postgresgorm
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 
-	defaultlogger "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/defaultlogger"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/external/gromlog"
-
 	"emperror.dev/errors"
 	"github.com/glebarez/sqlite"
+	defaultlogger "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/defaultlogger"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/external/gromlog"
 	gormPostgres "gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/plugin/opentelemetry/tracing"
@@ -16,11 +16,11 @@ import (
 
 func NewGorm(cfg *GormOptions) (*gorm.DB, error) {
 	if cfg.DBName == "" {
-		return nil, errors.New("DBName is required in the config.")
+		return nil, errors.New("dbName is required in the config")
 	}
 
 	if cfg.UseSQLLite {
-		db, err := createSQLLiteDB(cfg.Dns())
+		db, err := createSQLLiteDB(cfg.DNS())
 
 		return db, err
 	}
@@ -58,7 +58,9 @@ func NewGorm(cfg *GormOptions) (*gorm.DB, error) {
 
 	// add tracing to gorm
 	if cfg.EnableTracing {
-		err = gormDb.Use(tracing.NewPlugin())
+		if err = gormDb.Use(tracing.NewPlugin()); err != nil {
+			defaultlogger.GetLogger().Errorf("failed to enable gorm tracing: %+v", err)
+		}
 	}
 
 	return gormDb, nil
@@ -106,6 +108,7 @@ func createPostgresDB(cfg *GormOptions) error {
 		"postgres",
 		cfg.Password,
 	)
+
 	postgresGormDB, err := gorm.Open(
 		gormPostgres.Open(dataSourceName),
 		&gorm.Config{
@@ -117,12 +120,12 @@ func createPostgresDB(cfg *GormOptions) error {
 	}
 
 	db, err = postgresGormDB.DB()
-
 	if err != nil {
 		return err
 	}
 
-	rows, err := db.Query(
+	rows, err := db.QueryContext(
+		context.Background(),
 		fmt.Sprintf(
 			"SELECT 1 FROM  pg_catalog.pg_database WHERE datname='%s'",
 			cfg.DBName,
@@ -132,6 +135,8 @@ func createPostgresDB(cfg *GormOptions) error {
 		return err
 	}
 
+	defer rows.Close()
+
 	var exists int
 	if rows.Next() {
 		err = rows.Scan(&exists)
@@ -140,11 +145,15 @@ func createPostgresDB(cfg *GormOptions) error {
 		}
 	}
 
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
 	if exists == 1 {
 		return nil
 	}
 
-	_, err = db.Exec(fmt.Sprintf("CREATE DATABASE %s", cfg.DBName))
+	_, err = db.ExecContext(context.Background(), fmt.Sprintf("CREATE DATABASE %s", cfg.DBName))
 	if err != nil {
 		return err
 	}

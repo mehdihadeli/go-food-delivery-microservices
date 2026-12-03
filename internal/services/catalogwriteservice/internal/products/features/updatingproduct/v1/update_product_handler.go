@@ -11,9 +11,8 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/gormdbcontext"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
-
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
+	productmodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
@@ -36,16 +35,13 @@ func (c *updateProductHandler) RegisterHandler() error {
 	)
 }
 
-// IsTxRequest for enabling transactions on the mediatr pipeline
-func (c *updateProductHandler) isTxRequest() {
-}
-
 func (c *updateProductHandler) Handle(
 	ctx context.Context,
 	command *UpdateProduct,
 ) (*mediatr.Unit, error) {
 	product, err := gormdbcontext.FindModelByID[*datamodels.ProductDataModel, *productmodels.Product](
 		ctx,
+		c.Mapper,
 		c.CatalogsDBContext,
 		command.ProductID,
 	)
@@ -54,7 +50,7 @@ func (c *updateProductHandler) Handle(
 			err,
 			http.StatusNotFound,
 			fmt.Sprintf(
-				"product with id `%s` not found",
+				"product with id %#q not found",
 				command.ProductID,
 			),
 		)
@@ -67,6 +63,7 @@ func (c *updateProductHandler) Handle(
 
 	updatedProduct, err := gormdbcontext.UpdateModel[*datamodels.ProductDataModel, *productmodels.Product](
 		ctx,
+		c.Mapper,
 		c.CatalogsDBContext,
 		product,
 	)
@@ -78,7 +75,7 @@ func (c *updateProductHandler) Handle(
 	}
 
 	productUpdated := productsv1.NewProductUpdatedV1(
-		updatedProduct.Id.String(),
+		updatedProduct.ID.String(),
 		updatedProduct.Name,
 		updatedProduct.Description,
 		updatedProduct.Price,
@@ -103,10 +100,10 @@ func (c *updateProductHandler) Handle(
 
 	c.Log.Infow(
 		fmt.Sprintf(
-			"ProductUpdated message with messageId `%s` published to the rabbitmq broker",
-			productUpdated.MessageId,
+			"ProductUpdated message with messageId %#q published to the rabbitmq broker",
+			productUpdated.MessageID,
 		),
-		logger.Fields{"MessageId": productUpdated.MessageId},
+		logger.Fields{"MessageId": productUpdated.MessageID},
 	)
 
 	return &mediatr.Unit{}, err

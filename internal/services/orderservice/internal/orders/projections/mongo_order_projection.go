@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/producer"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/contracts/projection"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/models"
@@ -13,14 +14,17 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/attribute"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1/domainevents"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1/integrationevents"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
+	creatingorderdomainevents "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1/domainevents"
+	creatingorderintegrationevents "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/features/creatingorder/v1/integrationevents"
+	orderreadmodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordercontracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
-
-	"emperror.dev/errors"
 	attribute2 "go.opentelemetry.io/otel/attribute"
+)
+
+const (
+	logKeyID        = "Id"
+	logKeyMessageID = "MessageId"
 )
 
 type mongoOrderProjection struct {
@@ -28,6 +32,7 @@ type mongoOrderProjection struct {
 	rabbitmqProducer     producer.Producer
 	logger               logger.Logger
 	tracer               tracing.AppTracer
+	mapper               *mapper.Mapper
 }
 
 func NewMongoOrderProjection(
@@ -35,12 +40,14 @@ func NewMongoOrderProjection(
 	rabbitmqProducer producer.Producer,
 	logger logger.Logger,
 	tracer tracing.AppTracer,
+	m *mapper.Mapper,
 ) projection.IProjection {
 	return &mongoOrderProjection{
 		mongoOrderRepository: mongoOrderRepository,
 		rabbitmqProducer:     rabbitmqProducer,
 		logger:               logger,
 		tracer:               tracer,
+		mapper:               m,
 	}
 }
 
@@ -63,10 +70,11 @@ func (m *mongoOrderProjection) onOrderCreated(
 ) error {
 	ctx, span := m.tracer.Start(ctx, "mongoOrderProjection.onOrderCreated")
 	span.SetAttributes(attribute.Object("Event", evt))
-	span.SetAttributes(attribute2.String("OrderId", evt.OrderId.String()))
+
+	span.SetAttributes(attribute2.String("OrderId", evt.OrderID.String()))
 	defer span.End()
 
-	items, err := mapper.Map[[]*orderreadmodels.ShopItemReadModel](evt.ShopItems)
+	items, err := mapper.Map[[]*orderreadmodels.ShopItemReadModel](m.mapper, evt.ShopItems)
 	if err != nil {
 		return errors.WrapIf(
 			err,
@@ -75,12 +83,13 @@ func (m *mongoOrderProjection) onOrderCreated(
 	}
 
 	orderRead := orderreadmodels.NewOrderReadModel(
-		evt.OrderId,
+		evt.OrderID,
 		items,
 		evt.AccountEmail,
 		evt.DeliveryAddress,
 		evt.DeliveredTime,
 	)
+
 	_, err = m.mongoOrderRepository.CreateOrder(ctx, orderRead)
 	if err != nil {
 		return utils.TraceStatusFromSpan(
@@ -92,7 +101,7 @@ func (m *mongoOrderProjection) onOrderCreated(
 		)
 	}
 
-	orderReadDto, err := mapper.Map[*ordersdtosv1.OrderReadDto](orderRead)
+	orderReadDto, err := mapper.Map[*ordersdtosv1.OrderReadDto](m.mapper, orderRead)
 	if err != nil {
 		return utils.TraceErrStatusFromSpan(
 			span,
@@ -119,17 +128,17 @@ func (m *mongoOrderProjection) onOrderCreated(
 	m.logger.Infow(
 		fmt.Sprintf(
 			"[mongoOrderProjection.onOrderCreated] OrderCreated message with messageId `%s` published to the rabbitmq broker",
-			orderCreatedEvent.MessageId,
+			orderCreatedEvent.MessageID,
 		),
-		logger.Fields{"MessageId": orderCreatedEvent.MessageId, "Id": orderCreatedEvent.OrderId},
+		logger.Fields{logKeyID: orderCreatedEvent.OrderID, logKeyMessageID: orderCreatedEvent.MessageID},
 	)
 
 	m.logger.Infow(
 		fmt.Sprintf(
 			"[mongoOrderProjection.onOrderCreated] order with id '%s' created",
-			orderCreatedEvent.Id,
+			orderCreatedEvent.ID,
 		),
-		logger.Fields{"Id": orderRead.Id, "MessageId": orderCreatedEvent.MessageId},
+		logger.Fields{logKeyID: orderRead.ID, logKeyMessageID: orderCreatedEvent.MessageID},
 	)
 
 	return nil

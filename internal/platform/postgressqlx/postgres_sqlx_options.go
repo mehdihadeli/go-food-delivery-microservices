@@ -3,14 +3,16 @@ package postgressqlx
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
-	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"github.com/iancoleman/strcase"
 )
 
-var optionName = strcase.ToLowerCamel(typeMapper.GetGenericTypeNameByT[PostgresSqlxOptions]())
+// The config key is kept as "postgresSqlxOptions" so existing configuration files still bind.
+const sqlxOptionName = "postgresSqlxOptions"
 
-type PostgresSqlxOptions struct {
+func optionName() string {
+	return sqlxOptionName
+}
+
+type SqlxOptions struct {
 	Host     string `mapstructure:"host"`
 	Port     int    `mapstructure:"port"`
 	User     string `mapstructure:"user"`
@@ -19,6 +21,6 @@ type PostgresSqlxOptions struct {
 	Password string `mapstructure:"password"`
 }
 
-func provideConfig(environment environment.Environment) (*PostgresSqlxOptions, error) {
-	return config.BindConfigKey[*PostgresSqlxOptions](optionName, environment)
+func provideConfig(env environment.Environment) (*SqlxOptions, error) {
+	return config.BindConfigKey[*SqlxOptions](optionName(), env)
 }

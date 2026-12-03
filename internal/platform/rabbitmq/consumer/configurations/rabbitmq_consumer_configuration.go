@@ -16,8 +16,8 @@ type RabbitMQConsumerConfiguration struct {
 	Name                string
 	ConsumerMessageType reflect.Type
 	Pipelines           []pipeline.ConsumerPipeline
-	Handlers            []consumer2.ConsumerHandler
-	*consumer2.ConsumerOptions
+	Handlers            []consumer2.Handler
+	*consumer2.Options
 	ConcurrencyLimit int
 	// The prefetch count tells the Rabbit connection how many messages to retrieve from the server per request.
 	PrefetchCount   int
@@ -35,7 +35,7 @@ func NewDefaultRabbitMQConsumerConfiguration(
 	name := fmt.Sprintf("%s_consumer", utils.GetMessageName(messageType))
 
 	return &RabbitMQConsumerConfiguration{
-		ConsumerOptions:  &consumer2.ConsumerOptions{ExitOnError: false, ConsumerId: ""},
+		Options:          &consumer2.Options{ExitOnError: false, ConsumerID: ""},
 		ConcurrencyLimit: 1,
 		PrefetchCount:    4, // how many messages we can handle at once
 		NoLocal:          false,

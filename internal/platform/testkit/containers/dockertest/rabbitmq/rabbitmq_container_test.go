@@ -16,11 +16,9 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/zap"
 	rabbitmq2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/configurations"
-	rabbitmqConfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/configurations"
 	consumerConfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/consumer/configurations"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/messaging/consumer"
 	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/utils"
-
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/require"
 	"go.uber.org/fx"
@@ -28,6 +26,8 @@ import (
 )
 
 func Test_RabbitMQ_Container(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 	fakeConsumer := consumer.NewRabbitMQFakeTestConsumerHandler[*ProducerConsumerMessage]()
 
@@ -35,17 +35,17 @@ func Test_RabbitMQ_Container(t *testing.T) {
 
 	fxtest.New(t,
 		config.ModuleFunc(environment.Test),
-		zap.Module,
-		fxlog.FxLogger,
-		core.Module,
+		zap.Module(),
+		fxlog.FxLogger(),
+		core.Module(),
 		rabbitmq2.ModuleFunc(
-			func(l logger.Logger) rabbitmqConfigurations.RabbitMQConfigurationBuilderFuc {
+			func(_ logger.Logger) configurations.RabbitMQConfigurationBuilderFuc {
 				return func(builder configurations.RabbitMQConfigurationBuilder) {
 					builder.AddConsumer(
 						ProducerConsumerMessage{},
 						func(consumerBuilder consumerConfigurations.RabbitMQConsumerConfigurationBuilder) {
 							consumerBuilder.WithHandlers(
-								func(handlerBuilder messageConsumer.ConsumerHandlerConfigurationBuilder) {
+								func(handlerBuilder messageConsumer.HandlerConfigurationBuilder) {
 									handlerBuilder.AddHandler(fakeConsumer)
 								},
 							)
@@ -54,7 +54,7 @@ func Test_RabbitMQ_Container(t *testing.T) {
 				}
 			},
 		),
-		fx.Decorate(RabbitmqDockerTestContainerOptionsDecorator(t, ctx)),
+		fx.Decorate(DockerTestContainerOptionsDecorator(ctx, t)),
 		fx.Populate(&rabbitmqbus),
 	).RequireStart()
 

@@ -4,12 +4,12 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/metadata"
 )
 
-func GetTracingTraceId(m metadata.Metadata) string {
-	return m.GetString(TraceId)
+func GetTracingTraceID(m metadata.Metadata) string {
+	return m.GetString(TraceID)
 }
 
-func GetTracingParentSpanId(m metadata.Metadata) string {
-	return m.GetString(ParentSpanId)
+func GetTracingParentSpanID(m metadata.Metadata) string {
+	return m.GetString(ParentSpanID)
 }
 
 func GetTracingTraceparent(m metadata.Metadata) string {

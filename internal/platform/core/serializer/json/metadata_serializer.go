@@ -1,21 +1,20 @@
 package json
 
 import (
+	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/metadata"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/serializer"
-
-	"emperror.dev/errors"
 )
 
-type DefaultMetadataJsonSerializer struct {
+type DefaultMetadataJSONSerializer struct {
 	serializer serializer.Serializer
 }
 
-func NewDefaultMetadataJsonSerializer(serializer serializer.Serializer) serializer.MetadataSerializer {
-	return &DefaultMetadataJsonSerializer{serializer: serializer}
+func NewDefaultMetadataJSONSerializer(ser serializer.Serializer) serializer.MetadataSerializer {
+	return &DefaultMetadataJSONSerializer{serializer: ser}
 }
 
-func (s *DefaultMetadataJsonSerializer) Serialize(meta metadata.Metadata) ([]byte, error) {
+func (s *DefaultMetadataJSONSerializer) Serialize(meta metadata.Metadata) ([]byte, error) {
 	if meta == nil {
 		return nil, nil
 	}
@@ -28,7 +27,7 @@ func (s *DefaultMetadataJsonSerializer) Serialize(meta metadata.Metadata) ([]byt
 	return marshal, nil
 }
 
-func (s *DefaultMetadataJsonSerializer) Deserialize(bytes []byte) (metadata.Metadata, error) {
+func (s *DefaultMetadataJSONSerializer) Deserialize(bytes []byte) (metadata.Metadata, error) {
 	if bytes == nil {
 		return nil, nil
 	}

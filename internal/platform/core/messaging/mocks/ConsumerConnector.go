@@ -70,7 +70,7 @@ func (_c *ConsumerConnector_ConnectConsumer_Call) RunAndReturn(run func(types.IM
 }
 
 // ConnectConsumerHandler provides a mock function with given fields: messageType, consumerHandler
-func (_m *ConsumerConnector) ConnectConsumerHandler(messageType types.IMessage, consumerHandler consumer.ConsumerHandler) error {
+func (_m *ConsumerConnector) ConnectConsumerHandler(messageType types.IMessage, consumerHandler consumer.Handler) error {
 	ret := _m.Called(messageType, consumerHandler)
 
 	if len(ret) == 0 {
@@ -78,7 +78,7 @@ func (_m *ConsumerConnector) ConnectConsumerHandler(messageType types.IMessage, 
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(types.IMessage, consumer.ConsumerHandler) error); ok {
+	if rf, ok := ret.Get(0).(func(types.IMessage, consumer.Handler) error); ok {
 		r0 = rf(messageType, consumerHandler)
 	} else {
 		r0 = ret.Error(0)
@@ -99,9 +99,9 @@ func (_e *ConsumerConnector_Expecter) ConnectConsumerHandler(messageType interfa
 	return &ConsumerConnector_ConnectConsumerHandler_Call{Call: _e.mock.On("ConnectConsumerHandler", messageType, consumerHandler)}
 }
 
-func (_c *ConsumerConnector_ConnectConsumerHandler_Call) Run(run func(messageType types.IMessage, consumerHandler consumer.ConsumerHandler)) *ConsumerConnector_ConnectConsumerHandler_Call {
+func (_c *ConsumerConnector_ConnectConsumerHandler_Call) Run(run func(messageType types.IMessage, consumerHandler consumer.Handler)) *ConsumerConnector_ConnectConsumerHandler_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(types.IMessage), args[1].(consumer.ConsumerHandler))
+		run(args[0].(types.IMessage), args[1].(consumer.Handler))
 	})
 	return _c
 }
@@ -111,7 +111,7 @@ func (_c *ConsumerConnector_ConnectConsumerHandler_Call) Return(_a0 error) *Cons
 	return _c
 }
 
-func (_c *ConsumerConnector_ConnectConsumerHandler_Call) RunAndReturn(run func(types.IMessage, consumer.ConsumerHandler) error) *ConsumerConnector_ConnectConsumerHandler_Call {
+func (_c *ConsumerConnector_ConnectConsumerHandler_Call) RunAndReturn(run func(types.IMessage, consumer.Handler) error) *ConsumerConnector_ConnectConsumerHandler_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -121,7 +121,8 @@ func (_c *ConsumerConnector_ConnectConsumerHandler_Call) RunAndReturn(run func(t
 func NewConsumerConnector(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *ConsumerConnector {
+},
+) *ConsumerConnector {
 	mock := &ConsumerConnector{}
 	mock.Mock.Test(t)
 

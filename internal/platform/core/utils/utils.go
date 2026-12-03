@@ -3,16 +3,16 @@ package utils
 import (
 	"reflect"
 
+	"github.com/ahmetb/go-linq/v3"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/domain"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/events"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"github.com/ahmetb/go-linq/v3"
 )
 
-func GetAllDomainEventTypes() []reflect.Type {
+func GetAllDomainEventTypes(mapper *typeMapper.TypeMapper) []reflect.Type {
 	var types []reflect.Type
-	d := linq.From(typeMapper.GetAllRegisteredTypes()).
+
+	d := linq.From(mapper.GetAllRegisteredTypes()).
 		SelectManyT(func(i linq.KeyValue) linq.Query {
 			return linq.From(i.Value)
 		})
@@ -23,9 +23,10 @@ func GetAllDomainEventTypes() []reflect.Type {
 	return types
 }
 
-func GetAllEventTypes() []reflect.Type {
+func GetAllEventTypes(mapper *typeMapper.TypeMapper) []reflect.Type {
 	var types []reflect.Type
-	d := linq.From(typeMapper.GetAllRegisteredTypes()).
+
+	d := linq.From(mapper.GetAllRegisteredTypes()).
 		SelectManyT(func(i linq.KeyValue) linq.Query {
 			return linq.From(i.Value)
 		})

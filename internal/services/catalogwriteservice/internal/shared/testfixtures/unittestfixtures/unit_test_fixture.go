@@ -7,6 +7,9 @@ import (
 	"testing"
 	"time"
 
+	"emperror.dev/errors"
+	"github.com/brianvoe/gofakeit/v6"
+	"github.com/glebarez/sqlite"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/mocks"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	defaultLogger "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/defaultlogger"
@@ -14,18 +17,20 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/helpers/gormextensions"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/config"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations/mappings"
+	productmappings "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/configurations/mappings"
 	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/data/dbcontext"
-
-	"emperror.dev/errors"
-	"github.com/brianvoe/gofakeit/v6"
-	"github.com/glebarez/sqlite"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/suite"
 	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/trace/noop"
 	"gorm.io/gorm"
+)
+
+const (
+	minSeedProductPrice = 100
+	maxSeedProductPrice = 1000
 )
 
 type UnitTestSharedFixture struct {
@@ -36,17 +41,20 @@ type UnitTestSharedFixture struct {
 	Bus              *mocks.Bus
 	Tracer           trace.Tracer
 	CatalogDBContext *dbcontext.CatalogsGormDBContext
+	Mapper           *mapper.Mapper
 	Ctx              context.Context
 	dbFilePath       string
 }
 
 func NewUnitTestSharedFixture(t *testing.T) *UnitTestSharedFixture {
+	t.Helper()
+
 	// we could use EmptyLogger if we don't want to log anything
 	log := defaultLogger.GetLogger()
 	cfg := &config.AppOptions{}
 
 	// empty tracer, just for testing
-	nopetracer := trace.NewNoopTracerProvider()
+	nopetracer := noop.NewTracerProvider()
 	testTracer := nopetracer.Tracer("test_tracer")
 
 	// each fixture gets its own database file, so packages running in parallel don't share one
@@ -66,13 +74,6 @@ func (c *UnitTestSharedFixture) BeginTx() {
 	tx := c.CatalogDBContext.DB().Begin()
 	gormContext := gormextensions.SetTxToContext(c.Ctx, tx)
 	c.Ctx = gormContext
-
-	//// works on both transaction and none-transactional gormdbcontext
-	//var productData []*datamodel.ProductDataModel
-	//var productData2 []*datamodel.ProductDataModel
-	//
-	//s := c.CatalogDBContext.Find(&productData).Error
-	//s2 := tx.Find(&productData2).Error
 }
 
 func (c *UnitTestSharedFixture) CommitTx() {
@@ -99,15 +100,14 @@ func (c *UnitTestSharedFixture) SetupTest() {
 
 	c.setupDB()
 
-	err := productmappings.ConfigureProductsMappings()
+	c.Mapper = mapper.NewMapper()
+	err := productmappings.ConfigureProductsMappings(c.Mapper)
 	c.Require().NoError(err)
 }
 
 func (c *UnitTestSharedFixture) TearDownTest() {
 	err := c.cleanupDB()
 	c.Require().NoError(err)
-
-	mapper.ClearMappings()
 }
 
 func (c *UnitTestSharedFixture) setupBus() {
@@ -155,12 +155,16 @@ func (c *UnitTestSharedFixture) initDB(dbContext *dbcontext.CatalogsGormDBContex
 }
 
 func (c *UnitTestSharedFixture) cleanupDB() error {
-	sqldb, _ := c.CatalogDBContext.DB().DB()
+	sqldb, err := c.CatalogDBContext.DB().DB()
+	if err != nil {
+		return err
+	}
+
 	e := sqldb.Close()
 	c.Require().NoError(e)
 
 	// removing sql-lite file
-	err := os.Remove(c.dbFilePath)
+	err = os.Remove(c.dbFilePath)
 
 	return err
 }
@@ -179,18 +183,18 @@ func seedDataManually(
 ) ([]*datamodel.ProductDataModel, error) {
 	products := []*datamodel.ProductDataModel{
 		{
-			Id:          uuid.NewV4(),
+			ID:          uuid.NewV4(),
 			Name:        gofakeit.Name(),
 			CreatedAt:   time.Now(),
 			Description: gofakeit.AdjectiveDescriptive(),
-			Price:       gofakeit.Price(100, 1000),
+			Price:       gofakeit.Price(minSeedProductPrice, maxSeedProductPrice),
 		},
 		{
-			Id:          uuid.NewV4(),
+			ID:          uuid.NewV4(),
 			Name:        gofakeit.Name(),
 			CreatedAt:   time.Now(),
 			Description: gofakeit.AdjectiveDescriptive(),
-			Price:       gofakeit.Price(100, 1000),
+			Price:       gofakeit.Price(minSeedProductPrice, maxSeedProductPrice),
 		},
 	}
 

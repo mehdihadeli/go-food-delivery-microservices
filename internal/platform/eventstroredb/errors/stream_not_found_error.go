@@ -3,9 +3,8 @@ package errors
 import (
 	"fmt"
 
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-
 	"emperror.dev/errors"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 )
 
 type streamNotFoundError struct {
@@ -17,11 +16,10 @@ type StreamNotFoundError interface {
 	IsStreamNotFoundError() bool
 }
 
-func NewStreamNotFoundError(err error, streamId string) error {
-	notFound := customErrors.NewNotFoundErrorWrap(err, fmt.Sprintf("stream with streamId %s not found", streamId))
-	customErr := customErrors.GetCustomError(notFound)
+func NewStreamNotFoundError(err error, streamID string) error {
+	notFound := customErrors.NewNotFoundErrorWrap(err, fmt.Sprintf("stream with streamId %s not found", streamID))
 	br := &streamNotFoundError{
-		NotFoundError: customErr.(customErrors.NotFoundError),
+		NotFoundError: notFound,
 	}
 
 	return errors.WithStackIf(br)

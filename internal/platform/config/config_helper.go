@@ -6,13 +6,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/constants"
-	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
 	"emperror.dev/errors"
 	"github.com/caarlos0/env/v8"
 	"github.com/mcuadros/go-defaults"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/constants"
+	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	"github.com/spf13/viper"
 )
 
@@ -65,13 +64,13 @@ func BindConfigKey[T any](
 	// https://github.com/spf13/viper/issues/390#issuecomment-718756752
 	viper.SetConfigName(fmt.Sprintf("config.%s", currentEnv))
 	viper.AddConfigPath(configPath)
-	viper.SetConfigType(constants.Json)
+	viper.SetConfigType(constants.JSON)
 
 	if err := viper.ReadInConfig(); err != nil {
 		return *new(T), errors.WrapIf(err, "viper.ReadInConfig")
 	}
 
-	if len(configKey) == 0 {
+	if configKey == "" {
 		// load configs from config file to config object
 		if err := viper.Unmarshal(cfg); err != nil {
 			return *new(T), errors.WrapIf(err, "viper.Unmarshal")
@@ -86,7 +85,7 @@ func BindConfigKey[T any](
 
 	// https://github.com/caarlos0/env
 	if err := env.Parse(cfg); err != nil {
-		fmt.Printf("%+v\n", err)
+		_, _ = fmt.Fprintf(os.Stdout, "%+v\n", err)
 	}
 
 	return cfg, nil
@@ -107,7 +106,7 @@ func BindConfigKey[T any](
 //	error:  An error indicating any issues encountered during the search.
 func searchForConfigFileDir(
 	rootDir string,
-	env environment.Environment,
+	currentEnv environment.Environment,
 ) (string, error) {
 	var result string
 
@@ -123,15 +122,15 @@ func searchForConfigFileDir(
 			if !info.IsDir() &&
 				strings.EqualFold(
 					info.Name(),
-					fmt.Sprintf("config.%s.json", env),
+					fmt.Sprintf("config.%s.json", currentEnv),
 				) ||
 				strings.EqualFold(
 					info.Name(),
-					fmt.Sprintf("config.%s.yaml", env),
+					fmt.Sprintf("config.%s.yaml", currentEnv),
 				) ||
 				strings.EqualFold(
 					info.Name(),
-					fmt.Sprintf("config.%s.yml", env),
+					fmt.Sprintf("config.%s.yml", currentEnv),
 				) {
 				// Get the directory name containing the config file
 				dir := filepath.Dir(path)

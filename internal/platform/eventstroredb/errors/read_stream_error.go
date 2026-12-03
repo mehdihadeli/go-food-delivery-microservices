@@ -1,9 +1,8 @@
 package errors
 
 import (
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-
 	"emperror.dev/errors"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 )
 
 type readStreamError struct {
@@ -16,10 +15,9 @@ type ReadStreamError interface {
 
 func NewReadStreamError(err error) error {
 	internal := customErrors.NewInternalServerErrorWrap(err, "unable to read events from stream")
-	customErr := customErrors.GetCustomError(internal)
 
 	br := &readStreamError{
-		InternalServerError: customErr.(customErrors.InternalServerError),
+		InternalServerError: internal,
 	}
 
 	return errors.WithStackIf(br)

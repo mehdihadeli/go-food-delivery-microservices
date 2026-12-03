@@ -11,39 +11,41 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	migration "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/migration"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/migration/contracts"
-
 	"github.com/pressly/goose/v3"
 )
 
 type goosePostgresMigrator struct {
-	config *migration.MigrationOptions
+	config *migration.Options
 	db     *sql.DB
 	logger logger.Logger
 }
 
 func NewGoosePostgres(
-	config *migration.MigrationOptions,
+	config *migration.Options,
 	db *sql.DB,
-	logger logger.Logger,
+	log logger.Logger,
 ) contracts.PostgresMigrationRunner {
 	goose.SetBaseFS(nil)
 
-	return &goosePostgresMigrator{config: config, db: db, logger: logger}
+	return &goosePostgresMigrator{config: config, db: db, logger: log}
 }
 
-func (m *goosePostgresMigrator) Up(_ context.Context, version uint) error {
-	err := m.executeCommand(migration.Up, version)
+func (m *goosePostgresMigrator) Up(ctx context.Context, version uint) error {
+	err := m.executeCommand(ctx, migration.Up, version)
 
 	return err
 }
 
-func (m *goosePostgresMigrator) Down(_ context.Context, version uint) error {
-	err := m.executeCommand(migration.Down, version)
+func (m *goosePostgresMigrator) Down(ctx context.Context, version uint) error {
+	err := m.executeCommand(ctx, migration.Down, version)
 
 	return err
 }
+
+var errInvalidMigrationDirection = errors.New("invalid migration direction")
 
 func (m *goosePostgresMigrator) executeCommand(
+	ctx context.Context,
 	command migration.CommandType,
 	version uint,
 ) error {
@@ -51,10 +53,11 @@ func (m *goosePostgresMigrator) executeCommand(
 	case migration.Up:
 		if version == 0 {
 			// In test environment, we need a fix for applying application working directory correctly. we will apply this in our environment setup process in `config/environment` file
-			return goose.Run("up", m.db, m.config.MigrationsDir)
+			return goose.RunContext(ctx, "up", m.db, m.config.MigrationsDir)
 		}
 
-		return goose.Run(
+		return goose.RunContext(
+			ctx,
 			"up-to VERSION ",
 			m.db,
 			m.config.MigrationsDir,
@@ -62,16 +65,17 @@ func (m *goosePostgresMigrator) executeCommand(
 		)
 	case migration.Down:
 		if version == 0 {
-			return goose.Run("down", m.db, m.config.MigrationsDir)
+			return goose.RunContext(ctx, "down", m.db, m.config.MigrationsDir)
 		}
 
-		return goose.Run(
+		return goose.RunContext(
+			ctx,
 			"down-to VERSION ",
 			m.db,
 			m.config.MigrationsDir,
 			strconv.FormatUint(uint64(version), 10),
 		)
 	default:
-		return errors.New("invalid migration direction")
+		return errInvalidMigrationDirection
 	}
 }

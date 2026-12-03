@@ -6,6 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func Test_Options_Name(t *testing.T) {
+func TestOptionsName(t *testing.T) {
+	t.Parallel()
+
 	assert.Equal(t, "gormOptions", optionName)
 }

@@ -8,11 +8,9 @@ import (
 	"testing"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/gettingproducts/v1"
+	gettingproductsv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/gettingproducts/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/testfixtures/integrationfixtures"
-
 	"github.com/mehdihadeli/go-mediatr"
-
 	. "github.com/smartystreets/goconvey/convey"
 )
 

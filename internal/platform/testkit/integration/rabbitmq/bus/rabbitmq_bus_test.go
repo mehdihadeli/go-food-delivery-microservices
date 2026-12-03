@@ -20,10 +20,10 @@ import (
 	rabbitmqproducer "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/producer"
 	producerConfigurations "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/producer/configurations"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/types"
+	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/testcontainer/rabbitmq"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/messaging/consumer"
 	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/utils"
-
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -36,8 +36,9 @@ func Test_AddRabbitMQ(t *testing.T) {
 	fakeConsumer2 := consumer.NewRabbitMQFakeTestConsumerHandler[*ProducerConsumerMessage]()
 	fakeConsumer3 := consumer.NewRabbitMQFakeTestConsumerHandler[*ProducerConsumerMessage]()
 
-	serializer := json.NewDefaultMessageJsonSerializer(
-		json.NewDefaultJsonSerializer(),
+	serializer := json.NewDefaultMessageJSONSerializer(
+		json.NewDefaultJSONSerializer(),
+		typeMapper.NewTypeMapper(),
 	)
 
 	//rabbitmqOptions := &config.RabbitmqOptions{
@@ -86,7 +87,7 @@ func Test_AddRabbitMQ(t *testing.T) {
 			builder.AddConsumer(
 				ProducerConsumerMessage{},
 				func(builder consumerConfigurations.RabbitMQConsumerConfigurationBuilder) {
-					builder.WithHandlers(func(consumerHandlerBuilder messageConsumer.ConsumerHandlerConfigurationBuilder) {
+					builder.WithHandlers(func(consumerHandlerBuilder messageConsumer.HandlerConfigurationBuilder) {
 						consumerHandlerBuilder.AddHandler(
 							NewTestMessageHandler(),
 						)
@@ -199,7 +200,7 @@ func (p *Pipeline1) Handle(
 
 	fmt.Printf(
 		"pipeline got a message with id '%s'",
-		consumerContext.Message().GeMessageId(),
+		consumerContext.Message().GeMessageID(),
 	)
 
 	err := next(ctx)

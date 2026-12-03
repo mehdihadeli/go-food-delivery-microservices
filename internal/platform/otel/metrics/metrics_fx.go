@@ -5,23 +5,24 @@ import (
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/customecho/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
-
 	"go.opentelemetry.io/contrib/instrumentation/host"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/metric"
 	"go.uber.org/fx"
 )
 
-var (
-	// Module provided to fxlog
-	// https://uber-go.github.io/fx/modules.html
-	Module = fx.Module( //nolint:gochecknoglobals
+// Module provided to fxlog
+// https://uber-go.github.io/fx/modules.html
+func Module() fx.Option {
+	return fx.Module(
 		"otelmetrixfx",
-		metricsProviders,
-		metricsInvokes,
+		metricsProviders(),
+		metricsInvokes(),
 	)
+}
 
-	metricsProviders = fx.Options(fx.Provide( //nolint:gochecknoglobals
+func metricsProviders() fx.Option {
+	return fx.Options(fx.Provide(
 		ProvideMetricsConfig,
 		NewOtelMetrics,
 		fx.Annotate(
@@ -30,27 +31,29 @@ var (
 			fx.As(new(AppMetrics)),
 			fx.As(new(metric.Meter))),
 	))
+}
 
-	metricsInvokes = fx.Options( //nolint:gochecknoglobals
+func metricsInvokes() fx.Option {
+	return fx.Options(
 		fx.Invoke(registerHooks),
-		fx.Invoke(func(m *OtelMetrics, server contracts.EchoHttpServer) {
+		fx.Invoke(func(m *OtelMetrics, server contracts.EchoHTTPServer) {
 			m.RegisterMetricsEndpoint(server)
 		}),
 	)
-)
+}
 
 func provideMeter(otelMetrics *OtelMetrics) AppMetrics {
 	return otelMetrics.appMetrics
 }
 
-// we don't want to register any dependencies here, its func body should execute always even we don't request for that, so we should use `invoke`
+// we don't want to register any dependencies here, its func body should execute always even we don't request for that, so we should use `invoke`.
 func registerHooks(
 	lc fx.Lifecycle,
 	metrics *OtelMetrics,
-	logger logger.Logger,
+	log logger.Logger,
 ) {
 	lc.Append(fx.Hook{
-		OnStart: func(ctx context.Context) error {
+		OnStart: func(_ context.Context) error {
 			if metrics.appMetrics == nil {
 				return nil
 			}
@@ -58,12 +61,13 @@ func registerHooks(
 			if metrics.config.EnableHostMetrics {
 				// https://github.com/open-telemetry/opentelemetry-go-contrib/tree/main/instrumentation/host
 				// we changed default meter provider in metrics setup
-				logger.Info("Starting host instrumentation:")
+				log.Info("Starting host instrumentation:")
+
 				err := host.Start(
 					host.WithMeterProvider(otel.GetMeterProvider()),
 				)
 				if err != nil {
-					logger.Errorf(
+					log.Errorf(
 						"error starting host instrumentation: %s",
 						err,
 					)
@@ -78,12 +82,12 @@ func registerHooks(
 			}
 
 			if err := metrics.Shutdown(ctx); err != nil {
-				logger.Errorf(
+				log.Errorf(
 					"error in shutting down metrics provider: %v",
 					err,
 				)
 			} else {
-				logger.Info("metrics provider shutdown gracefully")
+				log.Info("metrics provider shutdown gracefully")
 			}
 
 			return nil

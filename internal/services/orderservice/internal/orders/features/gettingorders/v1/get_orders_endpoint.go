@@ -4,13 +4,12 @@ import (
 	"fmt"
 	"net/http"
 
+	"emperror.dev/errors"
+	"github.com/labstack/echo/v4"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/orderparams"
-
-	"emperror.dev/errors"
-	"github.com/labstack/echo/v4"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
@@ -34,11 +33,11 @@ func (ep *getOrdersEndpoint) MapEndpoint() {
 // @Produce json
 // @Param getOrdersRequestDto query GetOrdersRequestDto false "GetOrdersRequestDto"
 // @Success 200 {object} GetOrdersResponseDto
-// @Router /api/v1/orders [get]
+// @Router /api/v1/orders [get].
 func (ep *getOrdersEndpoint) handler() echo.HandlerFunc {
 	return func(c echo.Context) error {
 		ctx := c.Request().Context()
-		ep.OrdersMetrics.GetOrdersHttpRequests.Add(ctx, 1)
+		ep.OrdersMetrics.GetOrdersHTTPRequests.Add(ctx, 1)
 
 		listQuery, err := utils.GetListQueryFromCtx(c)
 		if err != nil {
@@ -52,6 +51,7 @@ func (ep *getOrdersEndpoint) handler() echo.HandlerFunc {
 					badRequestErr,
 				),
 			)
+
 			return err
 		}
 
@@ -62,6 +62,7 @@ func (ep *getOrdersEndpoint) handler() echo.HandlerFunc {
 				"[getOrdersEndpoint_handler.Bind] error in the binding request",
 			)
 			ep.Logger.Errorf(fmt.Sprintf("[getOrdersEndpoint_handler.Bind] err: %v", badRequestErr))
+
 			return badRequestErr
 		}
 
@@ -74,6 +75,7 @@ func (ep *getOrdersEndpoint) handler() echo.HandlerFunc {
 				"[getOrdersEndpoint_handler.Send] error in sending GetOrders",
 			)
 			ep.Logger.Error(fmt.Sprintf("[getOrdersEndpoint_handler.Send] err: {%v}", err))
+
 			return err
 		}
 

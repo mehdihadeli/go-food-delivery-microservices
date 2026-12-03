@@ -14,7 +14,7 @@ func (a MessageCarrier) Get(key string) string {
 	return a.meta.GetString(key)
 }
 
-func (a MessageCarrier) Set(key string, value string) {
+func (a MessageCarrier) Set(key, value string) {
 	a.meta.Set(key, value)
 }
 

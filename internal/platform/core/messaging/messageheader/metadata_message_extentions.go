@@ -6,20 +6,20 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/metadata"
 )
 
-func GetCorrelationId(m metadata.Metadata) string {
-	return m.GetString(CorrelationId)
+func GetCorrelationID(m metadata.Metadata) string {
+	return m.GetString(CorrelationID)
 }
 
-func SetCorrelationId(m metadata.Metadata, val string) {
-	m.Set(CorrelationId, val)
+func SetCorrelationID(m metadata.Metadata, val string) {
+	m.Set(CorrelationID, val)
 }
 
-func GetMessageId(m metadata.Metadata) string {
-	return m.GetString(MessageId)
+func GetMessageID(m metadata.Metadata) string {
+	return m.GetString(MessageID)
 }
 
-func SetMessageId(m metadata.Metadata, val string) {
-	m.Set(MessageId, val)
+func SetMessageID(m metadata.Metadata, val string) {
+	m.Set(MessageID, val)
 }
 
 func GetMessageName(m metadata.Metadata) string {

@@ -7,7 +7,6 @@ import (
 
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
-
 	uuid "github.com/satori/go.uuid"
 	"gorm.io/gorm"
 )
@@ -17,17 +16,19 @@ import (
 
 // After scopes, we should have a runner function like Find, Update, Delete
 
+const amountThreshold = 1000
+
 func AmountGreaterThan1000(db *gorm.DB) *gorm.DB {
-	return db.Where("amount > ?", 1000)
+	return db.Where("amount > ?", amountThreshold)
 }
 
-// FilterAllItemsWithSoftDeleted returns soft-deleted and none soft-deleted items
+// FilterAllItemsWithSoftDeleted returns soft-deleted and none soft-deleted items.
 func FilterAllItemsWithSoftDeleted(db *gorm.DB) *gorm.DB {
 	// https://gorm.io/docs/delete.html#Find-soft-deleted-records
 	return db.Unscoped()
 }
 
-// SoftDeleted returns only soft-deleted items
+// SoftDeleted returns only soft-deleted items.
 func SoftDeleted(db *gorm.DB) *gorm.DB {
 	return db.Unscoped().Where("deleted_at IS NOT NULL")
 }

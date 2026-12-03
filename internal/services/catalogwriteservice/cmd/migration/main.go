@@ -15,29 +15,38 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/migration/goose"
 	gormPostgres "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm"
 	appconfig "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/config"
-
 	"github.com/spf13/cobra"
 	"go.uber.org/fx"
 )
 
-func init() {
-	// Add flags to specify the version
-	cmdUp.Flags().Uint("version", 0, "Migration version")
-	cmdDown.Flags().Uint("version", 0, "Migration version")
+const upCommandName = "up"
 
-	// Add commands to the root command
-	rootCmd.AddCommand(cmdUp)
-	rootCmd.AddCommand(cmdDown)
+func newMigrationCommand(use, short string, commandType migration.CommandType) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   use,
+		Short: short,
+		Run: func(cmd *cobra.Command, _ []string) {
+			executeMigration(cmd, commandType)
+		},
+	}
+
+	cmd.Flags().Uint("version", 0, "Migration version")
+
+	return cmd
 }
 
-var (
-	rootCmd = &cobra.Command{ //nolint:gochecknoglobals
+func main() {
+	cmdUp := newMigrationCommand(upCommandName, "Run an up migration", migration.Up)
+	cmdDown := newMigrationCommand("down", "Run a down migration", migration.Down)
+
+	rootCmd := &cobra.Command{
 		Use:   "migration",
 		Short: "A tool for running migrations",
 		Run: func(cmd *cobra.Command, args []string) {
 			// Execute the "up" subcommand when no subcommand is specified
 			if len(args) == 0 {
-				cmd.SetArgs([]string{"up"})
+				cmd.SetArgs([]string{upCommandName})
+
 				if err := cmd.Execute(); err != nil {
 					defaultLogger.GetLogger().Error(err)
 					os.Exit(1)
@@ -46,22 +55,14 @@ var (
 		},
 	}
 
-	cmdDown = &cobra.Command{ //nolint:gochecknoglobals
-		Use:   "down",
-		Short: "Run a down migration",
-		Run: func(cmd *cobra.Command, args []string) {
-			executeMigration(cmd, migration.Down)
-		},
-	}
+	rootCmd.AddCommand(cmdUp)
+	rootCmd.AddCommand(cmdDown)
 
-	cmdUp = &cobra.Command{ //nolint:gochecknoglobals
-		Use:   "up",
-		Short: "Run an up migration",
-		Run: func(cmd *cobra.Command, args []string) {
-			executeMigration(cmd, migration.Up)
-		},
+	if err := rootCmd.Execute(); err != nil {
+		defaultLogger.GetLogger().Error(err)
+		os.Exit(1)
 	}
-)
+}
 
 func executeMigration(cmd *cobra.Command, commandType migration.CommandType) {
 	version, err := cmd.Flags().GetUint("version")
@@ -71,26 +72,29 @@ func executeMigration(cmd *cobra.Command, commandType migration.CommandType) {
 
 	app := fx.New(
 		config.ModuleFunc(environment.Development),
-		zap.Module,
-		fxlog.FxLogger,
-		gormPostgres.Module,
-		appconfig.Module,
-		//// use go-migrate library for migration
-		//gomigrate.Module,
+		zap.Module(),
+		fxlog.FxLogger(),
+		gormPostgres.Module(),
+		appconfig.Module(),
 		// use go-migrate library for migration
-		goose.Module,
+		// gomigrate.Module,
+		// use go-migrate library for migration
+		goose.Module(),
 		fx.Invoke(
 			func(migrationRunner contracts.PostgresMigrationRunner, logger logger.Logger) {
 				logger.Info("Migration process started...")
+
 				switch commandType {
 				case migration.Up:
 					err = migrationRunner.Up(context.Background(), version)
 				case migration.Down:
 					err = migrationRunner.Down(context.Background(), version)
 				}
+
 				if err != nil {
 					logger.Fatalf("migration failed, err: %s", err)
 				}
+
 				logger.Info("Migration completed...")
 			},
 		),
@@ -104,12 +108,5 @@ func executeMigration(cmd *cobra.Command, commandType migration.CommandType) {
 	err = app.Stop(context.Background())
 	if err != nil {
 		defaultLogger.GetLogger().Fatal(err)
-	}
-}
-
-func main() {
-	if err := rootCmd.Execute(); err != nil {
-		defaultLogger.GetLogger().Error(err)
-		os.Exit(1)
 	}
 }

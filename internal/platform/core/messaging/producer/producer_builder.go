@@ -1,3 +1,3 @@
 package producer
 
-type ProducerBuilderFuc[T interface{}] func(builder T)
+type BuilderFuc[T interface{}] func(builder T)

@@ -6,7 +6,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/app"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/configurations/catalogs"
-
 	"go.uber.org/fx"
 	"go.uber.org/fx/fxtest"
 )
@@ -34,7 +33,7 @@ func NewCatalogsReadTestApplication(
 	)
 
 	catalogApplication := &app.CatalogsReadApplication{
-		CatalogsServiceConfigurator: catalogs.NewCatalogsServiceConfigurator(testApp),
+		ServiceConfigurator: catalogs.NewServiceConfigurator(testApp),
 	}
 
 	return &CatalogsReadTestApplication{

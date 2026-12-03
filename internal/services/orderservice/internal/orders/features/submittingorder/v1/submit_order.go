@@ -5,9 +5,9 @@ import (
 )
 
 type SubmitOrder struct {
-	OrderId uuid.UUID `validate:"required"`
+	OrderID uuid.UUID `validate:"required"`
 }
 
-func NewSubmitOrder(orderId uuid.UUID) *SubmitOrder {
-	return &SubmitOrder{OrderId: orderId}
+func NewSubmitOrder(orderID uuid.UUID) *SubmitOrder {
+	return &SubmitOrder{OrderID: orderID}
 }

@@ -11,9 +11,9 @@ import (
 // https://gorm.io/docs/conventions.html
 // https://gorm.io/docs/models.html#gorm-Model
 
-// ProductDataModel data model
+// ProductDataModel data model.
 type ProductDataModel struct {
-	Id          uuid.UUID `gorm:"primaryKey"`
+	ID          uuid.UUID `gorm:"primaryKey"                json:"Id"`
 	Name        string
 	Description string
 	Price       float64
@@ -29,7 +29,10 @@ func (p *ProductDataModel) TableName() string {
 }
 
 func (p *ProductDataModel) String() string {
-	j, _ := json.Marshal(p)
+	j, err := json.Marshal(p)
+	if err != nil {
+		return ""
+	}
 
 	return string(j)
 }

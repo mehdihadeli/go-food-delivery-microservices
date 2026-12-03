@@ -11,7 +11,7 @@ import (
 
 type jsonSerializer struct{}
 
-func NewDefaultJsonSerializer() serializer.Serializer {
+func NewDefaultJSONSerializer() serializer.Serializer {
 	return &jsonSerializer{}
 }
 
@@ -24,13 +24,13 @@ func (s *jsonSerializer) Marshal(v interface{}) ([]byte, error) {
 }
 
 // Unmarshal is a wrapper around json.Unmarshal.
-// To unmarshal JSON into an interface value, Unmarshal stores in a map[string]interface{}
+// To unmarshal JSON into an interface value, Unmarshal stores in a map[string]interface{}.
 func (s *jsonSerializer) Unmarshal(data []byte, v interface{}) error {
 	return Unmarshal(data, v)
 }
 
-// UnmarshalFromJson is a wrapper around json.Unmarshal.
-func (s *jsonSerializer) UnmarshalFromJson(data string, v interface{}) error {
+// UnmarshalFromJSON is a wrapper around json.Unmarshal.
+func (s *jsonSerializer) UnmarshalFromJSON(data string, v interface{}) error {
 	return UnmarshalFromJSON(data, v)
 }
 
@@ -46,24 +46,22 @@ func (s *jsonSerializer) DecodeWithMapStructure(
 
 func (s *jsonSerializer) UnmarshalToMap(
 	data []byte,
-	v *map[string]interface{},
-) error {
-	return UnmarshalToMap(data, v)
+) (map[string]interface{}, error) {
+	return UnmarshalToMap(data)
 }
 
-func (s *jsonSerializer) UnmarshalToMapFromJson(
+func (s *jsonSerializer) UnmarshalToMapFromJSON(
 	data string,
-	v *map[string]interface{},
-) error {
-	return UnmarshalToMapFromJson(data, v)
+) (map[string]interface{}, error) {
+	return UnmarshalToMapFromJSON(data)
 }
 
-// PrettyPrint print input object as a formatted json string
+// PrettyPrint print input object as a formatted json string.
 func (s *jsonSerializer) PrettyPrint(data interface{}) string {
 	return PrettyPrint(data)
 }
 
-// ColoredPrettyPrint print input object as a formatted json string with color
+// ColoredPrettyPrint print input object as a formatted json string with color.
 func (s *jsonSerializer) ColoredPrettyPrint(data interface{}) string {
 	return ColoredPrettyPrint(data)
 }
@@ -81,6 +79,7 @@ func PrettyPrint(data interface{}) string {
 func ColoredPrettyPrint(data interface{}) string {
 	// https://github.com/TylerBrock/colorjson
 	var obj map[string]interface{}
+
 	err := json.Unmarshal([]byte(PrettyPrint(data)), &obj)
 	if err != nil {
 		return ""
@@ -88,6 +87,7 @@ func ColoredPrettyPrint(data interface{}) string {
 	// Make a custom formatter with indent set
 	f := colorjson.NewFormatter()
 	f.Indent = 4
+
 	val, err := f.Marshal(obj)
 	if err != nil {
 		return ""
@@ -101,7 +101,7 @@ func Marshal(v interface{}) ([]byte, error) {
 }
 
 // Unmarshal is a wrapper around json.Unmarshal.
-// To unmarshal JSON into an interface value, Unmarshal stores in a map[string]interface{}
+// To unmarshal JSON into an interface value, Unmarshal stores in a map[string]interface{}.
 func Unmarshal(data []byte, v interface{}) error {
 	// https://pkg.go.dev/encoding/json#Unmarshal
 	err := json.Unmarshal(data, v)
@@ -137,20 +137,20 @@ func DecodeWithMapStructure(
 
 func UnmarshalToMap(
 	data []byte,
-	v *map[string]interface{},
-) error {
+) (map[string]interface{}, error) {
 	// https://developpaper.com/mapstructure-of-go/
-	err := json.Unmarshal(data, v)
+	var v map[string]interface{}
+
+	err := json.Unmarshal(data, &v)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	return nil
+	return v, nil
 }
 
-func UnmarshalToMapFromJson(
+func UnmarshalToMapFromJSON(
 	data string,
-	v *map[string]interface{},
-) error {
-	return UnmarshalToMap([]byte(data), v)
+) (map[string]interface{}, error) {
+	return UnmarshalToMap([]byte(data))
 }

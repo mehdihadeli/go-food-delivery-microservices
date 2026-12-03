@@ -5,6 +5,8 @@ import (
 	"strings"
 )
 
+const operatorGreaterOrEqual = ">="
+
 type Specification interface {
 	GetQuery() string
 	GetValues() []any
@@ -96,7 +98,7 @@ func GreaterThan[T comparable](field string, value T) Specification {
 func GreaterOrEqual[T comparable](field string, value T) Specification {
 	return binaryOperatorSpecification[T]{
 		field:    field,
-		operator: ">=",
+		operator: operatorGreaterOrEqual,
 		value:    value,
 	}
 }
@@ -112,7 +114,7 @@ func LessThan[T comparable](field string, value T) Specification {
 func LessOrEqual[T comparable](field string, value T) Specification {
 	return binaryOperatorSpecification[T]{
 		field:    field,
-		operator: ">=",
+		operator: operatorGreaterOrEqual,
 		value:    value,
 	}
 }

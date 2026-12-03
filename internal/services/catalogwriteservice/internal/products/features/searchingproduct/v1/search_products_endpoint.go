@@ -3,13 +3,12 @@ package searchingproductv1
 import (
 	"net/http"
 
+	"emperror.dev/errors"
+	"github.com/labstack/echo/v4"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
-
-	"emperror.dev/errors"
-	"github.com/labstack/echo/v4"
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
@@ -35,7 +34,7 @@ func (ep *searchProductsEndpoint) MapEndpoint() {
 // @Produce json
 // @Param searchProductsRequestDto query SearchProductsRequestDto false "SearchProductsRequestDto"
 // @Success 200 {object} SearchProductsResponseDto
-// @Router /api/v1/products/search [get]
+// @Router /api/v1/products/search [get].
 func (ep *searchProductsEndpoint) handler() echo.HandlerFunc {
 	return func(c echo.Context) error {
 		ctx := c.Request().Context()

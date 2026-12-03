@@ -7,19 +7,17 @@ package creatingproductevents
 
 import (
 	"context"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	"testing"
 	"time"
 
+	"github.com/brianvoe/gofakeit/v6"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/messaging"
 	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/testfixtures/integrationfixtures"
-
-	"github.com/brianvoe/gofakeit/v6"
 	uuid "github.com/satori/go.uuid"
-
 	. "github.com/smartystreets/goconvey/convey"
 )
 
@@ -41,7 +39,7 @@ func TestProductCreatedConsumer(t *testing.T) {
 		Convey("Consume ProductCreated event by consumer", func() {
 			fakeProduct := &productsv1.ProductCreatedV1{
 				Message:     types.NewMessage(uuid.NewV4().String()),
-				ProductId:   uuid.NewV4().String(),
+				ProductID:   uuid.NewV4().String(),
 				Name:        gofakeit.FirstName(),
 				Price:       gofakeit.Price(150, 6000),
 				CreatedAt:   time.Now(),
@@ -66,7 +64,7 @@ func TestProductCreatedConsumer(t *testing.T) {
 		Convey("Create product in mongo database when a ProductCreated event consumed", func() {
 			fakeProduct := &productsv1.ProductCreatedV1{
 				Message:     types.NewMessage(uuid.NewV4().String()),
-				ProductId:   uuid.NewV4().String(),
+				ProductID:   uuid.NewV4().String(),
 				Name:        gofakeit.FirstName(),
 				Price:       gofakeit.Price(150, 6000),
 				CreatedAt:   time.Now(),
@@ -82,7 +80,7 @@ func TestProductCreatedConsumer(t *testing.T) {
 					pid := uuid.NewV4().String()
 					productCreated := &productsv1.ProductCreatedV1{
 						Message:     types.NewMessage(uuid.NewV4().String()),
-						ProductId:   pid,
+						ProductID:   pid,
 						CreatedAt:   time.Now(),
 						Name:        gofakeit.Name(),
 						Price:       gofakeit.Price(150, 6000),
@@ -95,14 +93,14 @@ func TestProductCreatedConsumer(t *testing.T) {
 					var product *productmodels.Product
 
 					err = testUtils.WaitUntilConditionMet(func() bool {
-						product, err = integrationTestSharedFixture.ProductRepository.GetProductByProductId(ctx, pid)
+						product, err = integrationTestSharedFixture.ProductRepository.GetProductByProductID(ctx, pid)
 
 						return err == nil && product != nil
 					})
 
 					So(err, ShouldBeNil)
 					So(product, ShouldNotBeNil)
-					So(product.ProductId, ShouldEqual, pid)
+					So(product.ProductID, ShouldEqual, pid)
 				})
 			})
 		})

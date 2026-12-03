@@ -5,18 +5,16 @@ package deletingproductevents
 
 import (
 	"context"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	"testing"
 	"time"
 
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/messaging"
 	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/testfixtures/integrationfixtures"
-
 	uuid "github.com/satori/go.uuid"
-
 	. "github.com/smartystreets/goconvey/convey"
 )
 
@@ -38,7 +36,7 @@ func TestProductDeleted(t *testing.T) {
 		Convey("Consume ProductDeleted event by consumer", func() {
 			event := &productsv1.ProductDeletedV1{
 				Message:   types.NewMessage(uuid.NewV4().String()),
-				ProductId: integrationTestSharedFixture.Items[0].ProductId,
+				ProductID: integrationTestSharedFixture.Items[0].ProductID,
 			}
 			// check for consuming `ProductDeletedV1` message with existing consumer
 			hypothesis := messaging.ShouldConsume[*productsv1.ProductDeletedV1](
@@ -66,7 +64,7 @@ func TestProductDeleted(t *testing.T) {
 		Convey("Delete product in mongo database when a ProductDeleted event consumed", func() {
 			event := &productsv1.ProductDeletedV1{
 				Message:   types.NewMessage(uuid.NewV4().String()),
-				ProductId: integrationTestSharedFixture.Items[0].ProductId,
+				ProductID: integrationTestSharedFixture.Items[0].ProductID,
 			}
 
 			Convey("When a ProductDeleted event consumed", func() {
@@ -82,7 +80,7 @@ func TestProductDeleted(t *testing.T) {
 
 					productDeleted := &productsv1.ProductDeletedV1{
 						Message:   types.NewMessage(uuid.NewV4().String()),
-						ProductId: integrationTestSharedFixture.Items[0].ProductId,
+						ProductID: integrationTestSharedFixture.Items[0].ProductID,
 					}
 
 					err := integrationTestSharedFixture.Bus.PublishMessage(ctx, productDeleted, nil)
@@ -91,9 +89,9 @@ func TestProductDeleted(t *testing.T) {
 					var p *productmodels.Product
 
 					So(testUtils.WaitUntilConditionMet(func() bool {
-						p, err = integrationTestSharedFixture.ProductRepository.GetProductByProductId(
+						p, err = integrationTestSharedFixture.ProductRepository.GetProductByProductID(
 							ctx,
-							integrationTestSharedFixture.Items[0].ProductId,
+							integrationTestSharedFixture.Items[0].ProductID,
 						)
 						So(err, ShouldBeNil)
 

@@ -1,17 +1,16 @@
 package handlers
 
 import (
-	problemDetails "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/problemdetails"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
-
 	"emperror.dev/errors"
 	"github.com/labstack/echo/v4"
+	problemDetails "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/problemdetails"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 )
 
 func ProblemDetailErrorHandlerFunc(
 	err error,
 	c echo.Context,
-	logger logger.Logger,
+	log logger.Logger,
 ) {
 	var problem problemDetails.ProblemDetailErr
 
@@ -23,7 +22,7 @@ func ProblemDetailErrorHandlerFunc(
 	if !c.Response().Committed && problem != nil {
 		// `WriteTo` will set `Response status code` to our problem details status
 		if _, err := problemDetails.WriteTo(problem, c.Response()); err != nil {
-			logger.Error(err)
+			log.Error(err)
 		}
 	}
 }

@@ -7,12 +7,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/deletingproduct/v1"
+	deletingproductv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/features/deletingproduct/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/testfixtures/integrationfixtures"
-
 	"github.com/mehdihadeli/go-mediatr"
 	uuid "github.com/satori/go.uuid"
-
 	. "github.com/smartystreets/goconvey/convey"
 )
 
@@ -30,7 +28,7 @@ func TestDeleteProduct(t *testing.T) {
 		Convey("Deleting an existing product from the database", func() {
 			Convey("Given an existing product in the mongo database", func() {
 				productId, err := uuid.FromString(
-					integrationTestSharedFixture.Items[0].ProductId,
+					integrationTestSharedFixture.Items[0].ProductID,
 				)
 				So(err, ShouldBeNil)
 
@@ -52,7 +50,7 @@ func TestDeleteProduct(t *testing.T) {
 							Convey(
 								"And the product should no longer exist in the system",
 								func() {
-									deletedProduct, _ := integrationTestSharedFixture.ProductRepository.GetProductByProductId(
+									deletedProduct, _ := integrationTestSharedFixture.ProductRepository.GetProductByProductID(
 										ctx,
 										productId.String(),
 									)

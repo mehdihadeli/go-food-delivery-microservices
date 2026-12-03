@@ -1,7 +1,7 @@
 package tracingHeaders
 
 const (
-	TraceId      = "ot-tracer-traceid"
-	ParentSpanId = "ot-tracer-spanid"
+	TraceID      = "ot-tracer-traceid"
+	ParentSpanID = "ot-tracer-spanid"
 	Traceparent  = "traceparent"
 )

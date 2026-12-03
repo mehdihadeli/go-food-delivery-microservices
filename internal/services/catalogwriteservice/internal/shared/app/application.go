@@ -5,23 +5,23 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/configurations/catalogs"
-
 	"go.uber.org/fx"
 )
 
 type CatalogsWriteApplication struct {
-	*catalogs.CatalogsServiceConfigurator
+	*catalogs.ServiceConfigurator
 }
 
 func NewCatalogsWriteApplication(
 	providers []interface{},
 	decorates []interface{},
 	options []fx.Option,
-	logger logger.Logger,
-	environment environment.Environment,
+	appLogger logger.Logger,
+	env environment.Environment,
 ) *CatalogsWriteApplication {
-	app := fxapp.NewApplication(providers, decorates, options, logger, environment)
+	app := fxapp.NewApplication(providers, decorates, options, appLogger, env)
+
 	return &CatalogsWriteApplication{
-		CatalogsServiceConfigurator: catalogs.NewCatalogsServiceConfigurator(app),
+		ServiceConfigurator: catalogs.NewCatalogsServiceConfigurator(app),
 	}
 }

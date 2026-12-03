@@ -28,6 +28,7 @@ func NewBackgroundWorker(executionFunc ExecutionFunc, stopFunc StopFunc) Worker 
 
 func (b BackgroundWorker) Start(ctx context.Context) chan error {
 	b.ctx, b.cancelFunc = context.WithCancel(ctx)
+
 	go func() {
 		if b.executionFunc == nil {
 			return
@@ -36,9 +37,11 @@ func (b BackgroundWorker) Start(ctx context.Context) chan error {
 		err := b.executionFunc(b.ctx)
 		if err != nil {
 			b.cancelFunc()
+
 			b.errChan <- err
 		}
 	}()
+
 	return b.errChan
 }
 
@@ -46,9 +49,11 @@ func (b BackgroundWorker) Stop(ctx context.Context) error {
 	if b.executionFunc == nil {
 		return nil
 	}
+
 	if b.stopFunc != nil {
 		return b.stopFunc(ctx)
 	}
+
 	if b.cancelFunc != nil {
 		b.cancelFunc()
 	}

@@ -9,8 +9,8 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/aggregate"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/valueobjects"
+	orderaggregate "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/aggregate"
+	ordervalueobjects "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/valueobjects"
 )
 
 type CreateOrderHandler struct {
@@ -18,21 +18,23 @@ type CreateOrderHandler struct {
 	// goland can't detect this generic type, but it is ok in vscode
 	aggregateStore store.AggregateStore[*orderaggregate.Order]
 	tracer         tracing.AppTracer
+	mapper         *mapper.Mapper
 }
 
 func NewCreateOrderHandler(
 	log logger.Logger,
 	aggregateStore store.AggregateStore[*orderaggregate.Order],
 	tracer tracing.AppTracer,
+	m *mapper.Mapper,
 ) *CreateOrderHandler {
-	return &CreateOrderHandler{log: log, aggregateStore: aggregateStore, tracer: tracer}
+	return &CreateOrderHandler{log: log, aggregateStore: aggregateStore, tracer: tracer, mapper: m}
 }
 
 func (c *CreateOrderHandler) Handle(
 	ctx context.Context,
 	command *CreateOrder,
 ) (*CreateOrderResponseDto, error) {
-	shopItems, err := mapper.Map[[]*ordervalueobjects.ShopItem](command.ShopItems)
+	shopItems, err := mapper.Map[[]*ordervalueobjects.ShopItem](c.mapper, command.ShopItems)
 	if err != nil {
 		return nil,
 			customErrors.NewApplicationErrorWrap(
@@ -42,7 +44,7 @@ func (c *CreateOrderHandler) Handle(
 	}
 
 	order, err := orderaggregate.NewOrder(
-		command.OrderId,
+		command.OrderID,
 		shopItems,
 		command.AccountEmail,
 		command.DeliveryAddress,
@@ -56,7 +58,7 @@ func (c *CreateOrderHandler) Handle(
 		)
 	}
 
-	_, err = c.aggregateStore.Store(order, nil, ctx)
+	_, err = c.aggregateStore.Store(ctx, order, nil)
 	if err != nil {
 		return nil, customErrors.NewApplicationErrorWrap(
 			err,
@@ -64,11 +66,11 @@ func (c *CreateOrderHandler) Handle(
 		)
 	}
 
-	response := &CreateOrderResponseDto{OrderId: order.Id()}
+	response := &CreateOrderResponseDto{OrderID: order.ID()}
 
 	c.log.Infow(
-		fmt.Sprintf("[CreateOrderHandler.Handle] order with id: {%s} created", command.OrderId),
-		logger.Fields{"ProductId": command.OrderId},
+		fmt.Sprintf("[CreateOrderHandler.Handle] order with id: {%s} created", command.OrderID),
+		logger.Fields{"ProductId": command.OrderID},
 	)
 
 	return response, nil

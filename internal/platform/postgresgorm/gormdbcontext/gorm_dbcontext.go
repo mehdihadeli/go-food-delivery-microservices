@@ -6,7 +6,6 @@ import (
 	defaultlogger "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/defaultlogger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/helpers/gormextensions"
-
 	"gorm.io/gorm"
 )
 
@@ -62,9 +61,9 @@ func (c *gormDBContext) RunInTx(
 
 	defer func() {
 		if r := recover(); r != nil {
-			tx.WithContext(ctx).Rollback()
+			_ = tx.WithContext(ctx).Rollback()
 
-			if err, _ := r.(error); err != nil {
+			if err, ok := r.(error); ok {
 				defaultlogger.GetLogger().Errorf(
 					"panic tn the transaction, rolling back transaction with panic err: %+v",
 					err,
@@ -78,7 +77,10 @@ func (c *gormDBContext) RunInTx(
 	err := action(ctx, c)
 	if err != nil {
 		defaultlogger.GetLogger().Error("rolling back transaction")
-		tx.WithContext(ctx).Rollback()
+
+		if rollbackErr := tx.WithContext(ctx).Rollback().Error; rollbackErr != nil {
+			defaultlogger.GetLogger().Errorf("transaction rollback error: %+v", rollbackErr)
+		}
 
 		return err
 	}

@@ -10,11 +10,12 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/gormdbcontext"
 	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
-
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
+	productmodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 	"github.com/mehdihadeli/go-mediatr"
 )
+
+const messageIDLogField = "MessageId"
 
 type createProductHandler struct {
 	productfxparams.ProductHandlerParams
@@ -39,7 +40,7 @@ func (c *createProductHandler) Handle(
 	command *CreateProduct,
 ) (*CreateProductResponseDto, error) {
 	product := &productmodels.Product{
-		Id:          command.ProductID,
+		ID:          command.ProductID,
 		Name:        command.Name,
 		Description: command.Description,
 		Price:       command.Price,
@@ -50,6 +51,7 @@ func (c *createProductHandler) Handle(
 
 	result, err := gormdbcontext.AddModel[*datamodel.ProductDataModel, *productmodels.Product](
 		ctx,
+		c.Mapper,
 		c.CatalogsDBContext,
 		product,
 	)
@@ -58,7 +60,7 @@ func (c *createProductHandler) Handle(
 	}
 
 	productCreated := productsv1.NewProductCreatedV1(
-		result.Id.String(),
+		result.ID.String(),
 		result.Name,
 		result.Description,
 		result.Price,
@@ -75,14 +77,14 @@ func (c *createProductHandler) Handle(
 
 	c.Log.Infow(
 		fmt.Sprintf(
-			"ProductCreated message with messageId `%s` published to the rabbitmq broker",
-			productCreated.MessageId,
+			"ProductCreated message with messageId %#q published to the rabbitmq broker",
+			productCreated.MessageID,
 		),
-		logger.Fields{"MessageId": productCreated.MessageId},
+		logger.Fields{messageIDLogField: productCreated.MessageID},
 	)
 
 	createProductResult = &CreateProductResponseDto{
-		ProductID: product.Id,
+		ProductID: product.ID,
 	}
 
 	c.Log.Infow(
@@ -92,7 +94,7 @@ func (c *createProductHandler) Handle(
 		),
 		logger.Fields{
 			"Id":        command.ProductID,
-			"MessageId": productCreated.MessageId,
+			"MessageId": productCreated.MessageID,
 		},
 	)
 

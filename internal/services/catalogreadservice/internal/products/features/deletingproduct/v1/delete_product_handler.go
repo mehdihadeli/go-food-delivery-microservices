@@ -8,7 +8,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productcontracts"
-
 	"github.com/mehdihadeli/go-mediatr"
 )
 
@@ -37,37 +36,38 @@ func (c *DeleteProductCommand) Handle(
 	ctx context.Context,
 	command *DeleteProduct,
 ) (*mediatr.Unit, error) {
-	product, err := c.mongoRepository.GetProductByProductId(
+	product, err := c.mongoRepository.GetProductByProductID(
 		ctx,
-		command.ProductId.String(),
+		command.ProductID.String(),
 	)
 	if err != nil {
 		return nil, customErrors.NewApplicationErrorWrap(
 			err,
 			fmt.Sprintf(
 				"error in fetching product with productId %s in the mongo repository",
-				command.ProductId,
+				command.ProductID,
 			),
 		)
 	}
+
 	if product == nil {
 		return nil, customErrors.NewNotFoundErrorWrap(
 			err,
 			fmt.Sprintf(
 				"product with productId %s not found",
-				command.ProductId,
+				command.ProductID,
 			),
 		)
 	}
 
-	if err := c.mongoRepository.DeleteProductByID(ctx, product.Id); err != nil {
+	if err := c.mongoRepository.DeleteProductByID(ctx, product.ID); err != nil {
 		return nil, customErrors.NewApplicationErrorWrap(
 			err,
 			"error in deleting product in the mongo repository",
 		)
 	}
 
-	err = c.redisRepository.DeleteProduct(ctx, product.Id)
+	err = c.redisRepository.DeleteProduct(ctx, product.ID)
 	if err != nil {
 		return nil, customErrors.NewApplicationErrorWrap(
 			err,
@@ -78,9 +78,9 @@ func (c *DeleteProductCommand) Handle(
 	c.log.Infow(
 		fmt.Sprintf(
 			"product with id: {%s} deleted",
-			product.Id,
+			product.ID,
 		),
-		logger.Fields{"ProductId": command.ProductId, "Id": product.Id},
+		logger.Fields{"ProductId": command.ProductID, "Id": product.ID},
 	)
 
 	return &mediatr.Unit{}, nil

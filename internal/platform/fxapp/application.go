@@ -6,7 +6,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/fxapp/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
-
 	"go.uber.org/fx"
 )
 
@@ -24,14 +23,14 @@ func NewApplication(
 	providers []interface{},
 	decorates []interface{},
 	options []fx.Option,
-	logger logger.Logger,
+	log logger.Logger,
 	env environment.Environment,
 ) contracts.Application {
 	return &application{
 		provides:    providers,
 		decorates:   decorates,
 		options:     options,
-		logger:      logger,
+		logger:      log,
 		environment: env,
 	}
 }
@@ -58,29 +57,6 @@ func (a *application) Run() {
 	// instead of run for handling start and stop and create a ctx and cancel we can handle them manually with appconfigfx.start and appconfigfx.stop
 	// https://github.com/uber-go/fx/blob/v1.20.0/app.go#L573
 	fxApp.Run()
-
-	//// startup ctx just for setup dependencies about 15 seconds
-	//const defaultTimeout = 15 * time.Second
-	//startCtx, cancel := context.WithTimeout(context.Background(), defaultTimeout)
-	//defer cancel()
-	//
-	//if err := fxApp.Start(startCtx); err != nil {
-	//	os.Exit(1)
-	//}
-	//// wait until get a os signal
-	//sig := <-fxApp.Wait()
-	//exitCode := sig.ExitCode
-	//// shutdown ctx just for shut down process and about 15 seconds
-	//stopCtx, cancel := context.WithTimeout(context.Background(), defaultTimeout)
-	//defer cancel()
-	//
-	//if err := fxApp.Stop(stopCtx); err != nil {
-	//	exitCode = 1
-	//}
-	//
-	//if exitCode != 0 {
-	//	os.Exit(exitCode)
-	//}
 }
 
 func (a *application) Start(ctx context.Context) error {
@@ -95,6 +71,7 @@ func (a *application) Stop(ctx context.Context) error {
 	if a.fxapp == nil {
 		a.logger.Fatal("Failed to stop because application not started.")
 	}
+
 	return a.fxapp.Stop(ctx)
 }
 
@@ -102,6 +79,7 @@ func (a *application) Wait() <-chan fx.ShutdownSignal {
 	if a.fxapp == nil {
 		a.logger.Fatal("Failed to wait because application not started.")
 	}
+
 	return a.fxapp.Wait()
 }
 

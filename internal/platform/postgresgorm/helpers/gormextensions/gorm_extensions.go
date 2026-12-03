@@ -3,14 +3,13 @@ package gormextensions
 import (
 	"context"
 
+	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/constants"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/scopes"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
-
-	"emperror.dev/errors"
 	"gorm.io/gorm"
 )
 
@@ -45,15 +44,15 @@ func GetTxFromContextIfExists(ctx context.Context) *gorm.DB {
 func SetTxToContext(ctx context.Context, tx *gorm.DB) *contracts.GormContext {
 	newCtx := context.WithValue(ctx, constants.TxKey, tx)
 	gormContext := &contracts.GormContext{Tx: tx, Context: newCtx}
-	ctx = gormContext
 
 	return gormContext
 }
 
 // Ref: https://dev.to/rafaelgfirmino/pagination-using-gorm-scopes-3k5f
 
-func Paginate[TDataModel any, TEntity any](
+func Paginate[TDataModel, TEntity any](
 	ctx context.Context,
+	m *mapper.Mapper,
 	listQuery *utils.ListQuery,
 	db *gorm.DB,
 ) (*utils.ListResult[TEntity], error) {
@@ -70,19 +69,21 @@ func Paginate[TDataModel any, TEntity any](
 		if err := db.Scopes(scopes.FilterPaginate[TDataModel](ctx, listQuery)).Find(&items).Error; err != nil {
 			return nil, errors.WrapIf(err, "error in finding products.")
 		}
-	} else {
-		var dataModels []TDataModel
-		if err := db.Scopes(scopes.FilterPaginate[TDataModel](ctx, listQuery)).Find(&dataModels).Error; err != nil {
-			return nil, errors.WrapIf(err, "error in finding products.")
-		}
 
-		mapped, err := mapper.Map[[]TEntity](dataModels)
-		if err != nil {
-			return nil, errors.WrapIf(err, "error in mapping data models to entities.")
-		}
-
-		items = mapped
+		return utils.NewListResult[TEntity](items, listQuery.GetSize(), listQuery.GetPage(), totalRows), nil
 	}
+
+	var dataModels []TDataModel
+	if err := db.Scopes(scopes.FilterPaginate[TDataModel](ctx, listQuery)).Find(&dataModels).Error; err != nil {
+		return nil, errors.WrapIf(err, "error in finding products.")
+	}
+
+	mapped, err := mapper.Map[[]TEntity](m, dataModels)
+	if err != nil {
+		return nil, errors.WrapIf(err, "error in mapping data models to entities.")
+	}
+
+	items = mapped
 
 	return utils.NewListResult[TEntity](
 		items,

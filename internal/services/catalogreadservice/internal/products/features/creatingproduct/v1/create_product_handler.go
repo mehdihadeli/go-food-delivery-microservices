@@ -37,8 +37,8 @@ func (c *CreateProductHandler) Handle(
 	command *CreateProduct,
 ) (*CreateProductResponseDto, error) {
 	product := &productmodels.Product{
-		Id:          command.Id, // we generate id ourselves because auto generate mongo string id column with type _id is not an uuid
-		ProductId:   command.ProductId,
+		ID:          command.ID, // we generate id ourselves because auto generate mongo string id column with type _id is not an uuid
+		ProductID:   command.ProductID,
 		Name:        command.Name,
 		Description: command.Description,
 		Price:       command.Price,
@@ -53,7 +53,7 @@ func (c *CreateProductHandler) Handle(
 		)
 	}
 
-	err = c.redisRepository.PutProduct(ctx, createdProduct.Id, createdProduct)
+	err = c.redisRepository.PutProduct(ctx, createdProduct.ID, createdProduct)
 	if err != nil {
 		return nil, customErrors.NewApplicationErrorWrap(
 			err,
@@ -61,14 +61,14 @@ func (c *CreateProductHandler) Handle(
 		)
 	}
 
-	response := &CreateProductResponseDto{Id: createdProduct.Id}
+	response := &CreateProductResponseDto{ID: createdProduct.ID}
 
 	c.log.Infow(
 		fmt.Sprintf(
 			"product with id: {%s} created",
-			product.Id,
+			product.ID,
 		),
-		logger.Fields{"ProductId": command.ProductId, "Id": product.Id},
+		logger.Fields{"ProductId": command.ProductID, "Id": product.ID},
 	)
 
 	return response, nil

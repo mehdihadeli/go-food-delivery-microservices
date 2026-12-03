@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"testing"
 
+	"emperror.dev/errors"
+	"github.com/brianvoe/gofakeit/v6"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/gormdbcontext"
@@ -15,9 +17,6 @@ import (
 	updatingoroductsv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/updatingproduct/v1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
-
-	"emperror.dev/errors"
-	"github.com/brianvoe/gofakeit/v6"
 	"github.com/mehdihadeli/go-mediatr"
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/mock"
@@ -47,6 +46,7 @@ func (c *updateProductHandlerUnitTests) SetupTest() {
 			Tracer:            c.Tracer,
 			RabbitmqProducer:  c.Bus,
 			Log:               c.Log,
+			Mapper:            c.Mapper,
 		},
 	)
 }
@@ -60,7 +60,7 @@ func (c *updateProductHandlerUnitTests) Test_Handle_Should_Update_Product_With_V
 	existing := c.Products[0]
 
 	updateProductCommand, err := updatingoroductsv1.NewUpdateProductWithValidation(
-		existing.Id,
+		existing.ID,
 		gofakeit.Name(),
 		gofakeit.EmojiDescription(),
 		existing.Price,
@@ -80,7 +80,7 @@ func (c *updateProductHandlerUnitTests) Test_Handle_Should_Update_Product_With_V
 	)
 	c.Require().NoError(err)
 
-	c.Assert().Equal(updatedProduct.Id, updateProductCommand.ProductID)
+	c.Assert().Equal(updatedProduct.ID, updateProductCommand.ProductID)
 	c.Assert().Equal(updatedProduct.Name, updateProductCommand.Name)
 	c.Bus.AssertNumberOfCalls(c.T(), "PublishMessage", 1)
 }
@@ -112,7 +112,7 @@ func (c *updateProductHandlerUnitTests) Test_Handle_Should_Return_Error_For_Erro
 	existing := c.Products[0]
 
 	updateProductCommand, err := updatingoroductsv1.NewUpdateProductWithValidation(
-		existing.Id,
+		existing.ID,
 		gofakeit.Name(),
 		gofakeit.EmojiDescription(),
 		existing.Price,

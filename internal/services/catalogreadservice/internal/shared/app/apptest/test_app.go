@@ -19,7 +19,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productcontracts"
 	catalogs2 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/configurations/catalogs"
-
 	"github.com/stretchr/testify/require"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.opentelemetry.io/otel/trace"
@@ -27,15 +26,17 @@ import (
 
 type TestApp struct{}
 
+const testContainersTimeout = 300 * time.Second
+
 type TestAppResult struct {
 	Cfg                    *config.Config
 	Bus                    bus.RabbitmqBus
 	Container              contracts.Container
 	Logger                 logger.Logger
 	RabbitmqOptions        *config2.RabbitmqOptions
-	EchoHttpOptions        *config3.EchoHttpOptions
-	MongoDbOptions         *mongodb.MongoDbOptions
-	RedisOptions           *redis.RedisOptions
+	EchoHTTPOptions        *config3.EchoHTTPOptions
+	MongoDbOptions         *mongodb.MongoOptions
+	RedisOptions           *redis.Options
 	ProductCacheRepository productcontracts.ProductCacheRepository
 	ProductRepository      productcontracts.ProductRepository
 	MongoClient            *mongo.Client
@@ -47,16 +48,18 @@ func NewTestApp() *TestApp {
 }
 
 func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
+	t.Helper()
+
 	lifetimeCtx := context.Background()
 
 	// ref: https://github.com/uber-go/fx/blob/master/app_test.go
 	appBuilder := NewCatalogsReadTestApplicationBuilder(t)
-	appBuilder.ProvideModule(catalogs2.CatalogsServiceModule)
+	appBuilder.ProvideModule(catalogs2.ServiceModule())
 
 	// replace real options with docker container options for testing
-	appBuilder.Decorate(rabbitmq.RabbitmqContainerOptionsDecorator(t, lifetimeCtx))
-	appBuilder.Decorate(mongo2.MongoContainerOptionsDecorator(t, lifetimeCtx))
-	appBuilder.Decorate(redis2.RedisContainerOptionsDecorator(t, lifetimeCtx))
+	appBuilder.Decorate(rabbitmq.ContainerOptionsDecorator(lifetimeCtx, t))
+	appBuilder.Decorate(mongo2.ContainerOptionsDecorator(lifetimeCtx, t))
+	appBuilder.Decorate(redis2.ContainerOptionsDecorator(lifetimeCtx, t))
 
 	testApp := appBuilder.Build()
 
@@ -69,11 +72,11 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 			bus bus.RabbitmqBus,
 			logger logger.Logger,
 			rabbitmqOptions *config2.RabbitmqOptions,
-			mongoOptions *mongodb.MongoDbOptions,
-			redisOptions *redis.RedisOptions,
+			mongoOptions *mongodb.MongoOptions,
+			redisOptions *redis.Options,
 			productCacheRepository productcontracts.ProductCacheRepository,
 			productRepository productcontracts.ProductRepository,
-			echoOptions *config3.EchoHttpOptions,
+			echoOptions *config3.EchoHTTPOptions,
 			mongoClient *mongo.Client,
 			tracer trace.Tracer,
 		) {
@@ -86,7 +89,7 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 				MongoDbOptions:         mongoOptions,
 				ProductRepository:      productRepository,
 				ProductCacheRepository: productCacheRepository,
-				EchoHttpOptions:        echoOptions,
+				EchoHTTPOptions:        echoOptions,
 				MongoClient:            mongoClient,
 				RedisOptions:           redisOptions,
 				Tracer:                 tracer,
@@ -95,12 +98,14 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 	)
 
 	// we need a longer timout for up and running our testcontainers
-	duration := time.Second * 300
+	duration := testContainersTimeout
 
 	// short timeout for handling start hooks and setup dependencies
 	startCtx, cancel := context.WithTimeout(context.Background(), duration)
-	defer cancel()
 	err := testApp.Start(startCtx)
+
+	cancel()
+
 	if err != nil {
 		t.Errorf("Error starting, err: %v", err)
 		os.Exit(1)
@@ -115,5 +120,5 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 		require.NoError(t, err)
 	})
 
-	return
+	return result
 }

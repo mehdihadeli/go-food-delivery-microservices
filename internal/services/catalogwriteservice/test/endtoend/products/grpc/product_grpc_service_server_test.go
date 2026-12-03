@@ -7,14 +7,12 @@ import (
 	"context"
 	"testing"
 
+	"github.com/brianvoe/gofakeit/v6"
 	productService "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/grpc/genproto"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/integrationfixtures"
-
-	"github.com/brianvoe/gofakeit/v6"
-	uuid "github.com/satori/go.uuid"
-
 	. "github.com/onsi/ginkgo"
 	. "github.com/onsi/gomega"
+	uuid "github.com/satori/go.uuid"
 )
 
 var integrationFixture *integrationfixtures.IntegrationTestSharedFixture
@@ -37,7 +35,7 @@ var _ = Describe("Product Grpc Service Feature", func() {
 		By("Seeding the required data")
 		integrationFixture.SetupTest()
 
-		id = integrationFixture.Items[0].Id
+		id = integrationFixture.Items[0].ID
 	})
 
 	_ = AfterEach(func() {
@@ -74,7 +72,7 @@ var _ = Describe("Product Grpc Service Feature", func() {
 			// "Then" step
 			It("Should return data with a matching Id", func() {
 				// Make the gRPC request to retrieve data by ID
-				res, err := integrationFixture.ProductServiceClient.GetProductById(
+				res, err := integrationFixture.ProductServiceClient.GetProductByID(
 					ctx,
 					&productService.GetProductByIdReq{ProductId: id.String()},
 				)

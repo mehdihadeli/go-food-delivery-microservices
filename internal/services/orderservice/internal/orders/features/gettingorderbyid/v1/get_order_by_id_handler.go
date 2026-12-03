@@ -12,55 +12,60 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
 )
 
-type GetOrderByIdHandler struct {
+const logKeyID = "Id"
+
+type GetOrderByIDHandler struct {
 	log                  logger.Logger
 	orderMongoRepository ordercontracts.OrderMongoRepository
 	tracer               tracing.AppTracer
+	mapper               *mapper.Mapper
 }
 
-func NewGetOrderByIdHandler(
+func NewGetOrderByIDHandler(
 	log logger.Logger,
 	orderMongoRepository ordercontracts.OrderMongoRepository,
 	tracer tracing.AppTracer,
-) *GetOrderByIdHandler {
-	return &GetOrderByIdHandler{
+	m *mapper.Mapper,
+) *GetOrderByIDHandler {
+	return &GetOrderByIDHandler{
 		log:                  log,
 		orderMongoRepository: orderMongoRepository,
 		tracer:               tracer,
+		mapper:               m,
 	}
 }
 
-func (q *GetOrderByIdHandler) Handle(
+func (q *GetOrderByIDHandler) Handle(
 	ctx context.Context,
-	query *GetOrderById,
-) (*GetOrderByIdResponseDto, error) {
+	query *GetOrderByID,
+) (*GetOrderByIDResponseDto, error) {
 	// get order by order-read id
-	order, err := q.orderMongoRepository.GetOrderById(ctx, query.Id)
+	order, err := q.orderMongoRepository.GetOrderByID(ctx, query.ID)
 	if err != nil {
 		return nil, customErrors.NewApplicationErrorWrap(
 			err,
 			fmt.Sprintf(
 				"[GetOrderByIdHandler_Handle.GetProductById] error in getting order with id %s in the mongo repository",
-				query.Id.String(),
+				query.ID.String(),
 			),
 		)
 	}
 
 	if order == nil {
 		// get order by order-write id
-		order, err = q.orderMongoRepository.GetOrderByOrderId(ctx, query.Id)
+		order, err = q.orderMongoRepository.GetOrderByOrderID(ctx, query.ID)
 		if err != nil {
 			return nil, customErrors.NewApplicationErrorWrap(
 				err,
 				fmt.Sprintf(
 					"[GetOrderByIdHandler_Handle.GetProductById] error in getting order with orderId %s in the mongo repository",
-					query.Id.String(),
+					query.ID.String(),
 				),
 			)
 		}
 	}
 
-	orderDto, err := mapper.Map[*ordersdtosv1.OrderReadDto](order)
+	orderDto, err := mapper.Map[*ordersdtosv1.OrderReadDto](q.mapper, order)
 	if err != nil {
 		return nil, customErrors.NewApplicationErrorWrap(
 			err,
@@ -69,9 +74,9 @@ func (q *GetOrderByIdHandler) Handle(
 	}
 
 	q.log.Infow(
-		fmt.Sprintf("[GetOrderByIdHandler.Handle] order with id: {%s} fetched", query.Id.String()),
-		logger.Fields{"Id": query.Id},
+		fmt.Sprintf("[GetOrderByIdHandler.Handle] order with id: {%s} fetched", query.ID.String()),
+		logger.Fields{logKeyID: query.ID},
 	)
 
-	return &GetOrderByIdResponseDto{Order: orderDto}, nil
+	return &GetOrderByIDResponseDto{Order: orderDto}, nil
 }

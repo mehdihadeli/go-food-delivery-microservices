@@ -6,19 +6,21 @@ import (
 	"testing"
 	"time"
 
+	"emperror.dev/errors"
+	"github.com/EventStore/EventStore-Client-Go/esdb"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/eventstroredb"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/eventstroredb/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/contracts"
-
-	"emperror.dev/errors"
-	"github.com/EventStore/EventStore-Client-Go/esdb"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/wait"
 )
 
 // portPollInterval is how often the container readiness check probes the port.
-const portPollInterval = 2 * time.Second
+const (
+	portPollInterval = 2 * time.Second
+	envTrue          = "true"
+)
 
 type eventstoredbTestContainers struct {
 	container      testcontainers.Container
@@ -31,9 +33,9 @@ func NewEventstoreDBTestContainers(l logger.Logger) contracts.EventstoreDBContai
 		defaultOptions: &contracts.EventstoreDBContainerOptions{
 			Ports:   []string{"2113/tcp", "1113/tcp"},
 			Host:    "localhost",
-			TcpPort: 1113,
+			TCPPort: 1113,
 			// HTTP is the primary protocol for EventStoreDB. It is used in gRPC communication and HTTP APIs (management, gossip and diagnostics).
-			HttpPort: 2113,
+			HTTPPort: 2113,
 			// EventStore-Client-Go v1.0.2 does not receive live events from the 23.x/24.x
 			// servers: catch-up works but events appended after the subscription is
 			// established are never pushed, so projections silently never run. Keep the
@@ -52,9 +54,10 @@ func (g *eventstoredbTestContainers) PopulateContainerOptions(
 	t *testing.T,
 	options ...*contracts.EventstoreDBContainerOptions,
 ) (*config.EventStoreDbOptions, error) {
+	t.Helper()
+
 	containerReq := g.getRunOptions(options...)
 
-	// TODO: Using Parallel Container
 	dbContainer, err := testcontainers.GenericContainer(
 		ctx,
 		testcontainers.GenericContainerRequest{
@@ -75,7 +78,7 @@ func (g *eventstoredbTestContainers) PopulateContainerOptions(
 		return nil, err
 	}
 
-	g.defaultOptions.HttpPort = int(httpPort.Num())
+	g.defaultOptions.HTTPPort = int(httpPort.Num())
 	g.logger.Infof("eventstoredb http and grpc port is: %d", httpPort.Num())
 
 	// get a free random host port for tcp port eventstoredb
@@ -84,7 +87,7 @@ func (g *eventstoredbTestContainers) PopulateContainerOptions(
 		return nil, err
 	}
 
-	g.defaultOptions.TcpPort = int(tcpPort.Num())
+	g.defaultOptions.TCPPort = int(tcpPort.Num())
 
 	host, err := dbContainer.Host(ctx)
 	if err != nil {
@@ -95,8 +98,8 @@ func (g *eventstoredbTestContainers) PopulateContainerOptions(
 
 	option := &config.EventStoreDbOptions{
 		Host:     host,
-		TcpPort:  g.defaultOptions.TcpPort,
-		HttpPort: g.defaultOptions.HttpPort,
+		TCPPort:  g.defaultOptions.TCPPort,
+		HTTPPort: g.defaultOptions.HTTPPort,
 	}
 
 	return option, nil
@@ -107,10 +110,13 @@ func (g *eventstoredbTestContainers) Start(
 	t *testing.T,
 	options ...*contracts.EventstoreDBContainerOptions,
 ) (*esdb.Client, error) {
+	t.Helper()
+
 	eventstoredbOptions, err := g.PopulateContainerOptions(ctx, t, options...)
 	if err != nil {
 		return nil, err
 	}
+
 	return eventstroredb.NewEventStoreDB(eventstoredbOptions)
 }
 
@@ -118,6 +124,7 @@ func (g *eventstoredbTestContainers) Cleanup(ctx context.Context) error {
 	if err := g.container.Terminate(ctx); err != nil {
 		return errors.WrapIf(err, "failed to terminate container: %s")
 	}
+
 	return nil
 }
 
@@ -125,19 +132,7 @@ func (g *eventstoredbTestContainers) getRunOptions(
 	opts ...*contracts.EventstoreDBContainerOptions,
 ) testcontainers.ContainerRequest {
 	if len(opts) > 0 && opts[0] != nil {
-		option := opts[0]
-		if option.ImageName != "" {
-			g.defaultOptions.ImageName = option.ImageName
-		}
-		if option.Host != "" {
-			g.defaultOptions.Host = option.Host
-		}
-		if len(option.Ports) > 0 {
-			g.defaultOptions.Ports = option.Ports
-		}
-		if option.Tag != "" {
-			g.defaultOptions.Tag = option.Tag
-		}
+		g.applyOptionOverrides(opts[0])
 	}
 
 	containerReq := testcontainers.ContainerRequest{
@@ -152,11 +147,29 @@ func (g *eventstoredbTestContainers) getRunOptions(
 		// needs 1113.
 		Env: map[string]string{
 			"EVENTSTORE_START_STANDARD_PROJECTIONS": "false",
-			"EVENTSTORE_INSECURE":                   "true",
-			"EVENTSTORE_ENABLE_ATOM_PUB_OVER_HTTP":  "true",
-			"EVENTSTORE_MEM_DB":                     "true",
+			"EVENTSTORE_INSECURE":                   envTrue,
+			"EVENTSTORE_ENABLE_ATOM_PUB_OVER_HTTP":  envTrue,
+			"EVENTSTORE_MEM_DB":                     envTrue,
 		},
 	}
 
 	return containerReq
+}
+
+func (g *eventstoredbTestContainers) applyOptionOverrides(option *contracts.EventstoreDBContainerOptions) {
+	if option.ImageName != "" {
+		g.defaultOptions.ImageName = option.ImageName
+	}
+
+	if option.Host != "" {
+		g.defaultOptions.Host = option.Host
+	}
+
+	if len(option.Ports) > 0 {
+		g.defaultOptions.Ports = option.Ports
+	}
+
+	if option.Tag != "" {
+		g.defaultOptions.Tag = option.Tag
+	}
 }

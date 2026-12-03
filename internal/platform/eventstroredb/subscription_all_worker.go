@@ -5,15 +5,14 @@ import (
 	"fmt"
 	"time"
 
+	"emperror.dev/errors"
+	"github.com/EventStore/EventStore-Client-Go/esdb"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/contracts/projection"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/eventstroredb/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"emperror.dev/errors"
-	"github.com/EventStore/EventStore-Client-Go/esdb"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
@@ -24,7 +23,7 @@ type esdbSubscriptionAllWorker struct {
 	subscriptionOption               *EventStoreDBSubscriptionToAllOptions
 	esdbSerializer                   *EsdbSerializer
 	subscriptionCheckpointRepository contracts.SubscriptionCheckpointRepository
-	subscriptionId                   string
+	subscriptionID                   string
 	projectionPublisher              projection.IProjectionPublisher
 }
 
@@ -36,7 +35,7 @@ type EsdbSubscriptionAllWorker interface {
 }
 
 type EventStoreDBSubscriptionToAllOptions struct {
-	SubscriptionId              string
+	SubscriptionID              string
 	FilterOptions               *esdb.SubscriptionFilter
 	Credentials                 *esdb.Credentials
 	ResolveLinkTos              bool
@@ -56,6 +55,7 @@ func NewEsdbSubscriptionAllWorker(
 	if projectionBuilderFunc != nil {
 		projectionBuilderFunc(builder)
 	}
+
 	projectionConfigurations := builder.Build()
 	projectionPublisher := es.NewProjectionPublisher(projectionConfigurations.Projections)
 
@@ -73,8 +73,8 @@ func (s *esdbSubscriptionAllWorker) SubscribeAll(
 	ctx context.Context,
 	subscriptionOption *EventStoreDBSubscriptionToAllOptions,
 ) error {
-	if subscriptionOption.SubscriptionId == "" {
-		subscriptionOption.SubscriptionId = "defaultLogger"
+	if subscriptionOption.SubscriptionID == "" {
+		subscriptionOption.SubscriptionID = "defaultLogger"
 	}
 
 	if subscriptionOption.FilterOptions == nil {
@@ -82,33 +82,23 @@ func (s *esdbSubscriptionAllWorker) SubscribeAll(
 	}
 
 	s.subscriptionOption = subscriptionOption
-	s.subscriptionId = subscriptionOption.SubscriptionId
+	s.subscriptionID = subscriptionOption.SubscriptionID
 
-	s.log.Info(fmt.Sprintf("starting subscription to all '%s'.", subscriptionOption.SubscriptionId))
+	s.log.Info(fmt.Sprintf("starting subscription to all '%s'.", subscriptionOption.SubscriptionID))
 
 	checkpoint, err := s.subscriptionCheckpointRepository.Load(
-		subscriptionOption.SubscriptionId,
 		ctx,
+		subscriptionOption.SubscriptionID,
 	)
 	if err != nil {
 		return err
-	}
-
-	var from esdb.AllPosition
-	if checkpoint == 0 {
-		from = esdb.Start{}
-	} else {
-		from = esdb.Position{
-			Commit:  checkpoint,
-			Prepare: checkpoint,
-		}
 	}
 
 	options := esdb.SubscribeToAllOptions{
 		ResolveLinkTos:     subscriptionOption.ResolveLinkTos,
 		Authenticated:      subscriptionOption.Credentials,
 		Filter:             subscriptionOption.FilterOptions,
-		From:               from,
+		From:               subscriptionStartPosition(checkpoint),
 		CheckpointInterval: 1,
 	}
 	// https://developers.eventstore.com/clients/grpc/subscriptions.html#subscribing-to-all-1
@@ -118,53 +108,74 @@ func (s *esdbSubscriptionAllWorker) SubscribeAll(
 		stream, err := s.db.SubscribeToAll(ctx, options)
 		if err != nil {
 			time.Sleep(1 * time.Second)
+
 			continue
 		}
 
 		s.log.Info(
-			fmt.Sprintf("subscription to all '%s' started.", subscriptionOption.SubscriptionId),
+			fmt.Sprintf("subscription to all '%s' started.", subscriptionOption.SubscriptionID),
 		)
 
-		for true {
-			event := stream.Recv()
-
-			if event.SubscriptionDropped != nil {
-				s.log.Errorf(
-					"subscription to all '%s' dropped: %s",
-					s.subscriptionId,
-					event.SubscriptionDropped.Error,
-				)
-				stream.Close()
-				break
-			}
-
-			if event.EventAppeared != nil {
-				streamId := event.EventAppeared.OriginalEvent().StreamID
-				revision := event.EventAppeared.OriginalEvent().EventNumber
-				s.log.Info(
-					fmt.Sprintf(
-						"event appeared in subscription to all '%s'. streamId: %s, revision: %d",
-						s.subscriptionId,
-						streamId,
-						revision,
-					),
-				)
-
-				options.From = event.EventAppeared.OriginalEvent().Position
-
-				// handles the event...
-				err := s.handleEvent(ctx, event.EventAppeared)
-				if err != nil {
-					return err
-				}
-			}
+		if err := s.consumeSubscription(ctx, stream, &options); err != nil {
+			return err
 		}
 
-		select {
-		case <-ctx.Done():
-			time.Sleep(1 * time.Second)
-			// context canceled or deadlined
-			return ctx.Err()
+		// context canceled or deadlined
+		<-ctx.Done()
+		time.Sleep(1 * time.Second)
+
+		return ctx.Err()
+	}
+}
+
+func subscriptionStartPosition(checkpoint uint64) esdb.AllPosition {
+	if checkpoint == 0 {
+		return esdb.Start{}
+	}
+
+	return esdb.Position{
+		Commit:  checkpoint,
+		Prepare: checkpoint,
+	}
+}
+
+func (s *esdbSubscriptionAllWorker) consumeSubscription(
+	ctx context.Context,
+	stream *esdb.Subscription,
+	options *esdb.SubscribeToAllOptions,
+) error {
+	for {
+		event := stream.Recv()
+
+		if event.SubscriptionDropped != nil {
+			s.log.Errorf(
+				"subscription to all '%s' dropped: %s",
+				s.subscriptionID,
+				event.SubscriptionDropped.Error,
+			)
+			stream.Close()
+
+			return nil
+		}
+
+		if event.EventAppeared != nil {
+			streamID := event.EventAppeared.OriginalEvent().StreamID
+			revision := event.EventAppeared.OriginalEvent().EventNumber
+			s.log.Info(
+				fmt.Sprintf(
+					"event appeared in subscription to all '%s'. streamId: %s, revision: %d",
+					s.subscriptionID,
+					streamID,
+					revision,
+				),
+			)
+
+			options.From = event.EventAppeared.OriginalEvent().Position
+
+			// handles the event...
+			if err := s.handleEvent(ctx, event.EventAppeared); err != nil {
+				return err
+			}
 		}
 	}
 }
@@ -211,9 +222,9 @@ func (s *esdbSubscriptionAllWorker) handleEvent(
 	}
 
 	err = s.subscriptionCheckpointRepository.Store(
-		s.subscriptionId,
-		resolvedEvent.Event.Position.Commit,
 		ctx,
+		s.subscriptionID,
+		resolvedEvent.Event.Position.Commit,
 	)
 	if err != nil {
 		return errors.WrapIf(err, "failed to store subscription checkpoint")
@@ -228,6 +239,7 @@ func (s *esdbSubscriptionAllWorker) isEventWithEmptyData(resolvedEvent *esdb.Res
 	}
 
 	s.log.Info("event with empty data received")
+
 	return true
 }
 
@@ -238,11 +250,12 @@ func (s *esdbSubscriptionAllWorker) isCheckpointEvent(resolvedEvent *esdb.Resolv
 	}
 
 	s.log.Info("checkpoint event received - skipping")
+
 	return true
 }
 
-//https://developers.eventstore.com/clients/grpc/subscriptions.html#handling-subscription-drops
-//func (s *esdbSubscriptionAllWorker) resubscribe(ctx context.Context) {
+// https://developers.eventstore.com/clients/grpc/subscriptions.html#handling-subscription-drops
+// func (s *esdbSubscriptionAllWorker) resubscribe(ctx context.Context) {
 //	for true {
 //		err := s.SubscribeAll(ctx, s.subscriptionOption)
 //		if err != nil {

@@ -3,16 +3,15 @@ package creatingorderv1
 import (
 	"time"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
-
 	validation "github.com/go-ozzo/ozzo-validation"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordersdtosv1"
 	uuid "github.com/satori/go.uuid"
 )
 
 // https://echo.labstack.com/guide/request/
 // https://github.com/go-playground/validator
 type CreateOrder struct {
-	OrderId         uuid.UUID
+	OrderID         uuid.UUID
 	ShopItems       []*ordersdtosv1.ShopItemDto
 	AccountEmail    string
 	DeliveryAddress string
@@ -26,7 +25,7 @@ func NewCreateOrder(
 	deliveryTime time.Time,
 ) (*CreateOrder, error) {
 	command := &CreateOrder{
-		OrderId:         uuid.NewV4(),
+		OrderID:         uuid.NewV4(),
 		ShopItems:       shopItems,
 		AccountEmail:    accountEmail,
 		DeliveryAddress: deliveryAddress,
@@ -44,7 +43,7 @@ func NewCreateOrder(
 
 func (c CreateOrder) Validate() error {
 	return validation.ValidateStruct(&c,
-		validation.Field(&c.OrderId, validation.Required),
+		validation.Field(&c.OrderID, validation.Required),
 		validation.Field(&c.ShopItems, validation.Required),
 		validation.Field(&c.AccountEmail, validation.Required),
 		validation.Field(&c.DeliveryAddress, validation.Required),

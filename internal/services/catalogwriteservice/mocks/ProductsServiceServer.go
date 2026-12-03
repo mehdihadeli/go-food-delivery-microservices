@@ -78,8 +78,8 @@ func (_c *ProductsServiceServer_CreateProduct_Call) RunAndReturn(run func(contex
 	return _c
 }
 
-// GetProductById provides a mock function with given fields: _a0, _a1
-func (_m *ProductsServiceServer) GetProductById(_a0 context.Context, _a1 *productsservice.GetProductByIdReq) (*productsservice.GetProductByIdRes, error) {
+// GetProductByID provides a mock function with given fields: _a0, _a1
+func (_m *ProductsServiceServer) GetProductByID(_a0 context.Context, _a1 *productsservice.GetProductByIdReq) (*productsservice.GetProductByIdRes, error) {
 	ret := _m.Called(_a0, _a1)
 
 	var r0 *productsservice.GetProductByIdRes
@@ -104,31 +104,31 @@ func (_m *ProductsServiceServer) GetProductById(_a0 context.Context, _a1 *produc
 	return r0, r1
 }
 
-// ProductsServiceServer_GetProductById_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductById'
-type ProductsServiceServer_GetProductById_Call struct {
+// ProductsServiceServer_GetProductByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetProductByID'
+type ProductsServiceServer_GetProductByID_Call struct {
 	*mock.Call
 }
 
-// GetProductById is a helper method to define mock.On call
+// GetProductByID is a helper method to define mock.On call
 //   - _a0 context.Context
 //   - _a1 *products_service.GetProductByIdReq
-func (_e *ProductsServiceServer_Expecter) GetProductById(_a0 interface{}, _a1 interface{}) *ProductsServiceServer_GetProductById_Call {
-	return &ProductsServiceServer_GetProductById_Call{Call: _e.mock.On("GetProductById", _a0, _a1)}
+func (_e *ProductsServiceServer_Expecter) GetProductByID(_a0 interface{}, _a1 interface{}) *ProductsServiceServer_GetProductByID_Call {
+	return &ProductsServiceServer_GetProductByID_Call{Call: _e.mock.On("GetProductByID", _a0, _a1)}
 }
 
-func (_c *ProductsServiceServer_GetProductById_Call) Run(run func(_a0 context.Context, _a1 *productsservice.GetProductByIdReq)) *ProductsServiceServer_GetProductById_Call {
+func (_c *ProductsServiceServer_GetProductByID_Call) Run(run func(_a0 context.Context, _a1 *productsservice.GetProductByIdReq)) *ProductsServiceServer_GetProductByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run(args[0].(context.Context), args[1].(*productsservice.GetProductByIdReq))
 	})
 	return _c
 }
 
-func (_c *ProductsServiceServer_GetProductById_Call) Return(_a0 *productsservice.GetProductByIdRes, _a1 error) *ProductsServiceServer_GetProductById_Call {
+func (_c *ProductsServiceServer_GetProductByID_Call) Return(_a0 *productsservice.GetProductByIdRes, _a1 error) *ProductsServiceServer_GetProductByID_Call {
 	_c.Call.Return(_a0, _a1)
 	return _c
 }
 
-func (_c *ProductsServiceServer_GetProductById_Call) RunAndReturn(run func(context.Context, *productsservice.GetProductByIdReq) (*productsservice.GetProductByIdRes, error)) *ProductsServiceServer_GetProductById_Call {
+func (_c *ProductsServiceServer_GetProductByID_Call) RunAndReturn(run func(context.Context, *productsservice.GetProductByIdReq) (*productsservice.GetProductByIdRes, error)) *ProductsServiceServer_GetProductByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -193,7 +193,8 @@ func (_c *ProductsServiceServer_UpdateProduct_Call) RunAndReturn(run func(contex
 func NewProductsServiceServer(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *ProductsServiceServer {
+},
+) *ProductsServiceServer {
 	mock := &ProductsServiceServer{}
 	mock.Mock.Test(t)
 

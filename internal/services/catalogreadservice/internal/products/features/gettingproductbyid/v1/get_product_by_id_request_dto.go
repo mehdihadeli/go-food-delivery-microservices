@@ -2,6 +2,6 @@ package gettingproductbyidv1
 
 import uuid "github.com/satori/go.uuid"
 
-type GetProductByIdRequestDto struct {
+type GetProductByIDRequestDto struct {
 	Id uuid.UUID `param:"id" json:"-"`
 }

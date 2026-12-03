@@ -11,32 +11,19 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/zap"
 )
 
-var l logger.Logger
-
-func initLogger() {
-	logType := os.Getenv("LogConfig_LogType")
-
-	switch logType {
-	case "Zap", "":
-		l = zap.NewZapLogger(
-			&config.LogOptions{LogType: models.Zap, CallerEnabled: false},
-			constants.Dev,
-		)
-		break
+func GetLogger() logger.Logger {
+	switch os.Getenv("LogConfig_LogType") {
 	case "Logrus":
-		l = logrous.NewLogrusLogger(
+		return logrous.NewLogrusLogger(
 			&config.LogOptions{LogType: models.Logrus, CallerEnabled: false},
 			constants.Dev,
 		)
-		break
+	case "Zap", "":
+		return zap.NewZapLogger(
+			&config.LogOptions{LogType: models.Zap, CallerEnabled: false},
+			constants.Dev,
+		)
 	default:
+		return nil
 	}
-}
-
-func GetLogger() logger.Logger {
-	if l == nil {
-		initLogger()
-	}
-
-	return l
 }

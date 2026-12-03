@@ -69,12 +69,12 @@ func (_c *MessageConsumeContext_ContentType_Call) RunAndReturn(run func() string
 	return _c
 }
 
-// CorrelationId provides a mock function with given fields:
-func (_m *MessageConsumeContext) CorrelationId() string {
+// CorrelationID provides a mock function with given fields:
+func (_m *MessageConsumeContext) CorrelationID() string {
 	ret := _m.Called()
 
 	if len(ret) == 0 {
-		panic("no return value specified for CorrelationId")
+		panic("no return value specified for CorrelationID")
 	}
 
 	var r0 string
@@ -87,29 +87,29 @@ func (_m *MessageConsumeContext) CorrelationId() string {
 	return r0
 }
 
-// MessageConsumeContext_CorrelationId_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CorrelationId'
-type MessageConsumeContext_CorrelationId_Call struct {
+// MessageConsumeContext_CorrelationID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CorrelationID'
+type MessageConsumeContext_CorrelationID_Call struct {
 	*mock.Call
 }
 
-// CorrelationId is a helper method to define mock.On call
-func (_e *MessageConsumeContext_Expecter) CorrelationId() *MessageConsumeContext_CorrelationId_Call {
-	return &MessageConsumeContext_CorrelationId_Call{Call: _e.mock.On("CorrelationId")}
+// CorrelationID is a helper method to define mock.On call
+func (_e *MessageConsumeContext_Expecter) CorrelationID() *MessageConsumeContext_CorrelationID_Call {
+	return &MessageConsumeContext_CorrelationID_Call{Call: _e.mock.On("CorrelationID")}
 }
 
-func (_c *MessageConsumeContext_CorrelationId_Call) Run(run func()) *MessageConsumeContext_CorrelationId_Call {
+func (_c *MessageConsumeContext_CorrelationID_Call) Run(run func()) *MessageConsumeContext_CorrelationID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run()
 	})
 	return _c
 }
 
-func (_c *MessageConsumeContext_CorrelationId_Call) Return(_a0 string) *MessageConsumeContext_CorrelationId_Call {
+func (_c *MessageConsumeContext_CorrelationID_Call) Return(_a0 string) *MessageConsumeContext_CorrelationID_Call {
 	_c.Call.Return(_a0)
 	return _c
 }
 
-func (_c *MessageConsumeContext_CorrelationId_Call) RunAndReturn(run func() string) *MessageConsumeContext_CorrelationId_Call {
+func (_c *MessageConsumeContext_CorrelationID_Call) RunAndReturn(run func() string) *MessageConsumeContext_CorrelationID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -251,12 +251,12 @@ func (_c *MessageConsumeContext_Message_Call) RunAndReturn(run func() types.IMes
 	return _c
 }
 
-// MessageId provides a mock function with given fields:
-func (_m *MessageConsumeContext) MessageId() string {
+// MessageID provides a mock function with given fields:
+func (_m *MessageConsumeContext) MessageID() string {
 	ret := _m.Called()
 
 	if len(ret) == 0 {
-		panic("no return value specified for MessageId")
+		panic("no return value specified for MessageID")
 	}
 
 	var r0 string
@@ -269,29 +269,29 @@ func (_m *MessageConsumeContext) MessageId() string {
 	return r0
 }
 
-// MessageConsumeContext_MessageId_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MessageId'
-type MessageConsumeContext_MessageId_Call struct {
+// MessageConsumeContext_MessageID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'MessageID'
+type MessageConsumeContext_MessageID_Call struct {
 	*mock.Call
 }
 
-// MessageId is a helper method to define mock.On call
-func (_e *MessageConsumeContext_Expecter) MessageId() *MessageConsumeContext_MessageId_Call {
-	return &MessageConsumeContext_MessageId_Call{Call: _e.mock.On("MessageId")}
+// MessageID is a helper method to define mock.On call
+func (_e *MessageConsumeContext_Expecter) MessageID() *MessageConsumeContext_MessageID_Call {
+	return &MessageConsumeContext_MessageID_Call{Call: _e.mock.On("MessageID")}
 }
 
-func (_c *MessageConsumeContext_MessageId_Call) Run(run func()) *MessageConsumeContext_MessageId_Call {
+func (_c *MessageConsumeContext_MessageID_Call) Run(run func()) *MessageConsumeContext_MessageID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run()
 	})
 	return _c
 }
 
-func (_c *MessageConsumeContext_MessageId_Call) Return(_a0 string) *MessageConsumeContext_MessageId_Call {
+func (_c *MessageConsumeContext_MessageID_Call) Return(_a0 string) *MessageConsumeContext_MessageID_Call {
 	_c.Call.Return(_a0)
 	return _c
 }
 
-func (_c *MessageConsumeContext_MessageId_Call) RunAndReturn(run func() string) *MessageConsumeContext_MessageId_Call {
+func (_c *MessageConsumeContext_MessageID_Call) RunAndReturn(run func() string) *MessageConsumeContext_MessageID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -393,7 +393,8 @@ func (_c *MessageConsumeContext_Metadata_Call) RunAndReturn(run func() metadata.
 func NewMessageConsumeContext(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *MessageConsumeContext {
+},
+) *MessageConsumeContext {
 	mock := &MessageConsumeContext{}
 	mock.Mock.Test(t)
 

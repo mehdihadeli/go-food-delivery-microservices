@@ -11,7 +11,6 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/external/fxlog"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/zap"
 	gormPostgres "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm"
-
 	"github.com/stretchr/testify/assert"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
@@ -21,34 +20,40 @@ import (
 	"gorm.io/gorm"
 )
 
+const postgresCredential = "postgres"
+
 func Test_Custom_Gorm_Container(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 
-	var gorm *gorm.DB
+	var gormDB *gorm.DB
 
 	fxtest.New(t,
 		config.ModuleFunc(environment.Test),
-		zap.Module,
-		fxlog.FxLogger,
-		core.Module,
-		gormPostgres.Module,
-		fx.Decorate(GormContainerOptionsDecorator(t, ctx)),
-		fx.Populate(&gorm),
+		zap.Module(),
+		fxlog.FxLogger(),
+		core.Module(),
+		gormPostgres.Module(),
+		fx.Decorate(ContainerOptionsDecorator(ctx, t)),
+		fx.Populate(&gormDB),
 	).RequireStart()
 
-	assert.NotNil(t, gorm)
+	assert.NotNil(t, gormDB)
 }
 
 func Test_Builtin_Postgres_Container(t *testing.T) {
+	t.Parallel()
+
 	ctx := context.Background()
 
 	// https://github.com/testcontainers/testcontainers-go/blob/f87445303764342cb09ae3cc0e1f80c082b003a4/modules/postgres/postgres_test.go
-	ct, err := postgres.RunContainer(
-		context.Background(),
-		testcontainers.WithImage("postgres"),
-		postgres.WithDatabase("postgres"),
-		postgres.WithUsername("postgres"),
-		postgres.WithPassword("postgres"),
+	ct, err := postgres.Run(
+		ctx,
+		postgresImage,
+		postgres.WithDatabase(postgresCredential),
+		postgres.WithUsername(postgresCredential),
+		postgres.WithPassword(postgresCredential),
 		testcontainers.WithWaitStrategy(
 			wait.ForLog("database system is ready to accept connections").
 				WithOccurrence(2).
@@ -79,12 +84,16 @@ func Test_Builtin_Postgres_Container(t *testing.T) {
 	gormOptions := &gormPostgres.GormOptions{
 		Port:     int(port.Num()),
 		Host:     host,
-		Password: "postgres",
-		DBName:   "postgres",
+		Password: postgresCredential,
+		DBName:   postgresCredential,
 		SSLMode:  false,
-		User:     "postgres",
+		User:     postgresCredential,
 	}
+
 	db, err := gormPostgres.NewGorm(gormOptions)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	assert.NotNil(t, db)
 }

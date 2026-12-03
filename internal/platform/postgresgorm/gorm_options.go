@@ -6,12 +6,9 @@ import (
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
-	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"github.com/iancoleman/strcase"
 )
 
-var optionName = strcase.ToLowerCamel(typeMapper.GetGenericTypeNameByT[GormOptions]())
+const optionName = "gormOptions"
 
 type GormOptions struct {
 	UseInMemory   bool   `mapstructure:"useInMemory"`
@@ -25,7 +22,7 @@ type GormOptions struct {
 	EnableTracing bool   `mapstructure:"enableTracing" default:"true"`
 }
 
-func (h *GormOptions) Dns() string {
+func (h *GormOptions) DNS() string {
 	if h.UseInMemory {
 		return ""
 	}
@@ -48,6 +45,6 @@ func (h *GormOptions) Dns() string {
 	return datasource
 }
 
-func provideConfig(environment environment.Environment) (*GormOptions, error) {
-	return config.BindConfigKey[*GormOptions](optionName, environment)
+func provideConfig(env environment.Environment) (*GormOptions, error) {
+	return config.BindConfigKey[*GormOptions](optionName, env)
 }

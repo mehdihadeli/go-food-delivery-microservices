@@ -2,12 +2,20 @@ package log
 
 import (
 	"fmt"
+	"net/http"
 	"time"
-
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
+)
+
+const (
+	statusKey    = "status"
+	remoteIPKey  = "remote_ip"
+	hostKey      = "host"
+	userAgentKey = "user_agent"
+	latencyKey   = "latency"
 )
 
 // EchoLogger returns echo middleware which will log incoming requests.
@@ -36,7 +44,7 @@ func EchoLogger(l logger.Logger, opts ...Option) echo.MiddlewareFunc {
 			LogContentLength: true,
 			LogResponseSize:  true,
 
-			LogValuesFunc: func(c echo.Context, v middleware.RequestLoggerValues) error {
+			LogValuesFunc: func(_ echo.Context, v middleware.RequestLoggerValues) error {
 				l.Infow(
 					fmt.Sprintf(
 						"[Request Middleware] REQUEST: uri: %v, status: %v\n",
@@ -45,14 +53,14 @@ func EchoLogger(l logger.Logger, opts ...Option) echo.MiddlewareFunc {
 					),
 					logger.Fields{
 						"uri":           v.URI,
-						"status":        v.Status,
+						statusKey:       v.Status,
 						"id":            v.RequestID,
-						"remote_ip":     v.RemoteIP,
-						"host":          v.Host,
+						remoteIPKey:     v.RemoteIP,
+						hostKey:         v.Host,
 						"method":        v.Method,
-						"user_agent":    v.UserAgent,
+						userAgentKey:    v.UserAgent,
 						"error":         v.Error,
-						"latency":       v.Latency.Nanoseconds(),
+						latencyKey:      v.Latency.Nanoseconds(),
 						"latency_human": v.Latency.String(),
 						"bytes_in":      v.ContentLength,
 						"bytes_out":     v.ResponseSize,
@@ -84,34 +92,36 @@ func EchoLogger(l logger.Logger, opts ...Option) echo.MiddlewareFunc {
 			res := c.Response()
 
 			fields := map[string]interface{}{
-				"remote_ip":  c.RealIP(),
-				"latency":    time.Since(start).String(),
-				"host":       req.Host,
+				remoteIPKey:  c.RealIP(),
+				latencyKey:   time.Since(start).String(),
+				hostKey:      req.Host,
 				"request":    fmt.Sprintf("%s %s", req.Method, req.RequestURI),
-				"status":     res.Status,
+				statusKey:    res.Status,
 				"size":       res.Size,
-				"user_agent": req.UserAgent(),
+				userAgentKey: req.UserAgent(),
 			}
 
 			id := req.Header.Get(echo.HeaderXRequestID)
 			if id == "" {
 				id = res.Header().Get(echo.HeaderXRequestID)
 			}
+
 			fields["request_id"] = id
 
 			n := res.Status
+
 			switch {
-			case n >= 500:
+			case n >= http.StatusInternalServerError:
 				l.Errorw(
 					"EchoServer logger middleware: Server error",
 					fields,
 				)
-			case n >= 400:
+			case n >= http.StatusBadRequest:
 				l.Errorw(
 					"EchoServer logger middleware: Client error",
 					fields,
 				)
-			case n >= 300:
+			case n >= http.StatusMultipleChoices:
 				l.Errorw(
 					"EchoServer logger middleware: Redirection",
 					fields,

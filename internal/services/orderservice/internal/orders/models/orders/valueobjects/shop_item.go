@@ -11,7 +11,7 @@ type ShopItem struct {
 	price       float64
 }
 
-func CreateNewShopItem(title string, description string, quantity uint64, price float64) *ShopItem {
+func CreateNewShopItem(title, description string, quantity uint64, price float64) *ShopItem {
 	return &ShopItem{
 		title:       title,
 		description: description,

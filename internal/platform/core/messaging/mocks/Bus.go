@@ -75,7 +75,7 @@ func (_c *Bus_ConnectConsumer_Call) RunAndReturn(run func(types.IMessage, consum
 }
 
 // ConnectConsumerHandler provides a mock function with given fields: messageType, consumerHandler
-func (_m *Bus) ConnectConsumerHandler(messageType types.IMessage, consumerHandler consumer.ConsumerHandler) error {
+func (_m *Bus) ConnectConsumerHandler(messageType types.IMessage, consumerHandler consumer.Handler) error {
 	ret := _m.Called(messageType, consumerHandler)
 
 	if len(ret) == 0 {
@@ -83,7 +83,7 @@ func (_m *Bus) ConnectConsumerHandler(messageType types.IMessage, consumerHandle
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(types.IMessage, consumer.ConsumerHandler) error); ok {
+	if rf, ok := ret.Get(0).(func(types.IMessage, consumer.Handler) error); ok {
 		r0 = rf(messageType, consumerHandler)
 	} else {
 		r0 = ret.Error(0)
@@ -104,9 +104,9 @@ func (_e *Bus_Expecter) ConnectConsumerHandler(messageType interface{}, consumer
 	return &Bus_ConnectConsumerHandler_Call{Call: _e.mock.On("ConnectConsumerHandler", messageType, consumerHandler)}
 }
 
-func (_c *Bus_ConnectConsumerHandler_Call) Run(run func(messageType types.IMessage, consumerHandler consumer.ConsumerHandler)) *Bus_ConnectConsumerHandler_Call {
+func (_c *Bus_ConnectConsumerHandler_Call) Run(run func(messageType types.IMessage, consumerHandler consumer.Handler)) *Bus_ConnectConsumerHandler_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(types.IMessage), args[1].(consumer.ConsumerHandler))
+		run(args[0].(types.IMessage), args[1].(consumer.Handler))
 	})
 	return _c
 }
@@ -116,7 +116,7 @@ func (_c *Bus_ConnectConsumerHandler_Call) Return(_a0 error) *Bus_ConnectConsume
 	return _c
 }
 
-func (_c *Bus_ConnectConsumerHandler_Call) RunAndReturn(run func(types.IMessage, consumer.ConsumerHandler) error) *Bus_ConnectConsumerHandler_Call {
+func (_c *Bus_ConnectConsumerHandler_Call) RunAndReturn(run func(types.IMessage, consumer.Handler) error) *Bus_ConnectConsumerHandler_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -380,7 +380,8 @@ func (_c *Bus_Stop_Call) RunAndReturn(run func() error) *Bus_Stop_Call {
 func NewBus(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *Bus {
+},
+) *Bus {
 	mock := &Bus{}
 	mock.Mock.Test(t)
 

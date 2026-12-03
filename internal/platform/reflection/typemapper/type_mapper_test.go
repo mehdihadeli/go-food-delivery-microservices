@@ -27,10 +27,11 @@ func Test_GetNonePointerTypeNameByT(t *testing.T) {
 }
 
 func Test_TypeByName(t *testing.T) {
-	s1 := TypeByName("*typemapper.Test")
-	s2 := TypeByName("typemapper.Test")
-	s3 := TypeByName("*Test")
-	s4 := TypeByName("Test")
+	registry := NewTypeMapper()
+	s1 := registry.TypeByName("*typemapper.Test")
+	s2 := registry.TypeByName("typemapper.Test")
+	s3 := registry.TypeByName("*Test")
+	s4 := registry.TypeByName("Test")
 
 	assert.NotNil(t, s1)
 	assert.NotNil(t, s2)
@@ -65,28 +66,30 @@ func Test_GetFullTypeName(t *testing.T) {
 }
 
 func Test_InstanceByTypeName(t *testing.T) {
-	s1 := InstanceByTypeName("typemapper.Test").(Test)
+	registry := NewTypeMapper()
+	s1 := registry.InstanceByTypeName("typemapper.Test").(Test)
 	s1.A = 100
 	assert.NotNil(t, s1)
 	assert.NotZero(t, s1.A)
 
-	s2 := InstanceByTypeName("*typemapper.Test").(*Test)
+	s2 := registry.InstanceByTypeName("*typemapper.Test").(*Test)
 	s2.A = 100
 	assert.NotNil(t, s2)
 	assert.NotZero(t, s2.A)
 
-	s3 := InstanceByTypeName("*Test").(*Test)
+	s3 := registry.InstanceByTypeName("*Test").(*Test)
 	assert.NotNil(t, s3)
 
-	s4 := InstanceByTypeName("Test").(Test)
+	s4 := registry.InstanceByTypeName("Test").(Test)
 	assert.NotNil(t, s4)
 }
 
 func Test_InstancePointerByTypeName(t *testing.T) {
-	s1 := InstancePointerByTypeName("*typemapper.Test").(*Test)
-	s2 := InstancePointerByTypeName("typemapper.Test").(*Test)
-	s3 := InstancePointerByTypeName("*Test").(*Test)
-	s4 := InstancePointerByTypeName("Test").(*Test)
+	registry := NewTypeMapper()
+	s1 := registry.InstancePointerByTypeName("*typemapper.Test").(*Test)
+	s2 := registry.InstancePointerByTypeName("typemapper.Test").(*Test)
+	s3 := registry.InstancePointerByTypeName("*Test").(*Test)
+	s4 := registry.InstancePointerByTypeName("Test").(*Test)
 
 	assert.NotNil(t, s1)
 	assert.NotNil(t, s2)
@@ -113,13 +116,13 @@ func Test_GenericInstanceByT(t *testing.T) {
 }
 
 func Test_TypeByNameAndImplementedInterface(t *testing.T) {
-	s1 := TypeByNameAndImplementedInterface[ITest]("*typemapper.Test")
+	s1 := TypeByNameAndImplementedInterface[ITest](NewTypeMapper(), "*typemapper.Test")
 
 	assert.NotNil(t, s1)
 }
 
 func Test_EmptyInstanceByTypeNameAndImplementedInterface(t *testing.T) {
-	s1 := EmptyInstanceByTypeNameAndImplementedInterface[ITest]("*typemapper.Test")
+	s1 := EmptyInstanceByTypeNameAndImplementedInterface[ITest](NewTypeMapper(), "*typemapper.Test")
 
 	assert.NotNil(t, s1)
 }

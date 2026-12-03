@@ -5,11 +5,10 @@ import (
 	"fmt"
 	"testing"
 
+	"emperror.dev/errors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/contracts"
-
-	"emperror.dev/errors"
 	rabbithole "github.com/michaelklishin/rabbit-hole"
 	"github.com/moby/moby/api/types/container"
 	"github.com/rabbitmq/amqp091-go"
@@ -26,15 +25,17 @@ type rabbitmqTestContainers struct {
 	logger         logger.Logger
 }
 
+const defaultCredential = "guest"
+
 func NewRabbitMQTestContainers(l logger.Logger) contracts.RabbitMQContainer {
 	return &rabbitmqTestContainers{
 		defaultOptions: &contracts.RabbitMQContainerOptions{
 			Ports:       []string{"5672/tcp", "15672/tcp"},
 			Host:        "localhost",
 			VirtualHost: "/",
-			UserName:    "guest",
-			Password:    "guest",
-			HttpPort:    15672,
+			UserName:    defaultCredential,
+			Password:    defaultCredential,
+			HTTPPort:    15672,
 			HostPort:    5672,
 			Tag:         "management",
 			ImageName:   "rabbitmq",
@@ -82,7 +83,7 @@ func (g *rabbitmqTestContainers) PopulateContainerOptions(
 
 	// https://github.com/michaelklishin/rabbit-hole/issues/74
 	// get a free random host port for rabbitmq UI `Http Port`
-	uiHttpPort, err := dbContainer.MappedPort(
+	uiHTTPPort, err := dbContainer.MappedPort(
 		ctx,
 		g.defaultOptions.Ports[1],
 	)
@@ -90,8 +91,8 @@ func (g *rabbitmqTestContainers) PopulateContainerOptions(
 		return nil, err
 	}
 
-	g.defaultOptions.HttpPort = int(uiHttpPort.Num())
-	g.logger.Infof("rabbitmq ui port is: %d", uiHttpPort.Num())
+	g.defaultOptions.HTTPPort = int(uiHTTPPort.Num())
+	g.logger.Infof("rabbitmq ui port is: %d", uiHTTPPort.Num())
 
 	host, err := dbContainer.Host(ctx)
 	if err != nil {
@@ -111,7 +112,7 @@ func (g *rabbitmqTestContainers) PopulateContainerOptions(
 		HostName:    host,
 		VirtualHost: g.defaultOptions.VirtualHost,
 		Port:        g.defaultOptions.HostPort,
-		HttpPort:    g.defaultOptions.HttpPort,
+		HTTPPort:    g.defaultOptions.HTTPPort,
 	}
 
 	return option, nil
@@ -133,22 +134,28 @@ func (g *rabbitmqTestContainers) getRunOptions(
 		if option.ImageName != "" {
 			g.defaultOptions.ImageName = option.ImageName
 		}
+
 		if option.Host != "" {
 			g.defaultOptions.Host = option.Host
 		}
+
 		if len(option.Ports) > 0 {
 			g.defaultOptions.Ports = option.Ports
 		}
+
 		if option.UserName != "" {
 			g.defaultOptions.UserName = option.UserName
 		}
+
 		if option.Password != "" {
 			g.defaultOptions.Password = option.Password
 		}
+
 		if option.Tag != "" {
 			g.defaultOptions.Tag = option.Tag
 		}
 	}
+
 	containerReq := testcontainers.ContainerRequest{
 		Image: fmt.Sprintf(
 			"%s:%s",
@@ -205,15 +212,24 @@ func IsConnectable(
 
 	// https://github.com/michaelklishin/rabbit-hole
 	rmqc, err := rabbithole.NewClient(
-		options.HttpEndPoint(),
+		options.HTTPEndPoint(),
 		options.UserName,
 		options.Password,
 	)
+	if err != nil {
+		logger.Errorf(
+			"Error in creating rabbitmq http client with host: %s",
+			options.HTTPEndPoint(),
+		)
+
+		return false
+	}
+
 	_, err = rmqc.ListExchanges()
 	if err != nil {
 		logger.Errorf(
 			"Error in creating rabbitmq connection with http host: %s",
-			options.HttpEndPoint(),
+			options.HTTPEndPoint(),
 		)
 
 		return false

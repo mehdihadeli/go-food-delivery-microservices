@@ -3,9 +3,8 @@ package errors
 import (
 	"fmt"
 
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-
 	"emperror.dev/errors"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 )
 
 type truncateStreamError struct {
@@ -17,11 +16,10 @@ type TruncateStreamError interface {
 	IsTruncateStreamError() bool
 }
 
-func NewTruncateStreamError(err error, streamId string) error {
-	internal := customErrors.NewInternalServerErrorWrap(err, fmt.Sprintf("unable to truncate stream %s", streamId))
-	customErr := customErrors.GetCustomError(internal)
+func NewTruncateStreamError(err error, streamID string) error {
+	internal := customErrors.NewInternalServerErrorWrap(err, fmt.Sprintf("unable to truncate stream %s", streamID))
 	br := &truncateStreamError{
-		InternalServerError: customErr.(customErrors.InternalServerError),
+		InternalServerError: internal,
 	}
 
 	return errors.WithStackIf(br)

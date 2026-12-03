@@ -3,10 +3,10 @@ package searchingproductv1
 import (
 	"context"
 	"fmt"
-	dto "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtosv1"
 	"reflect"
 	"strings"
 
+	"github.com/iancoleman/strcase"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	gormPostgres "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/helpers/gormextensions"
@@ -14,10 +14,9 @@ import (
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
 	datamodel "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/data/datamodels"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
-
-	"github.com/iancoleman/strcase"
+	dto "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/dtosv1"
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
+	productmodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/models"
 	"github.com/mehdihadeli/go-mediatr"
 	"gorm.io/gorm"
 )
@@ -48,6 +47,7 @@ func (c *searchProductsHandler) Handle(
 
 	products, err := gormPostgres.Paginate[*datamodel.ProductDataModel, *productmodels.Product](
 		ctx,
+		c.Mapper,
 		query.ListQuery,
 		dbQuery,
 	)
@@ -59,6 +59,7 @@ func (c *searchProductsHandler) Handle(
 	}
 
 	listResultDto, err := utils.ListResultToListResultDto[*dto.ProductDto](
+		c.Mapper,
 		products,
 	)
 	if err != nil {

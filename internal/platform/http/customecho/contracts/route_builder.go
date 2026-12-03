@@ -6,8 +6,8 @@ type RouteBuilder struct {
 	echo *echo.Echo
 }
 
-func NewRouteBuilder(echo *echo.Echo) *RouteBuilder {
-	return &RouteBuilder{echo: echo}
+func NewRouteBuilder(e *echo.Echo) *RouteBuilder {
+	return &RouteBuilder{echo: e}
 }
 
 func (r *RouteBuilder) RegisterRoutes(builder func(e *echo.Echo)) *RouteBuilder {

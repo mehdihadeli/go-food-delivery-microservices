@@ -4,15 +4,15 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/iancoleman/strcase"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	defaultlogger "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/defaultlogger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/postgresgorm/scopes"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"github.com/iancoleman/strcase"
 	uuid "github.com/satori/go.uuid"
+	"gorm.io/gorm"
 )
 
 func Exists[TDataModel interface{}](
@@ -29,8 +29,9 @@ func Exists[TDataModel interface{}](
 	return count > 0
 }
 
-func FindModelByID[TDataModel interface{}, TModel interface{}](
+func FindModelByID[TDataModel, TModel interface{}](
 	ctx context.Context,
+	m *mapper.Mapper,
 	dbContext contracts.GormDBContext,
 	id uuid.UUID,
 ) (TModel, error) {
@@ -52,7 +53,7 @@ func FindModelByID[TDataModel interface{}, TModel interface{}](
 		return *new(TModel), customErrors.NewNotFoundErrorWrap(
 			result.Error,
 			fmt.Sprintf(
-				"%s with id `%s` not found in the database",
+				"%s with id %#q not found in the database",
 				dataModelName,
 				id.String(),
 			),
@@ -61,7 +62,7 @@ func FindModelByID[TDataModel interface{}, TModel interface{}](
 
 	defaultlogger.GetLogger().Infof("Number of affected rows are: %d", result.RowsAffected)
 
-	resultModel, err := mapper.Map[TModel](dataModel)
+	resultModel, err := mapper.Map[TModel](m, dataModel)
 	if err != nil {
 		return *new(TModel), customErrors.NewInternalServerErrorWrap(
 			err,
@@ -94,7 +95,7 @@ func FindDataModelByID[TDataModel interface{}](
 		return *new(TDataModel), customErrors.NewNotFoundErrorWrap(
 			result.Error,
 			fmt.Sprintf(
-				"%s with id `%s` not found in the database",
+				"%s with id %#q not found in the database",
 				dataModelName,
 				id.String(),
 			),
@@ -106,7 +107,7 @@ func FindDataModelByID[TDataModel interface{}](
 	return dataModel, nil
 }
 
-// DeleteDataModelByID delete the data-model inner a tx if exists
+// DeleteDataModelByID delete the data-model inner a tx if exists.
 func DeleteDataModelByID[TDataModel interface{}](
 	ctx context.Context,
 	dbContext contracts.GormDBContext,
@@ -118,7 +119,7 @@ func DeleteDataModelByID[TDataModel interface{}](
 
 	exists := Exists[TDataModel](ctx, dbContext, id)
 	if !exists {
-		return customErrors.NewNotFoundError(fmt.Sprintf("%s with id `%s` not found in the database",
+		return customErrors.NewNotFoundError(fmt.Sprintf("%s with id %#q not found in the database",
 			dataModelName,
 			id.String(),
 		))
@@ -134,7 +135,7 @@ func DeleteDataModelByID[TDataModel interface{}](
 		return customErrors.NewInternalServerErrorWrap(
 			result.Error,
 			fmt.Sprintf(
-				"error in deleting %s with id `%s` in the database",
+				"error in deleting %s with id %#q in the database",
 				dataModelName,
 				id.String(),
 			),
@@ -146,18 +147,21 @@ func DeleteDataModelByID[TDataModel interface{}](
 	return nil
 }
 
-// AddModel add the model inner a tx if exists
-func AddModel[TDataModel interface{}, TModel interface{}](
+// persistModel maps model to TDataModel, runs persist inside a tx if exists and maps the persisted data back to TModel.
+func persistModel[TDataModel, TModel interface{}](
 	ctx context.Context,
+	m *mapper.Mapper,
 	dbContext contracts.GormDBContext,
 	model TModel,
+	persist func(db *gorm.DB, dataModel TDataModel) *gorm.DB,
+	persistErr func(err error, modelName string) error,
 ) (TModel, error) {
 	txDBContext := dbContext.WithTxIfExists(ctx)
 
 	dataModelName := strcase.ToSnake(typeMapper.GetGenericNonePointerTypeNameByT[TDataModel]())
 	modelName := strcase.ToSnake(typeMapper.GetGenericNonePointerTypeNameByT[TModel]())
 
-	dataModel, err := mapper.Map[TDataModel](model)
+	dataModel, err := mapper.Map[TDataModel](m, model)
 	if err != nil {
 		return *new(TModel), customErrors.NewInternalServerErrorWrap(
 			err,
@@ -165,18 +169,14 @@ func AddModel[TDataModel interface{}, TModel interface{}](
 		)
 	}
 
-	// https://gorm.io/docs/create.html
-	result := txDBContext.DB().WithContext(ctx).Create(dataModel)
+	result := persist(txDBContext.DB().WithContext(ctx), dataModel)
 	if result.Error != nil {
-		return *new(TModel), customErrors.NewConflictErrorWrap(
-			result.Error,
-			fmt.Sprintf("%s already exists", modelName),
-		)
+		return *new(TModel), persistErr(result.Error, modelName)
 	}
 
 	defaultlogger.GetLogger().Infof("Number of affected rows are: %d", result.RowsAffected)
 
-	resultModel, err := mapper.Map[TModel](dataModel)
+	resultModel, err := mapper.Map[TModel](m, dataModel)
 	if err != nil {
 		return *new(TModel), customErrors.NewInternalServerErrorWrap(
 			err,
@@ -187,7 +187,29 @@ func AddModel[TDataModel interface{}, TModel interface{}](
 	return resultModel, err
 }
 
-// AddDataModel add the data-model inner a tx if exists
+// AddModel add the model inner a tx if exists.
+func AddModel[TDataModel, TModel interface{}](
+	ctx context.Context,
+	m *mapper.Mapper,
+	dbContext contracts.GormDBContext,
+	model TModel,
+) (TModel, error) {
+	return persistModel(
+		ctx,
+		m,
+		dbContext,
+		model,
+		// https://gorm.io/docs/create.html
+		func(db *gorm.DB, dataModel TDataModel) *gorm.DB {
+			return db.Create(dataModel)
+		},
+		func(err error, modelName string) error {
+			return customErrors.NewConflictErrorWrap(err, fmt.Sprintf("%s already exists", modelName))
+		},
+	)
+}
+
+// AddDataModel add the data-model inner a tx if exists.
 func AddDataModel[TDataModel interface{}](
 	ctx context.Context,
 	dbContext contracts.GormDBContext,
@@ -211,48 +233,29 @@ func AddDataModel[TDataModel interface{}](
 	return dataModel, nil
 }
 
-// UpdateModel update the model inner a tx if exists
-func UpdateModel[TDataModel interface{}, TModel interface{}](
+// UpdateModel update the model inner a tx if exists.
+func UpdateModel[TDataModel, TModel interface{}](
 	ctx context.Context,
+	m *mapper.Mapper,
 	dbContext contracts.GormDBContext,
 	model TModel,
 ) (TModel, error) {
-	txDBContext := dbContext.WithTxIfExists(ctx)
-
-	dataModelName := strcase.ToSnake(typeMapper.GetGenericNonePointerTypeNameByT[TDataModel]())
-	modelName := strcase.ToSnake(typeMapper.GetGenericNonePointerTypeNameByT[TModel]())
-
-	dataModel, err := mapper.Map[TDataModel](model)
-	if err != nil {
-		return *new(TModel), customErrors.NewInternalServerErrorWrap(
-			err,
-			fmt.Sprintf("error in the mapping %s", dataModelName),
-		)
-	}
-
-	// https://gorm.io/docs/update.html
-	result := txDBContext.DB().WithContext(ctx).Updates(dataModel)
-	if result.Error != nil {
-		return *new(TModel), customErrors.NewInternalServerErrorWrap(
-			result.Error,
-			fmt.Sprintf("error in updating the %s", modelName),
-		)
-	}
-
-	defaultlogger.GetLogger().Infof("Number of affected rows are: %d", result.RowsAffected)
-
-	modelResult, err := mapper.Map[TModel](dataModel)
-	if err != nil {
-		return *new(TModel), customErrors.NewInternalServerErrorWrap(
-			err,
-			fmt.Sprintf("error in the mapping %s", modelName),
-		)
-	}
-
-	return modelResult, err
+	return persistModel(
+		ctx,
+		m,
+		dbContext,
+		model,
+		// https://gorm.io/docs/update.html
+		func(db *gorm.DB, dataModel TDataModel) *gorm.DB {
+			return db.Updates(dataModel)
+		},
+		func(err error, modelName string) error {
+			return customErrors.NewInternalServerErrorWrap(err, fmt.Sprintf("error in updating the %s", modelName))
+		},
+	)
 }
 
-// UpdateDataModel update the data-model inner a tx if exists
+// UpdateDataModel update the data-model inner a tx if exists.
 func UpdateDataModel[TDataModel interface{}](
 	ctx context.Context,
 	dbContext contracts.GormDBContext,

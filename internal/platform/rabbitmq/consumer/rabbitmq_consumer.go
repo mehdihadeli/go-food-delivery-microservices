@@ -6,6 +6,9 @@ import (
 	"reflect"
 	"time"
 
+	"emperror.dev/errors"
+	"github.com/ahmetb/go-linq/v3"
+	"github.com/avast/retry-go"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/consumer"
 	consumertracing "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/otel/tracing/consumer"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/pipeline"
@@ -19,48 +22,48 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/rabbitmqErrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/types"
 	errorutils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils/errorutils"
-
-	"emperror.dev/errors"
-	"github.com/ahmetb/go-linq/v3"
-	"github.com/avast/retry-go"
 	"github.com/rabbitmq/amqp091-go"
 	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.21.0"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const (
-	retryAttempts = 3
-	retryDelay    = 300 * time.Millisecond
+	retryAttempts   = 3
+	retryDelay      = 300 * time.Millisecond
+	contentTypeJSON = "application/json"
 )
 
-var retryOptions = []retry.Option{
-	retry.Attempts(retryAttempts),
-	retry.Delay(retryDelay),
-	retry.DelayType(retry.BackOffDelay),
+func defaultRetryOptions(ctx context.Context) []retry.Option {
+	return []retry.Option{
+		retry.Attempts(retryAttempts),
+		retry.Delay(retryDelay),
+		retry.DelayType(retry.BackOffDelay),
+		retry.Context(ctx),
+	}
 }
 
 type rabbitMQConsumer struct {
 	rabbitmqConsumerOptions *configurations.RabbitMQConsumerConfiguration
 	connection              types.IConnection
-	handlerDefault          consumer.ConsumerHandler
 	channel                 *amqp091.Channel
 	deliveryRoutines        chan struct{} // chan should init before using channel
 	messageSerializer       serializer.MessageSerializer
 	logger                  logger.Logger
 	rabbitmqOptions         *config.RabbitmqOptions
 	ErrChan                 chan error
-	handlers                []consumer.ConsumerHandler
+	handlers                []consumer.Handler
 	pipelines               []pipeline.ConsumerPipeline
 	isConsumedNotifications []func(message messagingTypes.IMessage)
 }
 
-// NewRabbitMQConsumer create a new generic RabbitMQ consumer
+// NewRabbitMQConsumer create a new generic RabbitMQ consumer.
 func NewRabbitMQConsumer(
 	rabbitmqOptions *config.RabbitmqOptions,
 	connection types.IConnection,
 	consumerConfiguration *configurations.RabbitMQConsumerConfiguration,
 	messageSerializer serializer.MessageSerializer,
-	logger logger.Logger,
+	appLogger logger.Logger,
 	isConsumedNotifications ...func(message messagingTypes.IMessage),
 ) (consumer.Consumer, error) {
 	if consumerConfiguration == nil {
@@ -80,7 +83,7 @@ func NewRabbitMQConsumer(
 	cons := &rabbitMQConsumer{
 		messageSerializer:       messageSerializer,
 		rabbitmqOptions:         rabbitmqOptions,
-		logger:                  logger,
+		logger:                  appLogger,
 		rabbitmqConsumerOptions: consumerConfiguration,
 		deliveryRoutines:        deliveryRoutines,
 		ErrChan:                 make(chan error),
@@ -104,27 +107,7 @@ func (r *rabbitMQConsumer) Start(ctx context.Context) error {
 		return errors.New("connection is nil")
 	}
 
-	var exchange string
-	var queue string
-	var routingKey string
-
-	if r.rabbitmqConsumerOptions.ExchangeOptions.Name != "" {
-		exchange = r.rabbitmqConsumerOptions.ExchangeOptions.Name
-	} else {
-		exchange = utils.GetTopicOrExchangeNameFromType(r.rabbitmqConsumerOptions.ConsumerMessageType)
-	}
-
-	if r.rabbitmqConsumerOptions.BindingOptions.RoutingKey != "" {
-		routingKey = r.rabbitmqConsumerOptions.BindingOptions.RoutingKey
-	} else {
-		routingKey = utils.GetRoutingKeyFromType(r.rabbitmqConsumerOptions.ConsumerMessageType)
-	}
-
-	if r.rabbitmqConsumerOptions.QueueOptions.Name != "" {
-		queue = r.rabbitmqConsumerOptions.QueueOptions.Name
-	} else {
-		queue = utils.GetQueueNameFromType(r.rabbitmqConsumerOptions.ConsumerMessageType)
-	}
+	exchange, queue, routingKey := r.resolveNames()
 
 	r.reConsumeOnDropConnection(ctx)
 
@@ -133,6 +116,7 @@ func (r *rabbitMQConsumer) Start(ctx context.Context) error {
 	if err != nil {
 		return rabbitmqErrors.ErrDisconnected
 	}
+
 	r.channel = ch
 
 	// The prefetch count tells the Rabbit connection how many messages to retrieve from the server per request.
@@ -141,7 +125,60 @@ func (r *rabbitMQConsumer) Start(ctx context.Context) error {
 		return err
 	}
 
-	err = r.channel.ExchangeDeclare(
+	if err := r.declareTopology(exchange, queue, routingKey); err != nil {
+		return err
+	}
+
+	msgs, err := r.channel.Consume(
+		queue,
+		r.rabbitmqConsumerOptions.ConsumerID,
+		r.rabbitmqConsumerOptions.AutoAck, // When autoAck (also known as noAck) is true, the server will acknowledge deliveries to this consumer prior to writing the delivery to the network. When autoAck is true, the consumer should not call Delivery.Ack.
+		r.rabbitmqConsumerOptions.QueueOptions.Exclusive,
+		r.rabbitmqConsumerOptions.NoLocal,
+		r.rabbitmqConsumerOptions.NoWait,
+		nil,
+	)
+	if err != nil {
+		return err
+	}
+
+	// This channel will receive a notification when a channel closed event happens.
+	// https://github.com/streadway/amqp/blob/v1.0.0/channel.go#L447
+	// https://github.com/rabbitmq/amqp091-go/blob/main/example_client_test.go#L75
+	chClosedCh := make(chan *amqp091.Error, 1)
+	ch.NotifyClose(chClosedCh)
+
+	// https://blog.boot.dev/golang/connecting-to-rabbitmq-in-golang/
+	// https://levelup.gitconnected.com/connecting-a-service-in-golang-to-a-rabbitmq-server-835294d8c914
+	// https://www.ribice.ba/golang-rabbitmq-client/
+	// https://medium.com/@dhanushgopinath/automatically-recovering-rabbitmq-connections-in-go-applications-7795a605ca59
+	// https://github.com/rabbitmq/amqp091-go/blob/main/_examples/pubsub/pubsub.go
+	r.startWorkers(ctx, ch, msgs, chClosedCh)
+
+	return nil
+}
+
+func (r *rabbitMQConsumer) resolveNames() (exchange, queue, routingKey string) {
+	exchange = r.rabbitmqConsumerOptions.ExchangeOptions.Name
+	if exchange == "" {
+		exchange = utils.GetTopicOrExchangeNameFromType(r.rabbitmqConsumerOptions.ConsumerMessageType)
+	}
+
+	routingKey = r.rabbitmqConsumerOptions.BindingOptions.RoutingKey
+	if routingKey == "" {
+		routingKey = utils.GetRoutingKeyFromType(r.rabbitmqConsumerOptions.ConsumerMessageType)
+	}
+
+	queue = r.rabbitmqConsumerOptions.QueueOptions.Name
+	if queue == "" {
+		queue = utils.GetQueueNameFromType(r.rabbitmqConsumerOptions.ConsumerMessageType)
+	}
+
+	return exchange, queue, routingKey
+}
+
+func (r *rabbitMQConsumer) declareTopology(exchange, queue, routingKey string) error {
+	err := r.channel.ExchangeDeclare(
 		exchange,
 		string(r.rabbitmqConsumerOptions.ExchangeOptions.Type),
 		r.rabbitmqConsumerOptions.ExchangeOptions.Durable,
@@ -164,76 +201,64 @@ func (r *rabbitMQConsumer) Start(ctx context.Context) error {
 		return err
 	}
 
-	err = r.channel.QueueBind(
+	return r.channel.QueueBind(
 		queue,
 		routingKey,
 		exchange,
 		r.rabbitmqConsumerOptions.NoWait,
 		r.rabbitmqConsumerOptions.BindingOptions.Args)
-	if err != nil {
-		return err
+}
+
+func (r *rabbitMQConsumer) startWorkers(
+	ctx context.Context,
+	ch *amqp091.Channel,
+	msgs <-chan amqp091.Delivery,
+	chClosedCh chan *amqp091.Error,
+) {
+	worker := func() {
+		for {
+			select {
+			case <-ctx.Done():
+				r.logger.Info("shutting down consumer")
+
+				return
+			case amqErr := <-chClosedCh:
+				// This case handles the event of closed channel e.g. abnormal shutdown
+				r.logger.Errorf("AMQP Channel closed due to: %s", amqErr)
+
+				// Re-set channel to receive notifications
+				chClosedCh = make(chan *amqp091.Error, 1)
+				ch.NotifyClose(chClosedCh)
+			case msg, ok := <-msgs:
+				if !ok {
+					r.logger.Info("consumer connection dropped")
+
+					return
+				}
+
+				// handle received message and remove message form queue with a manual ack
+				r.handleReceived(ctx, &msg)
+			}
+		}
 	}
 
-	msgs, err := r.channel.Consume(
-		queue,
-		r.rabbitmqConsumerOptions.ConsumerId,
-		r.rabbitmqConsumerOptions.AutoAck, // When autoAck (also known as noAck) is true, the server will acknowledge deliveries to this consumer prior to writing the delivery to the network. When autoAck is true, the consumer should not call Delivery.Ack.
-		r.rabbitmqConsumerOptions.QueueOptions.Exclusive,
-		r.rabbitmqConsumerOptions.NoLocal,
-		r.rabbitmqConsumerOptions.NoWait,
-		nil,
-	)
-	if err != nil {
-		return err
-	}
-
-	// This channel will receive a notification when a channel closed event happens.
-	// https://github.com/streadway/amqp/blob/v1.0.0/channel.go#L447
-	// https://github.com/rabbitmq/amqp091-go/blob/main/example_client_test.go#L75
-	chClosedCh := make(chan *amqp091.Error, 1)
-	ch.NotifyClose(chClosedCh)
-
-	// https://blog.boot.dev/golang/connecting-to-rabbitmq-in-golang/
-	// https://levelup.gitconnected.com/connecting-a-service-in-golang-to-a-rabbitmq-server-835294d8c914
-	// https://www.ribice.ba/golang-rabbitmq-client/
-	// https://medium.com/@dhanushgopinath/automatically-recovering-rabbitmq-connections-in-go-applications-7795a605ca59
-	// https://github.com/rabbitmq/amqp091-go/blob/main/_examples/pubsub/pubsub.go
 	for i := 0; i < r.rabbitmqConsumerOptions.ConcurrencyLimit; i++ {
 		r.logger.Infof("Processing messages on thread %d", i)
-		go func() {
-			for {
-				select {
-				case <-ctx.Done():
-					r.logger.Info("shutting down consumer")
-					return
-				case amqErr := <-chClosedCh:
-					// This case handles the event of closed channel e.g. abnormal shutdown
-					r.logger.Errorf("AMQP Channel closed due to: %s", amqErr)
 
-					// Re-set channel to receive notifications
-					chClosedCh = make(chan *amqp091.Error, 1)
-					ch.NotifyClose(chClosedCh)
-				case msg, ok := <-msgs:
-					if !ok {
-						r.logger.Info("consumer connection dropped")
-						return
-					}
-
-					// handle received message and remove message form queue with a manual ack
-					r.handleReceived(ctx, msg)
-				}
-			}
-		}()
+		go worker()
 	}
-
-	return nil
 }
 
 func (r *rabbitMQConsumer) Stop() error {
 	defer func() {
-		if r.channel != nil && r.channel.IsClosed() == false {
-			r.channel.Cancel(r.rabbitmqConsumerOptions.ConsumerId, false)
-			r.channel.Close()
+		if r.channel != nil && !r.channel.IsClosed() {
+			if err := r.channel.Cancel(r.rabbitmqConsumerOptions.ConsumerID, false); err != nil {
+				r.logger.Errorf("error canceling rabbitmq consumer: %v", err)
+			}
+
+			if err := r.channel.Close(); err != nil {
+				r.logger.Errorf("error closing rabbitmq channel: %v", err)
+			}
 		}
 	}()
 
@@ -247,13 +272,12 @@ func (r *rabbitMQConsumer) Stop() error {
 		}
 	}()
 
-	select {
-	case <-done:
-		return nil
-	}
+	<-done
+
+	return nil
 }
 
-func (r *rabbitMQConsumer) ConnectHandler(handler consumer.ConsumerHandler) {
+func (r *rabbitMQConsumer) ConnectHandler(handler consumer.Handler) {
 	r.handlers = append(r.handlers, handler)
 }
 
@@ -264,32 +288,37 @@ func (r *rabbitMQConsumer) GetName() string {
 func (r *rabbitMQConsumer) reConsumeOnDropConnection(ctx context.Context) {
 	go func() {
 		defer errorutils.HandlePanic()
+
 		for {
-			select {
-			case reconnect := <-r.connection.ReconnectedChannel():
-				if reflect.ValueOf(reconnect).IsValid() {
-					r.logger.Info("reconsume_on_drop_connection started")
-					err := r.Start(ctx)
-					if err != nil {
-						r.logger.Error(
-							"reconsume_on_drop_connection finished with error: %v",
-							err,
-						)
-						continue
-					}
-					r.logger.Info(
-						"reconsume_on_drop_connection finished successfully",
-					)
-					return
-				}
+			reconnect := <-r.connection.ReconnectedChannel()
+			if !reflect.ValueOf(reconnect).IsValid() {
+				continue
 			}
+
+			r.logger.Info("reconsume_on_drop_connection started")
+
+			err := r.Start(ctx)
+			if err != nil {
+				r.logger.Error(
+					"reconsume_on_drop_connection finished with error: %v",
+					err,
+				)
+
+				continue
+			}
+
+			r.logger.Info(
+				"reconsume_on_drop_connection finished successfully",
+			)
+
+			return
 		}
 	}()
 }
 
 func (r *rabbitMQConsumer) handleReceived(
 	ctx context.Context,
-	delivery amqp091.Delivery,
+	delivery *amqp091.Delivery,
 ) {
 	// for ensuring our handlers execute completely after shutdown
 	r.deliveryRoutines <- struct{}{}
@@ -301,7 +330,7 @@ func (r *rabbitMQConsumer) handleReceived(
 		meta = metadata.MapToMetadata(delivery.Headers)
 	}
 
-	consumerTraceOption := &consumertracing.ConsumerTracingOptions{
+	consumerTraceOption := &consumertracing.TracingOptions{
 		MessagingSystem: "rabbitmq",
 		DestinationKind: "queue",
 		Destination:     r.rabbitmqConsumerOptions.QueueOptions.Name,
@@ -309,57 +338,82 @@ func (r *rabbitMQConsumer) handleReceived(
 			semconv.MessagingRabbitmqDestinationRoutingKey(delivery.RoutingKey),
 		},
 	}
-	ctx, beforeConsumeSpan := consumertracing.StartConsumerSpan(
+
+	ctx, beforeConsumeSpan, err := consumertracing.StartConsumerSpan(
 		ctx,
 		&meta,
 		string(delivery.Body),
 		consumerTraceOption,
 	)
-
-	consumeContext, err := r.createConsumeContext(delivery)
 	if err != nil {
-		r.logger.Error(
-			consumertracing.FinishConsumerSpan(beforeConsumeSpan, err),
-		)
+		r.logger.Errorf("error starting consumer span, rejecting message: %v", err)
+
+		if !r.rabbitmqConsumerOptions.AutoAck {
+			if nackErr := delivery.Nack(false, false); nackErr != nil {
+				r.logger.Errorf("error sending Nack to RabbitMQ consumer: %v", nackErr)
+			}
+		}
+
 		return
 	}
 
-	var ack func()
-	var nack func()
+	consumeContext := r.createConsumeContext(delivery)
+
+	var ack, nack func()
 
 	// if auto-ack is enabled we should not call Ack method manually it could create some unexpected errors
-	if r.rabbitmqConsumerOptions.AutoAck == false {
-		ack = func() {
-			if err := delivery.Ack(false); err != nil {
-				r.logger.Error(
-					"error sending ACK to RabbitMQ consumer: %v",
-					consumertracing.FinishConsumerSpan(beforeConsumeSpan, err),
-				)
-				return
-			}
-			_ = consumertracing.FinishConsumerSpan(beforeConsumeSpan, nil)
-			if len(r.isConsumedNotifications) > 0 {
-				for _, notification := range r.isConsumedNotifications {
-					if notification != nil {
-						notification(consumeContext.Message())
-					}
-				}
-			}
-		}
-
-		nack = func() {
-			if err := delivery.Nack(false, true); err != nil {
-				r.logger.Error(
-					"error in sending Nack to RabbitMQ consumer: %v",
-					consumertracing.FinishConsumerSpan(beforeConsumeSpan, err),
-				)
-				return
-			}
-			_ = consumertracing.FinishConsumerSpan(beforeConsumeSpan, nil)
-		}
+	if !r.rabbitmqConsumerOptions.AutoAck {
+		ack = r.ackFunc(delivery, beforeConsumeSpan, consumeContext)
+		nack = r.nackFunc(delivery, beforeConsumeSpan)
 	}
 
 	r.handle(ctx, ack, nack, consumeContext)
+}
+
+func (r *rabbitMQConsumer) ackFunc(
+	delivery *amqp091.Delivery,
+	span trace.Span,
+	consumeContext messagingTypes.MessageConsumeContext,
+) func() {
+	return func() {
+		if err := delivery.Ack(false); err != nil {
+			r.logger.Error(
+				"error sending ACK to RabbitMQ consumer: %v",
+				consumertracing.FinishConsumerSpan(span, err),
+			)
+
+			return
+		}
+
+		r.finishSpan(span)
+
+		for _, notification := range r.isConsumedNotifications {
+			if notification != nil {
+				notification(consumeContext.Message())
+			}
+		}
+	}
+}
+
+func (r *rabbitMQConsumer) nackFunc(delivery *amqp091.Delivery, span trace.Span) func() {
+	return func() {
+		if err := delivery.Nack(false, true); err != nil {
+			r.logger.Error(
+				"error in sending Nack to RabbitMQ consumer: %v",
+				consumertracing.FinishConsumerSpan(span, err),
+			)
+
+			return
+		}
+
+		r.finishSpan(span)
+	}
+}
+
+func (r *rabbitMQConsumer) finishSpan(span trace.Span) {
+	if err := consumertracing.FinishConsumerSpan(span, nil); err != nil {
+		r.logger.Error("error finishing consumer span: %v", err)
+	}
 }
 
 func (r *rabbitMQConsumer) handle(
@@ -380,76 +434,58 @@ func (r *rabbitMQConsumer) handle(
 		r.logger.Error(
 			"[rabbitMQConsumer.Handle] error in handling consume message of RabbitmqMQ, prepare for nacking message",
 		)
-		if nack != nil && r.rabbitmqConsumerOptions.AutoAck == false {
+
+		if nack != nil && !r.rabbitmqConsumerOptions.AutoAck {
 			nack()
 		}
-	} else if err == nil && ack != nil && r.rabbitmqConsumerOptions.AutoAck == false {
+	} else if err == nil && ack != nil && !r.rabbitmqConsumerOptions.AutoAck {
 		ack()
 	}
 }
 
 func (r *rabbitMQConsumer) runHandlersWithRetry(
 	ctx context.Context,
-	handler consumer.ConsumerHandler,
+	handler consumer.Handler,
 	messageConsumeContext messagingTypes.MessageConsumeContext,
 ) error {
-	err := retry.Do(func() error {
-		var lastHandler pipeline.ConsumerHandlerFunc
-
-		if r.pipelines != nil && len(r.pipelines) > 0 {
-			reversPipes := r.reversOrder(r.pipelines)
-			lastHandler = func(ctx context.Context) error {
-				handler := handler.(consumer.ConsumerHandler)
-				return handler.Handle(ctx, messageConsumeContext)
-			}
-
-			aggregateResult := linq.From(reversPipes).
-				AggregateWithSeedT(lastHandler, func(next pipeline.ConsumerHandlerFunc, pipe pipeline.ConsumerPipeline) pipeline.ConsumerHandlerFunc {
-					pipeValue := pipe
-					nexValue := next
-
-					var handlerFunc pipeline.ConsumerHandlerFunc = func(ctx context.Context) error {
-						genericContext, ok := messageConsumeContext.(messagingTypes.MessageConsumeContext)
-						if ok {
-							return pipeValue.Handle(
-								ctx,
-								genericContext,
-								nexValue,
-							)
-						}
-						return pipeValue.Handle(
-							ctx,
-							messageConsumeContext.(messagingTypes.MessageConsumeContext),
-							nexValue,
-						)
-					}
-					return handlerFunc
-				})
-
-			v := aggregateResult.(pipeline.ConsumerHandlerFunc)
-			err := v(ctx)
-			if err != nil {
-				return errors.Wrap(
-					err,
-					"error handling consumer handlers pipeline",
-				)
-			}
-			return nil
-		} else {
-			err := handler.Handle(ctx, messageConsumeContext.(messagingTypes.MessageConsumeContext))
-			if err != nil {
-				return err
-			}
+	return retry.Do(func() error {
+		if len(r.pipelines) == 0 {
+			return handler.Handle(ctx, messageConsumeContext)
 		}
-		return nil
-	}, append(retryOptions, retry.Context(ctx))...)
 
-	return err
+		var lastHandler pipeline.ConsumerHandlerFunc = func(ctx context.Context) error {
+			return handler.Handle(ctx, messageConsumeContext)
+		}
+
+		reversPipes := r.reversOrder(r.pipelines)
+		aggregateResult := linq.From(reversPipes).
+			AggregateWithSeedT(lastHandler, func(next pipeline.ConsumerHandlerFunc, pipe pipeline.ConsumerPipeline) pipeline.ConsumerHandlerFunc {
+				var handlerFunc pipeline.ConsumerHandlerFunc = func(ctx context.Context) error {
+					return pipe.Handle(ctx, messageConsumeContext, next)
+				}
+
+				return handlerFunc
+			})
+
+		v, ok := aggregateResult.(pipeline.ConsumerHandlerFunc)
+		if !ok {
+			return errors.New("consumer pipelines aggregation returned an unexpected type")
+		}
+
+		if err := v(ctx); err != nil {
+			return errors.Wrap(
+				err,
+				"error handling consumer handlers pipeline",
+			)
+		}
+
+		return nil
+	}, defaultRetryOptions(ctx)...)
 }
 
 func (r *rabbitMQConsumer) createConsumeContext(
-	delivery amqp091.Delivery,
-) (messagingTypes.MessageConsumeContext, error) {
+	delivery *amqp091.Delivery,
+) messagingTypes.MessageConsumeContext {
 	message := r.deserializeData(
 		delivery.ContentType,
 		delivery.Type,
@@ -471,7 +507,8 @@ func (r *rabbitMQConsumer) createConsumeContext(
 		delivery.MessageId,
 		delivery.CorrelationId,
 	)
-	return consumeContext, nil
+
+	return consumeContext
 }
 
 func (r *rabbitMQConsumer) deserializeData(
@@ -480,57 +517,68 @@ func (r *rabbitMQConsumer) deserializeData(
 	body []byte,
 ) messagingTypes.IMessage {
 	if contentType == "" {
-		contentType = "application/json"
+		contentType = contentTypeJSON
 	}
 
-	if body == nil || len(body) == 0 {
+	if len(body) == 0 {
 		r.logger.Error("message body is nil or empty in the consumer")
+
 		return nil
 	}
 
-	if contentType == "application/json" {
-		// consumers are registered per concrete message type (ConsumerMessageType), so we prefer
-		// deserializing to that known type. The `Type` header is only a short type name provided by
-		// the producer and it could be ambiguous when different packages have types with the same
-		// short name (like `ProductCreatedV1` in write and read services).
-		if r.rabbitmqConsumerOptions.ConsumerMessageType != nil {
-			deserialize, err := r.messageSerializer.DeserializeType(
-				body,
-				r.rabbitmqConsumerOptions.ConsumerMessageType,
-				contentType,
-			)
-			if err != nil {
-				r.logger.Errorf(
-					fmt.Sprintf(
-						"error in deserilizng of type '%s' in the consumer",
-						r.rabbitmqConsumerOptions.ConsumerMessageType.String(),
-					),
-				)
-				return nil
-			}
+	if contentType != contentTypeJSON {
+		return nil
+	}
 
-			return deserialize
-		}
+	return r.deserializeJSON(body, eventType, contentType)
+}
 
-		deserialize, err := r.messageSerializer.Deserialize(
+func (r *rabbitMQConsumer) deserializeJSON(
+	body []byte,
+	eventType string,
+	contentType string,
+) messagingTypes.IMessage {
+	// consumers are registered per concrete message type (ConsumerMessageType), so we prefer
+	// deserializing to that known type. The `Type` header is only a short type name provided by
+	// the producer and it could be ambiguous when different packages have types with the same
+	// short name (like `ProductCreatedV1` in write and read services).
+	if r.rabbitmqConsumerOptions.ConsumerMessageType != nil {
+		deserialize, err := r.messageSerializer.DeserializeType(
 			body,
-			eventType,
+			r.rabbitmqConsumerOptions.ConsumerMessageType,
 			contentType,
-		) // or this to explicit type deserialization
+		)
 		if err != nil {
 			r.logger.Errorf(
 				fmt.Sprintf(
 					"error in deserilizng of type '%s' in the consumer",
-					eventType,
+					r.rabbitmqConsumerOptions.ConsumerMessageType.String(),
 				),
 			)
+
 			return nil
 		}
 
 		return deserialize
 	}
 
-	return nil
+	deserialize, err := r.messageSerializer.Deserialize(
+		body,
+		eventType,
+		contentType,
+	) // or this to explicit type deserialization
+	if err != nil {
+		r.logger.Errorf(
+			fmt.Sprintf(
+				"error in deserilizng of type '%s' in the consumer",
+				eventType,
+			),
+		)
+
+		return nil
+	}
+
+	return deserialize
 }
 
 func (r *rabbitMQConsumer) reversOrder(
@@ -543,14 +591,4 @@ func (r *rabbitMQConsumer) reversOrder(
 	}
 
 	return reverseValues
-}
-
-func (r *rabbitMQConsumer) existsPipeType(p reflect.Type) bool {
-	for _, pipe := range r.pipelines {
-		if reflect.TypeOf(pipe) == p {
-			return true
-		}
-	}
-
-	return false
 }

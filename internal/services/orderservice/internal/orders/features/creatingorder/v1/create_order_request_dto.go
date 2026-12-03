@@ -9,7 +9,7 @@ import (
 // https://echo.labstack.com/guide/request/
 // https://github.com/go-playground/validator
 
-// CreateOrderRequestDto validation will handle in command level
+// CreateOrderRequestDto validation will handle in command level.
 type CreateOrderRequestDto struct {
 	ShopItems       []*ordersdtosv1.ShopItemDto `json:"shopItems"`
 	AccountEmail    string                      `json:"accountEmail"`

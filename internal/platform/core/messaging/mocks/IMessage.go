@@ -21,12 +21,12 @@ func (_m *IMessage) EXPECT() *IMessage_Expecter {
 	return &IMessage_Expecter{mock: &_m.Mock}
 }
 
-// GeMessageId provides a mock function with given fields:
-func (_m *IMessage) GeMessageId() string {
+// GeMessageID provides a mock function with given fields:
+func (_m *IMessage) GeMessageID() string {
 	ret := _m.Called()
 
 	if len(ret) == 0 {
-		panic("no return value specified for GeMessageId")
+		panic("no return value specified for GeMessageID")
 	}
 
 	var r0 string
@@ -39,29 +39,29 @@ func (_m *IMessage) GeMessageId() string {
 	return r0
 }
 
-// IMessage_GeMessageId_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GeMessageId'
-type IMessage_GeMessageId_Call struct {
+// IMessage_GeMessageID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GeMessageID'
+type IMessage_GeMessageID_Call struct {
 	*mock.Call
 }
 
-// GeMessageId is a helper method to define mock.On call
-func (_e *IMessage_Expecter) GeMessageId() *IMessage_GeMessageId_Call {
-	return &IMessage_GeMessageId_Call{Call: _e.mock.On("GeMessageId")}
+// GeMessageID is a helper method to define mock.On call
+func (_e *IMessage_Expecter) GeMessageID() *IMessage_GeMessageID_Call {
+	return &IMessage_GeMessageID_Call{Call: _e.mock.On("GeMessageID")}
 }
 
-func (_c *IMessage_GeMessageId_Call) Run(run func()) *IMessage_GeMessageId_Call {
+func (_c *IMessage_GeMessageID_Call) Run(run func()) *IMessage_GeMessageID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run()
 	})
 	return _c
 }
 
-func (_c *IMessage_GeMessageId_Call) Return(_a0 string) *IMessage_GeMessageId_Call {
+func (_c *IMessage_GeMessageID_Call) Return(_a0 string) *IMessage_GeMessageID_Call {
 	_c.Call.Return(_a0)
 	return _c
 }
 
-func (_c *IMessage_GeMessageId_Call) RunAndReturn(run func() string) *IMessage_GeMessageId_Call {
+func (_c *IMessage_GeMessageID_Call) RunAndReturn(run func() string) *IMessage_GeMessageID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -206,7 +206,8 @@ func (_c *IMessage_GetMessageTypeName_Call) RunAndReturn(run func() string) *IMe
 func NewIMessage(t interface {
 	mock.TestingT
 	Cleanup(func())
-}) *IMessage {
+},
+) *IMessage {
 	mock := &IMessage{}
 	mock.Mock.Test(t)
 

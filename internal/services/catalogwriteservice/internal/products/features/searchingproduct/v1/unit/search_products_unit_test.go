@@ -6,12 +6,10 @@ import (
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/cqrs"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/searchingproduct/v1"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
+	searchingproductv1 "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/features/searchingproduct/v1"
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/testfixtures/unittestfixtures"
-
 	"github.com/stretchr/testify/suite"
 )
 
@@ -21,6 +19,8 @@ type searchProductsHandlerUnitTests struct {
 }
 
 func TestSearchProductsUnit(t *testing.T) {
+	t.Parallel()
+
 	suite.Run(
 		t,
 		&searchProductsHandlerUnitTests{
@@ -38,6 +38,7 @@ func (c *searchProductsHandlerUnitTests) SetupTest() {
 			Tracer:            c.Tracer,
 			RabbitmqProducer:  c.Bus,
 			Log:               c.Log,
+			Mapper:            c.Mapper,
 		})
 }
 
@@ -67,7 +68,7 @@ func (c *searchProductsHandlerUnitTests) Test_Handle_Should_Return_Error_For_Map
 	)
 	c.Require().NoError(err)
 
-	mapper.ClearMappings()
+	c.Mapper.ClearMappings()
 
 	res, err := c.handler.Handle(c.Ctx, query)
 	c.Require().Error(err)

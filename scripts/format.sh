@@ -40,7 +40,7 @@ golines -m 120 -w --ignore-generated "${targets[@]}"
 # -rm-unused, -set-alias have some errors ---> goimports-reviser -rm-unused -set-alias -format -recursive ./...
 # goimports-reviser -company-prefixes "github.com/mehdihadeli" -project-name "github.com/mehdihadeli/go-food-delivery-microservices" -rm-unused -set-alias -imports-order "std,general,company,project,blanked,dotted" -recursive ./...
 
-gci write --skip-generated -s standard -s "prefix(github.com/mehdihadeli/go-food-delivery-microservices)" -s default -s blank -s dot --custom-order "${targets[@]}"
+gci write --skip-generated -s standard -s default --custom-order "${targets[@]}"
 
 # https://golang.org/cmd/gofmt/
 # gofmt -w .

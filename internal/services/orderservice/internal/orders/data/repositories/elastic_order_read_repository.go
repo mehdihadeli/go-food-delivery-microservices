@@ -3,13 +3,12 @@ package orderrepositories
 import (
 	"context"
 
+	"github.com/elastic/go-elasticsearch/v8"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
+	orderreadmodels "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/models/orders/readmodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/orderservice/internal/orders/ordercontracts"
-
-	"github.com/elastic/go-elasticsearch/v8"
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -44,17 +43,17 @@ func (e elasticOrderReadRepository) SearchOrders(
 	panic("implement me")
 }
 
-func (e elasticOrderReadRepository) GetOrderById(
+func (e elasticOrderReadRepository) GetOrderByID(
 	ctx context.Context,
-	uuid uuid.UUID,
+	_ uuid.UUID,
 ) (*orderreadmodels.OrderReadModel, error) {
 	// TODO implement me
 	panic("implement me")
 }
 
-func (e elasticOrderReadRepository) GetOrderByOrderId(
+func (e elasticOrderReadRepository) GetOrderByOrderID(
 	ctx context.Context,
-	uuid uuid.UUID,
+	_ uuid.UUID,
 ) (*orderreadmodels.OrderReadModel, error) {
 	// TODO implement me
 	panic("implement me")
@@ -76,7 +75,7 @@ func (e elasticOrderReadRepository) UpdateOrder(
 	panic("implement me")
 }
 
-func (e elasticOrderReadRepository) DeleteOrderByID(ctx context.Context, uuid uuid.UUID) error {
+func (e elasticOrderReadRepository) DeleteOrderByID(_ context.Context, _ uuid.UUID) error {
 	// TODO implement me
 	panic("implement me")
 }

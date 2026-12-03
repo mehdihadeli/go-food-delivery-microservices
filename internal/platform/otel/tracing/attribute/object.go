@@ -11,5 +11,6 @@ func Object(k string, v interface{}) attribute.KeyValue {
 	if err != nil {
 		return attribute.KeyValue{}
 	}
+
 	return attribute.KeyValue{Key: attribute.Key(k), Value: attribute.StringValue(string(marshal))}
 }

@@ -3,28 +3,27 @@ package gettingproductbyidv1
 import (
 	"net/http"
 
+	"emperror.dev/errors"
+	"github.com/labstack/echo/v4"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productparams"
-
-	"emperror.dev/errors"
-	"github.com/labstack/echo/v4"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
-type getProductByIdEndpoint struct {
+type getProductByIDEndpoint struct {
 	productparams.ProductRouteParams
 }
 
-func NewGetProductByIdEndpoint(
+func NewGetProductByIDEndpoint(
 	params productparams.ProductRouteParams,
 ) route.Endpoint {
-	return &getProductByIdEndpoint{
+	return &getProductByIDEndpoint{
 		ProductRouteParams: params,
 	}
 }
 
-func (ep *getProductByIdEndpoint) MapEndpoint() {
+func (ep *getProductByIDEndpoint) MapEndpoint() {
 	ep.ProductsGroup.GET("/:id", ep.handler())
 }
 
@@ -36,12 +35,12 @@ func (ep *getProductByIdEndpoint) MapEndpoint() {
 // @Produce json
 // @Param id path string true "Product ID"
 // @Success 200 {object} GetProductByIdResponseDto
-// @Router /api/v1/products/{id} [get]
-func (ep *getProductByIdEndpoint) handler() echo.HandlerFunc {
+// @Router /api/v1/products/{id} [get].
+func (ep *getProductByIDEndpoint) handler() echo.HandlerFunc {
 	return func(c echo.Context) error {
 		ctx := c.Request().Context()
 
-		request := &GetProductByIdRequestDto{}
+		request := &GetProductByIDRequestDto{}
 		if err := c.Bind(request); err != nil {
 			badRequestErr := customErrors.NewBadRequestErrorWrap(
 				err,
@@ -51,7 +50,7 @@ func (ep *getProductByIdEndpoint) handler() echo.HandlerFunc {
 			return badRequestErr
 		}
 
-		query, err := NewGetProductById(request.Id)
+		query, err := NewGetProductByID(request.Id)
 		if err != nil {
 			validationErr := customErrors.NewValidationErrorWrap(
 				err,
@@ -61,7 +60,7 @@ func (ep *getProductByIdEndpoint) handler() echo.HandlerFunc {
 			return validationErr
 		}
 
-		queryResult, err := mediatr.Send[*GetProductById, *GetProductByIdResponseDto](
+		queryResult, err := mediatr.Send[*GetProductByID, *GetProductByIDResponseDto](
 			ctx,
 			query,
 		)

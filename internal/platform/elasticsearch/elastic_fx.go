@@ -6,7 +6,10 @@ import (
 
 // Module provided to fxlog
 // https://uber-go.github.io/fx/modules.html
-var Module = fx.Module("elasticfx",
-	fx.Provide(provideConfig),
-	fx.Provide(NewElasticClient),
-)
+func Module() fx.Option {
+	return fx.Module(
+		"elasticfx",
+		fx.Provide(provideConfig),
+		fx.Provide(NewElasticClient),
+	)
+}

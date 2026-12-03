@@ -20,10 +20,10 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/consumer/configurations"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/producer"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/types"
+	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/testcontainer/rabbitmq"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/messaging/consumer"
 	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/utils"
-
 	uuid "github.com/satori/go.uuid"
 	"github.com/stretchr/testify/require"
 )
@@ -53,8 +53,9 @@ func Test_Consumer_With_Fake_Message(t *testing.T) {
 	conn, err := types.NewRabbitMQConnection(options)
 	require.NoError(t, err)
 
-	eventSerializer := json.NewDefaultMessageJsonSerializer(
-		json.NewDefaultJsonSerializer(),
+	eventSerializer := json.NewDefaultMessageJSONSerializer(
+		json.NewDefaultJSONSerializer(),
+		typeMapper.NewTypeMapper(),
 	)
 	consumerFactory := rabbitmqconsumer.NewConsumerFactory(
 		options,
@@ -80,7 +81,7 @@ func Test_Consumer_With_Fake_Message(t *testing.T) {
 				ProducerConsumerMessage{},
 				func(consumerBuilder configurations.RabbitMQConsumerConfigurationBuilder) {
 					consumerBuilder.WithHandlers(
-						func(consumerHandlerBuilder messageConsumer.ConsumerHandlerConfigurationBuilder) {
+						func(consumerHandlerBuilder messageConsumer.HandlerConfigurationBuilder) {
 							consumerHandlerBuilder.AddHandler(fakeHandler)
 						},
 					)
@@ -178,7 +179,7 @@ func (p Pipeline1) Handle(
 	fmt.Println(
 		fmt.Sprintf(
 			"pipeline got a message with id '%s'",
-			consumerContext.Message().GeMessageId(),
+			consumerContext.Message().GeMessageID(),
 		),
 	)
 

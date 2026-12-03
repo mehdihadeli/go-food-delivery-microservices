@@ -1,19 +1,19 @@
 package grpc
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"time"
-
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/grpc/config"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/grpc/handlers/otel"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/grpc/interceptors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 
 	"emperror.dev/errors"
 	grpcMiddleware "github.com/grpc-ecosystem/go-grpc-middleware"
 	grpcRecovery "github.com/grpc-ecosystem/go-grpc-middleware/recovery"
 	grpcCtxTags "github.com/grpc-ecosystem/go-grpc-middleware/tags"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/grpc/config"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/grpc/handlers/otel"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/grpc/interceptors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	googleGrpc "google.golang.org/grpc"
 	"google.golang.org/grpc/health"
@@ -29,11 +29,11 @@ const (
 	gRPCTime          = 10
 )
 
-type GrpcServer interface {
+type Server interface {
 	RunGrpcServer(configGrpc ...func(grpcServer *googleGrpc.Server)) error
 	GracefulShutdown()
 	GetCurrentGrpcServer() *googleGrpc.Server
-	GrpcServiceBuilder() *GrpcServiceBuilder
+	GrpcServiceBuilder() *ServiceBuilder
 }
 
 type grpcServer struct {
@@ -41,13 +41,13 @@ type grpcServer struct {
 	config         *config.GrpcOptions
 	log            logger.Logger
 	serviceName    string
-	serviceBuilder *GrpcServiceBuilder
+	serviceBuilder *ServiceBuilder
 }
 
-func NewGrpcServer(
-	config *config.GrpcOptions,
-	logger logger.Logger,
-) GrpcServer {
+func NewServer(
+	options *config.GrpcOptions,
+	log logger.Logger,
+) Server {
 	unaryServerInterceptors := []googleGrpc.UnaryServerInterceptor{
 		interceptors.UnaryServerInterceptor(),
 		grpcCtxTags.UnaryServerInterceptor(),
@@ -83,23 +83,23 @@ func NewGrpcServer(
 	healthServer := health.NewServer()
 	grpc_health_v1.RegisterHealthServer(s, healthServer)
 	healthServer.SetServingStatus(
-		config.Name,
+		options.Name,
 		grpc_health_v1.HealthCheckResponse_SERVING,
 	)
 
 	return &grpcServer{
 		server:         s,
-		config:         config,
-		log:            logger,
-		serviceName:    config.Name,
-		serviceBuilder: NewGrpcServiceBuilder(s),
+		config:         options,
+		log:            log,
+		serviceName:    options.Name,
+		serviceBuilder: NewServiceBuilder(s),
 	}
 }
 
 func (s *grpcServer) RunGrpcServer(
 	configGrpc ...func(grpcServer *googleGrpc.Server),
 ) error {
-	l, err := net.Listen("tcp", s.config.Port)
+	l, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", s.config.Port)
 	if err != nil {
 		return errors.WrapIf(err, "net.Listen")
 	}
@@ -121,7 +121,6 @@ func (s *grpcServer) RunGrpcServer(
 	)
 
 	err = s.server.Serve(l)
-
 	if err != nil {
 		s.log.Error(
 			fmt.Sprintf(
@@ -134,7 +133,7 @@ func (s *grpcServer) RunGrpcServer(
 	return err
 }
 
-func (s *grpcServer) GrpcServiceBuilder() *GrpcServiceBuilder {
+func (s *grpcServer) GrpcServiceBuilder() *ServiceBuilder {
 	return s.serviceBuilder
 }
 

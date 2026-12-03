@@ -2,7 +2,6 @@ package apptest
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
@@ -21,12 +20,14 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/configurations/catalogs"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/data/dbcontext"
 	productsService "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/shared/grpc/genproto"
-
 	"github.com/stretchr/testify/require"
 	gorm2 "gorm.io/gorm"
 )
 
 type TestApp struct{}
+
+// the testcontainers need a longer timeout to start up.
+const appStartupTimeout = 300 * time.Second
 
 type TestAppResult struct {
 	Cfg                     *config.AppOptions
@@ -34,11 +35,11 @@ type TestAppResult struct {
 	Container               fxcontracts.Container
 	Logger                  logger.Logger
 	RabbitmqOptions         *config2.RabbitmqOptions
-	EchoHttpOptions         *config3.EchoHttpOptions
+	EchoHTTPOptions         *config3.EchoHTTPOptions
 	GormOptions             *gormPostgres.GormOptions
 	Gorm                    *gorm2.DB
 	ProductServiceClient    productsService.ProductsServiceClient
-	GrpcClient              grpc.GrpcClient
+	GrpcClient              grpc.Client
 	PostgresMigrationRunner contracts2.PostgresMigrationRunner
 	CatalogsDBContext       *dbcontext.CatalogsGormDBContext
 	ProductRepository       productContracts.ProductRepository
@@ -49,16 +50,18 @@ func NewTestApp() *TestApp {
 }
 
 func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
+	t.Helper()
+
 	lifetimeCtx := context.Background()
 
 	// ref: https://github.com/uber-go/fx/blob/master/app_test.go
 	appBuilder := NewCatalogsWriteTestApplicationBuilder(t)
-	appBuilder.ProvideModule(catalogs.CatalogsServiceModule)
+	appBuilder.ProvideModule(catalogs.ServiceModule())
 
 	appBuilder.Decorate(
-		rabbitmq.RabbitmqContainerOptionsDecorator(t, lifetimeCtx),
+		rabbitmq.ContainerOptionsDecorator(lifetimeCtx, t),
 	)
-	appBuilder.Decorate(gorm.GormContainerOptionsDecorator(t, lifetimeCtx))
+	appBuilder.Decorate(gorm.ContainerOptionsDecorator(lifetimeCtx, t))
 
 	testApp := appBuilder.Build()
 
@@ -80,8 +83,8 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 			gormOptions *gormPostgres.GormOptions,
 			gorm *gorm2.DB,
 			catalogsDBContext *dbcontext.CatalogsGormDBContext,
-			echoOptions *config3.EchoHttpOptions,
-			grpcClient grpc.GrpcClient,
+			echoOptions *config3.EchoHTTPOptions,
+			grpcClient grpc.Client,
 			postgresMigrationRunner contracts2.PostgresMigrationRunner,
 			productRepository productContracts.ProductRepository,
 		) {
@@ -96,7 +99,7 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 				GormOptions:             gormOptions,
 				Gorm:                    gorm,
 				CatalogsDBContext:       catalogsDBContext,
-				EchoHttpOptions:         echoOptions,
+				EchoHTTPOptions:         echoOptions,
 				PostgresMigrationRunner: postgresMigrationRunner,
 				ProductRepository:       productRepository,
 				ProductServiceClient: productsService.NewProductsServiceClient(
@@ -107,7 +110,7 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 		},
 	)
 	// we need a longer timout for up and running our testcontainers
-	duration := time.Second * 300
+	duration := appStartupTimeout
 
 	// short timeout for handling start hooks and setup dependencies
 	startCtx, cancel := context.WithTimeout(context.Background(), duration)
@@ -115,8 +118,7 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 
 	err = testApp.Start(startCtx)
 	if err != nil {
-		t.Errorf("Error starting, err: %v", err)
-		os.Exit(1)
+		t.Fatalf("Error starting, err: %v", err)
 	}
 
 	// waiting for grpc endpoint becomes ready in the given timeout
@@ -132,5 +134,5 @@ func (a *TestApp) Run(t *testing.T) (result *TestAppResult) {
 		require.NoError(t, err)
 	})
 
-	return
+	return result
 }

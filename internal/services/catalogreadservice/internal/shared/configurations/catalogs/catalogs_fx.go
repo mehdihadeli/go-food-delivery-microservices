@@ -5,27 +5,27 @@ import (
 
 	appconfig "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/configurations/catalogs/infrastructure"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/contracts"
-
+	catalogsinfrastructure "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/configurations/catalogs/infrastructure"
+	sharedcontracts "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/contracts"
 	"go.opentelemetry.io/otel/metric"
-	api "go.opentelemetry.io/otel/metric"
 	"go.uber.org/fx"
 )
 
 // https://pmihaylov.com/shared-components-go-microservices/
-var CatalogsServiceModule = fx.Module(
-	"catalogsfx",
-	// Shared Modules
-	appconfig.Module,
-	catalogsinfrastructure.Module,
+func ServiceModule() fx.Option {
+	return fx.Module(
+		"catalogsfx",
+		// Shared Modules
+		appconfig.Module(),
+		catalogsinfrastructure.Module(),
 
-	// Features Modules
-	products.Module,
+		// Features Modules
+		products.Module(),
 
-	// Other provides
-	fx.Provide(provideCatalogsMetrics),
-)
+		// Other provides
+		fx.Provide(provideCatalogsMetrics),
+	)
+}
 
 // ref: https://github.com/open-telemetry/opentelemetry-go/blob/main/example/prometheus/main.go
 func provideCatalogsMetrics(
@@ -36,100 +36,71 @@ func provideCatalogsMetrics(
 		return nil, nil
 	}
 
-	if meter == nil {
-		return nil, nil
-	}
 	appOptions := cfg.AppOptions
-	createProductGrpcRequests, err := meter.Float64Counter(
-		fmt.Sprintf("%s_create_product_grpc_requests_total", appOptions.ServiceName),
-		api.WithDescription("The total number of create product grpc requests"),
-	)
+
+	var err error
+
+	newCounter := func(name, description string) metric.Float64Counter {
+		if err != nil {
+			return nil
+		}
+
+		var counter metric.Float64Counter
+
+		counter, err = meter.Float64Counter(
+			fmt.Sprintf("%s_%s", appOptions.ServiceName, name),
+			metric.WithDescription(description),
+		)
+
+		return counter
+	}
+
+	metrics := &sharedcontracts.CatalogsMetrics{
+		CreateProductGrpcRequests: newCounter(
+			"create_product_grpc_requests_total",
+			"The total number of create product grpc requests",
+		),
+		UpdateProductGrpcRequests: newCounter(
+			"update_product_grpc_requests_total",
+			"The total number of update product grpc requests",
+		),
+		DeleteProductGrpcRequests: newCounter(
+			"delete_product_grpc_requests_total",
+			"The total number of delete product grpc requests",
+		),
+		GetProductByIDGrpcRequests: newCounter(
+			"get_product_by_id_grpc_requests_total",
+			"The total number of get product by id grpc requests",
+		),
+		SearchProductGrpcRequests: newCounter(
+			"search_product_grpc_requests_total",
+			"The total number of search product grpc requests",
+		),
+		CreateProductRabbitMQMessages: newCounter(
+			"create_product_rabbitmq_messages_total",
+			"The total number of create product rabbirmq messages",
+		),
+		UpdateProductRabbitMQMessages: newCounter(
+			"update_product_rabbitmq_messages_total",
+			"The total number of update product rabbirmq messages",
+		),
+		DeleteProductRabbitMQMessages: newCounter(
+			"delete_product_rabbitmq_messages_total",
+			"The total number of delete product rabbirmq messages",
+		),
+		SuccessRabbitMQMessages: newCounter(
+			"search_product_rabbitmq_messages_total",
+			"The total number of success rabbitmq processed messages",
+		),
+		ErrorRabbitMQMessages: newCounter(
+			"error_rabbitmq_processed_messages_total",
+			"The total number of error rabbitmq processed messages",
+		),
+	}
+
 	if err != nil {
 		return nil, err
 	}
 
-	updateProductGrpcRequests, err := meter.Float64Counter(
-		fmt.Sprintf("%s_update_product_grpc_requests_total", appOptions.ServiceName),
-		api.WithDescription("The total number of update product grpc requests"),
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	deleteProductGrpcRequests, err := meter.Float64Counter(
-		fmt.Sprintf("%s_delete_product_grpc_requests_total", appOptions.ServiceName),
-		api.WithDescription("The total number of delete product grpc requests"),
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	getProductByIdGrpcRequests, err := meter.Float64Counter(
-		fmt.Sprintf("%s_get_product_by_id_grpc_requests_total", appOptions.ServiceName),
-		api.WithDescription("The total number of get product by id grpc requests"),
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	searchProductGrpcRequests, err := meter.Float64Counter(
-		fmt.Sprintf("%s_search_product_grpc_requests_total", appOptions.ServiceName),
-		api.WithDescription("The total number of search product grpc requests"),
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	createProductRabbitMQMessages, err := meter.Float64Counter(
-		fmt.Sprintf("%s_create_product_rabbitmq_messages_total", appOptions.ServiceName),
-		api.WithDescription("The total number of create product rabbirmq messages"),
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	updateProductRabbitMQMessages, err := meter.Float64Counter(
-		fmt.Sprintf("%s_update_product_rabbitmq_messages_total", appOptions.ServiceName),
-		api.WithDescription("The total number of update product rabbirmq messages"),
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	deleteProductRabbitMQMessages, err := meter.Float64Counter(
-		fmt.Sprintf("%s_delete_product_rabbitmq_messages_total", appOptions.ServiceName),
-		api.WithDescription("The total number of delete product rabbirmq messages"),
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	successRabbitMQMessages, err := meter.Float64Counter(
-		fmt.Sprintf("%s_search_product_rabbitmq_messages_total", appOptions.ServiceName),
-		api.WithDescription("The total number of success rabbitmq processed messages"),
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	errorRabbitMQMessages, err := meter.Float64Counter(
-		fmt.Sprintf("%s_error_rabbitmq_processed_messages_total", appOptions.ServiceName),
-		api.WithDescription("The total number of error rabbitmq processed messages"),
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	return &sharedcontracts.CatalogsMetrics{
-		CreateProductRabbitMQMessages: createProductRabbitMQMessages,
-		GetProductByIdGrpcRequests:    getProductByIdGrpcRequests,
-		CreateProductGrpcRequests:     createProductGrpcRequests,
-		DeleteProductRabbitMQMessages: deleteProductRabbitMQMessages,
-		DeleteProductGrpcRequests:     deleteProductGrpcRequests,
-		ErrorRabbitMQMessages:         errorRabbitMQMessages,
-		SearchProductGrpcRequests:     searchProductGrpcRequests,
-		SuccessRabbitMQMessages:       successRabbitMQMessages,
-		UpdateProductRabbitMQMessages: updateProductRabbitMQMessages,
-		UpdateProductGrpcRequests:     updateProductGrpcRequests,
-	}, nil
+	return metrics, nil
 }

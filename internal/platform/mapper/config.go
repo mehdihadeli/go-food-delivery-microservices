@@ -1,5 +1,5 @@
 package mapper
 
-type MapperConfig struct {
+type Config struct {
 	MapUnexportedFields bool
 }

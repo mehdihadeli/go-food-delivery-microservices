@@ -3,11 +3,10 @@ package types
 import (
 	"fmt"
 
+	"emperror.dev/errors"
 	defaultLogger "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger/defaultlogger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/rabbitmq/config"
 	errorUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/utils/errorutils"
-
-	"emperror.dev/errors"
 	"github.com/rabbitmq/amqp091-go"
 )
 
@@ -16,7 +15,6 @@ type internalConnection struct {
 	*amqp091.Connection
 	isConnected       bool
 	errConnectionChan chan error
-	errChannelChan    chan error
 	reconnectedChan   chan struct{}
 }
 
@@ -42,8 +40,7 @@ func NewRabbitMQConnection(cfg *config.RabbitmqOptions) (IConnection, error) {
 	c := &internalConnection{
 		cfg:               cfg,
 		errConnectionChan: make(chan error),
-		// errChannelChan:    make(chan error),
-		reconnectedChan: make(chan struct{}),
+		reconnectedChan:   make(chan struct{}),
 	}
 
 	err := c.connect()
@@ -75,7 +72,7 @@ func (c *internalConnection) ReconnectedChannel() chan struct{} {
 }
 
 func (c *internalConnection) ReConnect() error {
-	if c.Connection.IsClosed() == false {
+	if !c.IsClosed() {
 		return nil
 	}
 
@@ -88,11 +85,6 @@ func (c *internalConnection) Raw() *amqp091.Connection {
 
 func (c *internalConnection) Channel() (*amqp091.Channel, error) {
 	ch, err := c.Connection.Channel()
-	//notifyChannelClose := ch.NotifyClose(make(chan *amqp091.Error))
-	//go func() {
-	//	<-notifyChannelClose //Listen to notifyChannelClose
-	//	c.errChannelChan <- errors.New("Channel Closed")
-	//}()
 
 	return ch, err
 }
@@ -113,11 +105,13 @@ func (c *internalConnection) connect() error {
 	c.isConnected = true
 
 	// https://stackoverflow.com/questions/41991926/how-to-detect-dead-rabbitmq-connection
-	notifyClose := c.Connection.NotifyClose(make(chan *amqp091.Error))
+	notifyClose := c.NotifyClose(make(chan *amqp091.Error))
 
 	go func() {
 		defer errorUtils.HandlePanic()
+
 		chanErr := <-notifyClose // Listen to NotifyClose
+
 		c.isConnected = false
 		c.errConnectionChan <- errors.WrapIf(chanErr, "rabbitmq Connection Closed with an error.")
 	}()
@@ -127,25 +121,27 @@ func (c *internalConnection) connect() error {
 
 func (c *internalConnection) handleReconnecting() {
 	defer errorUtils.HandlePanic()
-	for {
-		select {
-		case err := <-c.errConnectionChan:
-			if err != nil {
-				defaultLogger.GetLogger().
-					Info("Rabbitmq Connection Reconnecting started")
-				err := c.connect()
-				if err != nil {
-					defaultLogger.GetLogger().
-						Error(fmt.Sprintf("Error in reconnecting, %s", err))
-					continue
-				}
 
-				defaultLogger.GetLogger().
-					Info("Rabbitmq Connection Reconnected")
-				c.isConnected = true
-				c.reconnectedChan <- struct{}{}
-				continue
-			}
+	for err := range c.errConnectionChan {
+		if err == nil {
+			continue
 		}
+
+		defaultLogger.GetLogger().
+			Info("Rabbitmq Connection Reconnecting started")
+
+		err := c.connect()
+		if err != nil {
+			defaultLogger.GetLogger().
+				Error(fmt.Sprintf("Error in reconnecting, %s", err))
+
+			continue
+		}
+
+		defaultLogger.GetLogger().
+			Info("Rabbitmq Connection Reconnected")
+
+		c.isConnected = true
+		c.reconnectedChan <- struct{}{}
 	}
 }

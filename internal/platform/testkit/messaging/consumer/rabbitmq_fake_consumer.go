@@ -2,7 +2,6 @@ package consumer
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/hypothesis"
@@ -14,15 +13,14 @@ type RabbitMQFakeTestConsumerHandler[T any] struct {
 }
 
 func NewRabbitMQFakeTestConsumerHandlerWithHypothesis[T any](
-	hypothesis hypothesis.Hypothesis[T],
+	hypo hypothesis.Hypothesis[T],
 ) *RabbitMQFakeTestConsumerHandler[T] {
 	return &RabbitMQFakeTestConsumerHandler[T]{
-		hypothesis: hypothesis,
+		hypothesis: hypo,
 	}
 }
 
 func NewRabbitMQFakeTestConsumerHandler[T any]() *RabbitMQFakeTestConsumerHandler[T] {
-	fmt.Println("NewRabbitMQFakeTestConsumerHandler created.")
 	return &RabbitMQFakeTestConsumerHandler[T]{}
 }
 
@@ -36,6 +34,7 @@ func (f *RabbitMQFakeTestConsumerHandler[T]) Handle(
 		if !ok {
 			f.hypothesis.Test(ctx, *new(T))
 		}
+
 		f.hypothesis.Test(ctx, m)
 	}
 

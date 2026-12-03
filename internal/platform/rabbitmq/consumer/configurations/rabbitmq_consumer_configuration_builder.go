@@ -9,7 +9,7 @@ import (
 
 type RabbitMQConsumerConfigurationBuilder interface {
 	WithHandlers(
-		consumerBuilderFunc messageConsumer.ConsumerHandlerConfigurationBuilderFunc,
+		consumerBuilderFunc messageConsumer.HandlerConfigurationBuilderFunc,
 	) RabbitMQConsumerConfigurationBuilder
 	WIthPipelines(
 		pipelineBuilderFunc pipeline.ConsumerPipelineConfigurationBuilderFunc,
@@ -20,7 +20,7 @@ type RabbitMQConsumerConfigurationBuilder interface {
 	WithNoWait(noWait bool) RabbitMQConsumerConfigurationBuilder
 	WithConcurrencyLimit(limit int) RabbitMQConsumerConfigurationBuilder
 	WithPrefetchCount(count int) RabbitMQConsumerConfigurationBuilder
-	WithConsumerId(consumerId string) RabbitMQConsumerConfigurationBuilder
+	WithConsumerID(consumerID string) RabbitMQConsumerConfigurationBuilder
 	WithQueueName(queueName string) RabbitMQConsumerConfigurationBuilder
 	WithDurable(durable bool) RabbitMQConsumerConfigurationBuilder
 	WithAutoDeleteQueue(autoDelete bool) RabbitMQConsumerConfigurationBuilder
@@ -39,7 +39,7 @@ type RabbitMQConsumerConfigurationBuilder interface {
 type rabbitMQConsumerConfigurationBuilder struct {
 	rabbitmqConsumerConfigurations *RabbitMQConsumerConfiguration
 	pipelinesBuilder               pipeline.ConsumerPipelineConfigurationBuilder
-	handlersBuilder                messageConsumer.ConsumerHandlerConfigurationBuilder
+	handlersBuilder                messageConsumer.HandlerConfigurationBuilder
 }
 
 func NewRabbitMQConsumerConfigurationBuilder(
@@ -57,18 +57,20 @@ func (b *rabbitMQConsumerConfigurationBuilder) WIthPipelines(
 	if pipelineBuilderFunc != nil {
 		pipelineBuilderFunc(builder)
 	}
+
 	b.pipelinesBuilder = builder
 
 	return b
 }
 
 func (b *rabbitMQConsumerConfigurationBuilder) WithHandlers(
-	consumerBuilderFunc messageConsumer.ConsumerHandlerConfigurationBuilderFunc,
+	consumerBuilderFunc messageConsumer.HandlerConfigurationBuilderFunc,
 ) RabbitMQConsumerConfigurationBuilder {
 	builder := messageConsumer.NewConsumerHandlersConfigurationBuilder()
 	if consumerBuilderFunc != nil {
 		consumerBuilderFunc(builder)
 	}
+
 	b.handlersBuilder = builder
 
 	return b
@@ -78,6 +80,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithExitOnError(
 	exitOnError bool,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.ExitOnError = exitOnError
+
 	return b
 }
 
@@ -85,6 +88,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithName(
 	name string,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.Name = name
+
 	return b
 }
 
@@ -92,6 +96,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithAutoAck(
 	ack bool,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.AutoAck = ack
+
 	return b
 }
 
@@ -99,6 +104,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithNoLocal(
 	noLocal bool,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.NoLocal = noLocal
+
 	return b
 }
 
@@ -106,6 +112,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithNoWait(
 	noWait bool,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.NoWait = noWait
+
 	return b
 }
 
@@ -113,6 +120,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithConcurrencyLimit(
 	limit int,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.ConcurrencyLimit = limit
+
 	return b
 }
 
@@ -120,13 +128,15 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithPrefetchCount(
 	count int,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.PrefetchCount = count
+
 	return b
 }
 
-func (b *rabbitMQConsumerConfigurationBuilder) WithConsumerId(
-	consumerId string,
+func (b *rabbitMQConsumerConfigurationBuilder) WithConsumerID(
+	consumerID string,
 ) RabbitMQConsumerConfigurationBuilder {
-	b.rabbitmqConsumerConfigurations.ConsumerId = consumerId
+	b.rabbitmqConsumerConfigurations.ConsumerID = consumerID
+
 	return b
 }
 
@@ -134,6 +144,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithQueueName(
 	queueName string,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.QueueOptions.Name = queueName
+
 	return b
 }
 
@@ -142,6 +153,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithDurable(
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.ExchangeOptions.Durable = durable
 	b.rabbitmqConsumerConfigurations.QueueOptions.Durable = durable
+
 	return b
 }
 
@@ -149,6 +161,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithAutoDeleteQueue(
 	autoDelete bool,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.QueueOptions.AutoDelete = autoDelete
+
 	return b
 }
 
@@ -156,6 +169,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithExclusiveQueue(
 	exclusive bool,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.QueueOptions.Exclusive = exclusive
+
 	return b
 }
 
@@ -163,6 +177,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithQueueArgs(
 	args map[string]any,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.QueueOptions.Args = args
+
 	return b
 }
 
@@ -170,6 +185,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithExchangeName(
 	exchangeName string,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.ExchangeOptions.Name = exchangeName
+
 	return b
 }
 
@@ -177,6 +193,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithAutoDeleteExchange(
 	autoDelete bool,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.ExchangeOptions.AutoDelete = autoDelete
+
 	return b
 }
 
@@ -184,6 +201,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithExchangeType(
 	exchangeType types.ExchangeType,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.ExchangeOptions.Type = exchangeType
+
 	return b
 }
 
@@ -191,6 +209,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithExchangeArgs(
 	args map[string]any,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.ExchangeOptions.Args = args
+
 	return b
 }
 
@@ -198,6 +217,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithRoutingKey(
 	routingKey string,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.BindingOptions.RoutingKey = routingKey
+
 	return b
 }
 
@@ -205,6 +225,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) WithBindingArgs(
 	args map[string]any,
 ) RabbitMQConsumerConfigurationBuilder {
 	b.rabbitmqConsumerConfigurations.BindingOptions.Args = args
+
 	return b
 }
 
@@ -212,6 +233,7 @@ func (b *rabbitMQConsumerConfigurationBuilder) Build() *RabbitMQConsumerConfigur
 	if b.pipelinesBuilder != nil {
 		b.rabbitmqConsumerConfigurations.Pipelines = b.pipelinesBuilder.Build().Pipelines
 	}
+
 	if b.handlersBuilder != nil {
 		b.rabbitmqConsumerConfigurations.Handlers = b.handlersBuilder.Build().Handlers
 	}

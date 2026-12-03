@@ -8,13 +8,15 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
-	"go.opentelemetry.io/otel/propagation"
 	semconv "go.opentelemetry.io/otel/semconv/v1.21.0"
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/stats"
 	"google.golang.org/grpc/status"
 )
+
+// grpcFullMethodParts is the number of segments in a "/package.Service/Method" full method name.
+const grpcFullMethodParts = 3
 
 // ref: https://github.com/bakins/otel-grpc-statshandler/blob/main/statshandler.go
 // https://github.com/open-telemetry/opentelemetry-go-contrib/blob/main/instrumentation/google.golang.org/grpc/otelgrpc/config.go
@@ -47,7 +49,6 @@ type gRPCContext struct {
 type handler struct {
 	tracer             trace.Tracer
 	meter              metric.Meter
-	propagator         propagation.TextMapPropagator
 	rpcDuration        metric.Int64Histogram
 	rpcRequestSize     metric.Int64Histogram
 	rpcResponseSize    metric.Int64Histogram
@@ -60,7 +61,7 @@ type handler struct {
 }
 
 func newHandler(spanKind trace.SpanKind, options []Option) (handler, error) {
-	c := defualtConfig
+	c := defaultConfig()
 
 	for _, o := range options {
 		o.apply(&c)
@@ -165,13 +166,16 @@ func (h *handler) tagRPC(
 ) context.Context {
 	ctx = extract(ctx, h.config.propagator)
 
-	var attributes []attribute.KeyValue
-	attributes = append(attributes, semconv.RPCSystemGRPC)
+	attributes := []attribute.KeyValue{semconv.RPCSystemGRPC}
 
 	parts := strings.Split(info.FullMethodName, "/")
-	if len(parts) == 3 {
-		attributes = append(attributes, semconv.RPCServiceKey.String(parts[1]))
-		attributes = append(attributes, semconv.RPCMethodKey.String(parts[2]))
+
+	if len(parts) == grpcFullMethodParts {
+		attributes = append(
+			attributes,
+			semconv.RPCServiceKey.String(parts[1]),
+			semconv.RPCMethodKey.String(parts[2]),
+		)
 	}
 
 	gctx := gRPCContext{attributes: attributes, startTime: time.Now()}
@@ -184,7 +188,11 @@ func (h *handler) tagRPC(
 
 func (h *handler) handleRPC(ctx context.Context, rs stats.RPCStats) {
 	_ = trace.SpanFromContext(ctx)
-	gctx, _ := ctx.Value(gRPCContextKey{}).(*gRPCContext)
+
+	var gctx *gRPCContext
+	if v, ok := ctx.Value(gRPCContextKey{}).(*gRPCContext); ok {
+		gctx = v
+	}
 
 	switch rs := rs.(type) {
 	case *stats.Begin:
@@ -202,44 +210,48 @@ func (h *handler) handleRPC(ctx context.Context, rs stats.RPCStats) {
 			h.rpcResponseSize.Record(ctx, int64(rs.Length), opt)
 		}
 	case *stats.End:
-		if rs.Error != nil {
-			s, _ := status.FromError(rs.Error)
-			gctx.attributes = append(gctx.attributes, statusCodeAttr(s.Code()))
-			opt := metric.WithAttributes(gctx.attributes...)
-
-			h.rpcTotalFailed.Add(ctx, 1, opt)
-		} else {
-			gctx.attributes = append(gctx.attributes, statusCodeAttr(codes.OK))
-			opt := metric.WithAttributes(gctx.attributes...)
-
-			h.rpcTotalSuccess.Add(ctx, 1, opt)
-		}
-
-		if gctx != nil {
-			duration := time.Since(gctx.startTime).Milliseconds()
-			opt := metric.WithAttributes(gctx.attributes...)
-
-			h.rpcDuration.Record(
-				ctx,
-				duration,
-				opt,
-			)
-
-			h.rpcRequestsPerRPC.Record(
-				ctx,
-				gctx.messagesReceived,
-				opt,
-			)
-
-			h.rpcResponsesPerRPC.Record(
-				ctx,
-				gctx.messagesSent,
-				opt,
-			)
-		}
+		h.handleRPCEnd(ctx, gctx, rs)
 
 	default:
 		return
+	}
+}
+
+func (h *handler) handleRPCEnd(ctx context.Context, gctx *gRPCContext, rs *stats.End) {
+	if rs.Error != nil {
+		s, _ := status.FromError(rs.Error)
+		gctx.attributes = append(gctx.attributes, statusCodeAttr(s.Code()))
+		opt := metric.WithAttributes(gctx.attributes...)
+
+		h.rpcTotalFailed.Add(ctx, 1, opt)
+	} else {
+		gctx.attributes = append(gctx.attributes, statusCodeAttr(codes.OK))
+		opt := metric.WithAttributes(gctx.attributes...)
+
+		h.rpcTotalSuccess.Add(ctx, 1, opt)
+	}
+
+	if gctx != nil {
+		duration := time.Since(gctx.startTime).Milliseconds()
+		opt := metric.WithAttributes(gctx.attributes...)
+
+		h.rpcDuration.Record(
+			ctx,
+			duration,
+			opt,
+		)
+
+		h.rpcRequestsPerRPC.Record(
+			ctx,
+			gctx.messagesReceived,
+			opt,
+		)
+
+		h.rpcResponsesPerRPC.Record(
+			ctx,
+			gctx.messagesSent,
+			opt,
+		)
 	}
 }
 
@@ -277,12 +289,12 @@ func (s *ServerHandler) TagRPC(
 	ctx context.Context,
 	info *stats.RPCTagInfo,
 ) context.Context {
-	return s.handler.tagRPC(ctx, info)
+	return s.tagRPC(ctx, info)
 }
 
 // HandleRPC processes the RPC stats.
 func (s *ServerHandler) HandleRPC(ctx context.Context, rs stats.RPCStats) {
-	s.handler.handleRPC(ctx, rs)
+	s.handleRPC(ctx, rs)
 }
 
 // TagConn can attach some information to the given context.
@@ -303,14 +315,14 @@ func (c *ClientHandler) TagRPC(
 	ctx context.Context,
 	info *stats.RPCTagInfo,
 ) context.Context {
-	return c.handler.tagRPC(ctx, info)
+	return c.tagRPC(ctx, info)
 }
 
 func (c *ClientHandler) HandleRPC(
 	ctx context.Context,
 	rpcStats stats.RPCStats,
 ) {
-	c.handler.handleRPC(ctx, rpcStats)
+	c.handleRPC(ctx, rpcStats)
 }
 
 func (c *ClientHandler) TagConn(

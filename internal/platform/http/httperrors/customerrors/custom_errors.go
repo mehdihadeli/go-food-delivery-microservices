@@ -2,11 +2,9 @@ package customErrors
 
 import (
 	"fmt"
-	"io"
-
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/contracts"
 
 	"emperror.dev/errors"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/contracts"
 )
 
 // https://klotzandrew.com/blog/error-handling-in-golang
@@ -71,22 +69,16 @@ func (e *customError) Unwrap() error {
 }
 
 func (e *customError) Format(s fmt.State, verb rune) {
-	switch verb {
-	case 'v':
-		if s.Flag('+') {
-			//%s	error messages separated by a colon and a space (": ")
-			//%q	double-quoted error messages separated by a colon and a space (": ")
-			//%v	one error message per line
-			//%+v	one error message per line and stack trace (if any)
+	// with the +v flag, the call-stack of the cause is printed
+	if verb == 'v' && s.Flag('+') {
+		fmt.Fprintf(s, "%+v", e.Cause())
 
-			// if we have a call-stacked error, +v shows callstack for this error
-			fmt.Fprintf(s, "%+v", e.Cause())
-			// io.WriteString(s, e.message)
-			return
-		}
-		fallthrough
-	case 's', 'q':
-		io.WriteString(s, e.Error())
+		return
+	}
+
+	switch verb {
+	case 'v', 's', 'q':
+		fmt.Fprint(s, e.Error())
 	}
 }
 
@@ -102,16 +94,45 @@ func GetCustomError(err error) CustomError {
 }
 
 func IsCustomError(err error) bool {
-	var customErr CustomError
+	return matchesErrorType[CustomError](err)
+}
 
-	_, ok := err.(CustomError)
-	if ok {
+// newWrappedCustomError wraps err under the category prefix. When err is nil, a plain error carrying the prefix is used.
+func newWrappedCustomError(err error, prefix string, code int, message string) CustomError {
+	var cause error
+	if err == nil {
+		// `NewPlain` doesn't add stack-trace at all
+		cause = errors.NewPlain(prefix)
+	} else {
+		// `WithMessage` doesn't add stack-trace at all
+		cause = errors.WithMessage(err, prefix)
+	}
+
+	// `WrapIf` add stack-trace if not added before
+	return NewCustomError(errors.WrapIf(cause, message), code, message)
+}
+
+// newKindedCustomError wraps a newly created CustomError into the concrete kind wrap builds.
+func newKindedCustomError[T any](wrap func(CustomError) T, err error, prefix string, code int, message string) T {
+	return wrap(newWrappedCustomError(err, prefix, code, message))
+}
+
+// matchesErrorType reports whether err is a T or wraps one.
+func matchesErrorType[T CustomError](err error) bool {
+	var target T
+
+	return errors.As(err, &target)
+}
+
+// matchesErrorTypeWithStatus reports whether err is directly a T, or wraps a T with the given status code.
+func matchesErrorTypeWithStatus[T CustomError](err error, code int) bool {
+	if _, ok := any(err).(T); ok {
 		return true
 	}
 
-	// us, ok := errors.Cause(err).(ConflictError)
-	if errors.As(err, &customErr) {
-		return true
+	var target T
+	if errors.As(err, &target) {
+		return target.Status() == code
 	}
 
 	return false

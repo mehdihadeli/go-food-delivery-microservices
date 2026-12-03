@@ -1,25 +1,26 @@
 package consumer
 
-type ConsumerHandlerConfigurationBuilderFunc func(ConsumerHandlerConfigurationBuilder)
+type HandlerConfigurationBuilderFunc func(HandlerConfigurationBuilder)
 
-type ConsumerHandlerConfigurationBuilder interface {
-	AddHandler(handler ConsumerHandler) ConsumerHandlerConfigurationBuilder
-	Build() *ConsumerHandlersConfiguration
+type HandlerConfigurationBuilder interface {
+	AddHandler(handler Handler) HandlerConfigurationBuilder
+	Build() *HandlersConfiguration
 }
 
 type consumerHandlerConfigurationBuilder struct {
-	consumerHandlersConfiguration *ConsumerHandlersConfiguration
+	consumerHandlersConfiguration *HandlersConfiguration
 }
 
-func NewConsumerHandlersConfigurationBuilder() ConsumerHandlerConfigurationBuilder {
-	return &consumerHandlerConfigurationBuilder{consumerHandlersConfiguration: &ConsumerHandlersConfiguration{}}
+func NewConsumerHandlersConfigurationBuilder() HandlerConfigurationBuilder {
+	return &consumerHandlerConfigurationBuilder{consumerHandlersConfiguration: &HandlersConfiguration{}}
 }
 
-func (c *consumerHandlerConfigurationBuilder) AddHandler(handler ConsumerHandler) ConsumerHandlerConfigurationBuilder {
+func (c *consumerHandlerConfigurationBuilder) AddHandler(handler Handler) HandlerConfigurationBuilder {
 	c.consumerHandlersConfiguration.Handlers = append(c.consumerHandlersConfiguration.Handlers, handler)
+
 	return c
 }
 
-func (c *consumerHandlerConfigurationBuilder) Build() *ConsumerHandlersConfiguration {
+func (c *consumerHandlerConfigurationBuilder) Build() *HandlersConfiguration {
 	return c.consumerHandlersConfiguration
 }

@@ -3,12 +3,11 @@ package deletingproductv1
 import (
 	"net/http"
 
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
-	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
-
 	"emperror.dev/errors"
 	"github.com/labstack/echo/v4"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/web/route"
+	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
+	productfxparams "github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogwriteservice/internal/products/fxparams"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
@@ -34,7 +33,7 @@ func (ep *deleteProductEndpoint) MapEndpoint() {
 // @Produce json
 // @Success 204
 // @Param id path string true "Product ID"
-// @Router /api/v1/products/{id} [delete]
+// @Router /api/v1/products/{id} [delete].
 func (ep *deleteProductEndpoint) handler() echo.HandlerFunc {
 	return func(c echo.Context) error {
 		ctx := c.Request().Context()
@@ -58,7 +57,6 @@ func (ep *deleteProductEndpoint) handler() echo.HandlerFunc {
 			ctx,
 			command,
 		)
-
 		if err != nil {
 			return errors.WithMessage(
 				err,

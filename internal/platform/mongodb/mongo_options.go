@@ -3,12 +3,9 @@ package mongodb
 import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/config/environment"
-	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"github.com/iancoleman/strcase"
 )
 
-type MongoDbOptions struct {
+type MongoOptions struct {
 	Host          string `mapstructure:"host"`
 	Port          int    `mapstructure:"port"`
 	User          string `mapstructure:"user"`
@@ -19,10 +16,10 @@ type MongoDbOptions struct {
 }
 
 func provideConfig(
-	environment environment.Environment,
-) (*MongoDbOptions, error) {
-	optionName := strcase.ToLowerCamel(
-		typeMapper.GetGenericTypeNameByT[MongoDbOptions](),
-	)
-	return config.BindConfigKey[*MongoDbOptions](optionName, environment)
+	env environment.Environment,
+) (*MongoOptions, error) {
+	// The config key is kept as "mongoDbOptions" so existing configuration files still bind.
+	optionName := "mongoDbOptions"
+
+	return config.BindConfigKey[*MongoOptions](optionName, env)
 }

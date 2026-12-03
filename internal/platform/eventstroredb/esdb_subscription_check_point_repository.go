@@ -6,13 +6,12 @@ import (
 	"io"
 	"time"
 
+	"emperror.dev/errors"
+	"github.com/EventStore/EventStore-Client-Go/esdb"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/events"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/es/contracts"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	typeMapper "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/reflection/typemapper"
-
-	"emperror.dev/errors"
-	"github.com/EventStore/EventStore-Client-Go/esdb"
 )
 
 type esdbSubscriptionCheckpointRepository struct {
@@ -23,28 +22,28 @@ type esdbSubscriptionCheckpointRepository struct {
 
 type CheckpointStored struct {
 	Position       uint64
-	SubscriptionId string
+	SubscriptionID string `json:"SubscriptionId"`
 	CheckpointAt   time.Time
 	*events.Event
 }
 
 func NewEsdbSubscriptionCheckpointRepository(
 	client *esdb.Client,
-	logger logger.Logger,
+	log logger.Logger,
 	esdbSerializer *EsdbSerializer,
 ) contracts.SubscriptionCheckpointRepository {
 	return &esdbSubscriptionCheckpointRepository{
 		client:        client,
-		log:           logger,
+		log:           log,
 		esdbSerilizer: esdbSerializer,
 	}
 }
 
 func (e *esdbSubscriptionCheckpointRepository) Load(
-	subscriptionId string,
 	ctx context.Context,
+	subscriptionID string,
 ) (uint64, error) {
-	streamName := getCheckpointStreamName(subscriptionId)
+	streamName := getCheckpointStreamName(subscriptionID)
 
 	stream, err := e.client.ReadStream(
 		ctx,
@@ -61,12 +60,15 @@ func (e *esdbSubscriptionCheckpointRepository) Load(
 	}
 
 	event, err := stream.Recv()
+
 	if errors.Is(err, esdb.ErrStreamNotFound) {
 		return 0, errors.WrapIf(err, "stream.Recv")
 	}
+
 	if errors.Is(err, io.EOF) {
 		return 0, nil
 	}
+
 	if err != nil {
 		return 0, errors.WrapIf(err, "stream.Recv")
 	}
@@ -87,17 +89,18 @@ func (e *esdbSubscriptionCheckpointRepository) Load(
 }
 
 func (e *esdbSubscriptionCheckpointRepository) Store(
-	subscriptionId string,
-	position uint64,
 	ctx context.Context,
+	subscriptionID string,
+	position uint64,
 ) error {
 	checkpoint := &CheckpointStored{
-		SubscriptionId: subscriptionId,
+		SubscriptionID: subscriptionID,
 		Position:       position,
 		CheckpointAt:   time.Now(),
 		Event:          events.NewEvent(typeMapper.GetTypeName(&CheckpointStored{})),
 	}
-	streamName := getCheckpointStreamName(subscriptionId)
+	streamName := getCheckpointStreamName(subscriptionID)
+
 	eventData, err := e.esdbSerilizer.SerializeObject(checkpoint, nil)
 	if err != nil {
 		return errors.WrapIf(err, "esdbSerilizer.Serialize")
@@ -143,6 +146,6 @@ func (e *esdbSubscriptionCheckpointRepository) Store(
 	return nil
 }
 
-func getCheckpointStreamName(subscriptionId string) string {
-	return fmt.Sprintf("$cehckpoint_stream_%s", subscriptionId)
+func getCheckpointStreamName(subscriptionID string) string {
+	return fmt.Sprintf("$cehckpoint_stream_%s", subscriptionID)
 }

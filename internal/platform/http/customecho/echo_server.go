@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/labstack/echo/v4"
+	"github.com/labstack/echo/v4/middleware"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/constants"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/customecho/config"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/customecho/contracts"
@@ -15,38 +17,35 @@ import (
 	oteltracing "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/customecho/middlewares/otel_tracing"
 	problemdetail "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/customecho/middlewares/problem_detail"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
-
-	"github.com/labstack/echo/v4"
-	"github.com/labstack/echo/v4/middleware"
 	"go.opentelemetry.io/otel/metric"
 )
 
-type echoHttpServer struct {
+type echoHTTPServer struct {
 	echo         *echo.Echo
-	config       *config.EchoHttpOptions
+	config       *config.EchoHTTPOptions
 	log          logger.Logger
 	meter        metric.Meter
 	routeBuilder *contracts.RouteBuilder
 }
 
-func NewEchoHttpServer(
-	config *config.EchoHttpOptions,
-	logger logger.Logger,
+func NewEchoHTTPServer(
+	cfg *config.EchoHTTPOptions,
+	appLogger logger.Logger,
 	meter metric.Meter,
-) contracts.EchoHttpServer {
+) contracts.EchoHTTPServer {
 	e := echo.New()
 	e.HideBanner = true
 
-	return &echoHttpServer{
+	return &echoHTTPServer{
 		echo:         e,
-		config:       config,
-		log:          logger,
+		config:       cfg,
+		log:          appLogger,
 		meter:        meter,
 		routeBuilder: contracts.NewRouteBuilder(e),
 	}
 }
 
-func (s *echoHttpServer) RunHttpServer(
+func (s *echoHTTPServer) RunHTTPServer(
 	configEcho ...func(echo *echo.Echo),
 ) error {
 	s.echo.Server.ReadTimeout = constants.ReadTimeout
@@ -64,32 +63,32 @@ func (s *echoHttpServer) RunHttpServer(
 	return s.echo.Start(s.config.Port)
 }
 
-func (s *echoHttpServer) Logger() logger.Logger {
+func (s *echoHTTPServer) Logger() logger.Logger {
 	return s.log
 }
 
-func (s *echoHttpServer) Cfg() *config.EchoHttpOptions {
+func (s *echoHTTPServer) Cfg() *config.EchoHTTPOptions {
 	return s.config
 }
 
-func (s *echoHttpServer) RouteBuilder() *contracts.RouteBuilder {
+func (s *echoHTTPServer) RouteBuilder() *contracts.RouteBuilder {
 	return s.routeBuilder
 }
 
-func (s *echoHttpServer) ConfigGroup(
+func (s *echoHTTPServer) ConfigGroup(
 	groupName string,
 	groupFunc func(group *echo.Group),
 ) {
 	groupFunc(s.echo.Group(groupName))
 }
 
-func (s *echoHttpServer) AddMiddlewares(middlewares ...echo.MiddlewareFunc) {
+func (s *echoHTTPServer) AddMiddlewares(middlewares ...echo.MiddlewareFunc) {
 	if len(middlewares) > 0 {
 		s.echo.Use(middlewares...)
 	}
 }
 
-func (s *echoHttpServer) GracefulShutdown(ctx context.Context) error {
+func (s *echoHTTPServer) GracefulShutdown(ctx context.Context) error {
 	err := s.echo.Shutdown(ctx)
 	if err != nil {
 		return err
@@ -98,7 +97,7 @@ func (s *echoHttpServer) GracefulShutdown(ctx context.Context) error {
 	return nil
 }
 
-func (s *echoHttpServer) SetupDefaultMiddlewares() {
+func (s *echoHTTPServer) SetupDefaultMiddlewares() {
 	skipper := func(c echo.Context) bool {
 		return strings.Contains(c.Request().URL.Path, "swagger") ||
 			strings.Contains(c.Request().URL.Path, "metrics") ||
@@ -124,7 +123,7 @@ func (s *echoHttpServer) SetupDefaultMiddlewares() {
 		),
 	)
 	s.echo.Use(
-		oteltracing.HttpTrace(
+		oteltracing.HTTPTrace(
 			oteltracing.WithSkipper(skipper),
 			oteltracing.WithServiceName(s.config.Name),
 		),
@@ -145,15 +144,15 @@ func (s *echoHttpServer) SetupDefaultMiddlewares() {
 	s.echo.Use(problemdetail.ProblemDetail(problemdetail.WithSkipper(skipper)))
 }
 
-func (s *echoHttpServer) ApplyVersioningFromHeader() {
+func (s *echoHTTPServer) ApplyVersioningFromHeader() {
 	s.echo.Pre(apiVersion)
 }
 
-func (s *echoHttpServer) GetEchoInstance() *echo.Echo {
+func (s *echoHTTPServer) GetEchoInstance() *echo.Echo {
 	return s.echo
 }
 
-// APIVersion Header Based Versioning
+// APIVersion Header Based Versioning.
 func apiVersion(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		req := c.Request()

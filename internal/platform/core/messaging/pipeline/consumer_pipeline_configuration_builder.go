@@ -19,6 +19,7 @@ func (c *consumerPipelineConfigurationBuilder) AddPipeline(
 	pipeline ConsumerPipeline,
 ) ConsumerPipelineConfigurationBuilder {
 	c.pipelineConfigurations.Pipelines = append(c.pipelineConfigurations.Pipelines, pipeline)
+
 	return c
 }
 

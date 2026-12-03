@@ -13,7 +13,7 @@ type RabbitMQContainerOptions struct {
 	VirtualHost string
 	Ports       []string
 	HostPort    int
-	HttpPort    int
+	HTTPPort    int
 	UserName    string
 	Password    string
 	ImageName   string
@@ -31,8 +31,8 @@ func (h *RabbitMQContainerOptions) AmqpEndPoint() string {
 	)
 }
 
-func (h *RabbitMQContainerOptions) HttpEndPoint() string {
-	return fmt.Sprintf("http://%s:%d", h.Host, h.HttpPort)
+func (h *RabbitMQContainerOptions) HTTPEndPoint() string {
+	return fmt.Sprintf("http://%s:%d", h.Host, h.HTTPPort)
 }
 
 type RabbitMQContainer interface {

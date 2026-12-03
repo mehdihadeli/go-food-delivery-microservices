@@ -8,8 +8,8 @@ type FxErrorHandler struct {
 	logger logger.Logger
 }
 
-func NewFxErrorHandler(logger logger.Logger) *FxErrorHandler {
-	return &FxErrorHandler{logger: logger}
+func NewFxErrorHandler(log logger.Logger) *FxErrorHandler {
+	return &FxErrorHandler{logger: log}
 }
 
 func (h *FxErrorHandler) HandleError(e error) {

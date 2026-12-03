@@ -11,10 +11,9 @@ import (
 	"emperror.dev/errors"
 	"github.com/Masterminds/squirrel"
 	"github.com/doug-martin/goqu/v9"
+	_ "github.com/jackc/pgx/v4/stdlib" // load pgx driver for PostgreSQL
 	"github.com/jmoiron/sqlx"
 	"github.com/uptrace/bun/driver/pgdriver"
-
-	_ "github.com/jackc/pgx/v4/stdlib" // load pgx driver for PostgreSQL
 )
 
 type Sqlx struct {
@@ -22,23 +21,23 @@ type Sqlx struct {
 	DB              *sql.DB
 	SquirrelBuilder squirrel.StatementBuilderType
 	GoquBuilder     *goqu.SelectDataset
-	config          *PostgresSqlxOptions
+	config          *SqlxOptions
 }
 
 // NewSqlxConn creates a database connection with appropriate pool configuration
 // and runs migration to prepare database.
 //
 // Migration will be omitted if appropriate config parameter set.
-func NewSqlxConn(cfg *PostgresSqlxOptions) (*Sqlx, error) {
+func NewSqlxConn(cfg *SqlxOptions) (*Sqlx, error) {
 	// Define database connection settings.
-	maxConn, _ := strconv.Atoi(os.Getenv("DB_MAX_CONNECTIONS"))
-	maxIdleConn, _ := strconv.Atoi(os.Getenv("DB_MAX_IDLE_CONNECTIONS"))
-	maxLifetimeConn, _ := strconv.Atoi(os.Getenv("DB_MAX_LIFETIME_CONNECTIONS"))
+	maxConn := envInt("DB_MAX_CONNECTIONS")
+	maxIdleConn := envInt("DB_MAX_IDLE_CONNECTIONS")
+	maxLifetimeConn := envInt("DB_MAX_LIFETIME_CONNECTIONS")
 
 	var dataSourceName string
 
 	if cfg.DBName == "" {
-		return nil, errors.New("DBName is required in the config.")
+		return nil, errors.New("dbName is required in the config")
 	}
 
 	err := createDB(cfg)
@@ -62,13 +61,14 @@ func NewSqlxConn(cfg *PostgresSqlxOptions) (*Sqlx, error) {
 
 	// stdlib package doesn't have a compat layer for pgxpool
 	// so had to use standard sql api for pool configuration.
-	db.SetMaxOpenConns(maxConn)                           // the defaultLogger is 0 (unlimited)
-	db.SetMaxIdleConns(maxIdleConn)                       // defaultMaxIdleConns = 2
+	db.SetMaxOpenConns(maxConn)
+	db.SetMaxIdleConns(maxIdleConn)
 	db.SetConnMaxLifetime(time.Duration(maxLifetimeConn)) // 0, connections are reused forever
 
 	// Try to ping database.
-	if err := db.Ping(); err != nil {
+	if err := db.PingContext(context.Background()); err != nil {
 		defer db.Close() // close database connection
+
 		return nil, fmt.Errorf("error, not sent ping to database, %w", err)
 	}
 
@@ -81,7 +81,7 @@ func NewSqlxConn(cfg *PostgresSqlxOptions) (*Sqlx, error) {
 	database := dialect.DB(db)
 	goquBuilder := database.From()
 
-	sqlx := &Sqlx{
+	sqlxClient := &Sqlx{
 		DB:              db.DB,
 		SqlxDB:          db,
 		SquirrelBuilder: squirrelBuilder,
@@ -89,10 +89,20 @@ func NewSqlxConn(cfg *PostgresSqlxOptions) (*Sqlx, error) {
 		config:          cfg,
 	}
 
-	return sqlx, nil
+	return sqlxClient, nil
 }
 
-func createDB(cfg *PostgresSqlxOptions) error {
+// envInt returns the integer value of an environment variable, or 0 when it is missing or invalid.
+func envInt(key string) int {
+	n, err := strconv.Atoi(os.Getenv(key))
+	if err != nil {
+		return 0
+	}
+
+	return n
+}
+
+func createDB(cfg *SqlxOptions) error {
 	// we should choose a default database in the connection, but because we don't have a database yet we specify postgres default database 'postgres'
 	datasource := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=disable",
 		cfg.User,
@@ -105,12 +115,15 @@ func createDB(cfg *PostgresSqlxOptions) error {
 	sqldb := sql.OpenDB(pgdriver.NewConnector(pgdriver.WithDSN(datasource)))
 
 	var exists int
-	rows, err := sqldb.Query(
+
+	rows, err := sqldb.QueryContext(
+		context.Background(),
 		fmt.Sprintf("SELECT 1 FROM  pg_catalog.pg_database WHERE datname='%s'", cfg.DBName),
 	)
 	if err != nil {
 		return err
 	}
+	defer rows.Close()
 
 	if rows.Next() {
 		err = rows.Scan(&exists)
@@ -119,11 +132,15 @@ func createDB(cfg *PostgresSqlxOptions) error {
 		}
 	}
 
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
 	if exists == 1 {
 		return nil
 	}
 
-	_, err = sqldb.Exec(fmt.Sprintf("CREATE DATABASE %s", cfg.DBName))
+	_, err = sqldb.ExecContext(context.Background(), fmt.Sprintf("CREATE DATABASE %s", cfg.DBName))
 	if err != nil {
 		return err
 	}
@@ -150,8 +167,9 @@ func (db *Sqlx) ExecTx(ctx context.Context, fn func(*Sqlx) error) error {
 	err = fn(db)
 	if err != nil {
 		if rbErr := tx.Rollback(); rbErr != nil {
-			return fmt.Errorf("tx err: %v, rb err: %v", err, rbErr)
+			return fmt.Errorf("tx err: %w, rb err: %w", err, rbErr)
 		}
+
 		return err
 	}
 

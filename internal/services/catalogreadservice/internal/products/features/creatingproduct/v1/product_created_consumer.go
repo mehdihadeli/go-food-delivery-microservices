@@ -3,16 +3,15 @@ package creatingproductv1
 import (
 	"context"
 	"fmt"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 
+	"emperror.dev/errors"
+	"github.com/go-playground/validator"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/consumer"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
 	customErrors "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/http/httperrors/customerrors"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/logger"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/otel/tracing"
-
-	"emperror.dev/errors"
-	"github.com/go-playground/validator"
 	"github.com/mehdihadeli/go-mediatr"
 )
 
@@ -23,13 +22,13 @@ type productCreatedConsumer struct {
 }
 
 func NewProductCreatedConsumer(
-	logger logger.Logger,
-	validator *validator.Validate,
+	log logger.Logger,
+	validate *validator.Validate,
 	tracer tracing.AppTracer,
-) consumer.ConsumerHandler {
+) consumer.Handler {
 	return &productCreatedConsumer{
-		logger:    logger,
-		validator: validator,
+		logger:    log,
+		validator: validate,
 		tracer:    tracer,
 	}
 }
@@ -44,7 +43,7 @@ func (c *productCreatedConsumer) Handle(
 	}
 
 	command, err := NewCreateProduct(
-		product.ProductId,
+		product.ProductID,
 		product.Name,
 		product.Description,
 		product.Price,
@@ -58,6 +57,7 @@ func (c *productCreatedConsumer) Handle(
 
 		return validationErr
 	}
+
 	_, err = mediatr.Send[*CreateProduct, *CreateProductResponseDto](
 		ctx,
 		command,
@@ -67,10 +67,11 @@ func (c *productCreatedConsumer) Handle(
 			err,
 			fmt.Sprintf(
 				"error in sending CreateProduct with id: {%s}",
-				command.ProductId,
+				command.ProductID,
 			),
 		)
 	}
+
 	c.logger.Info("Product consumer handled.")
 
 	return err

@@ -15,7 +15,7 @@ type person struct {
 	Age  int
 }
 
-var currentSerializer = NewDefaultJsonSerializer()
+var currentSerializer = NewDefaultJSONSerializer()
 
 func Test_Deserialize_Unstructured_Data_Into_Empty_Interface(t *testing.T) {
 	// https://www.sohamkamani.com/golang/json/#decoding-json-to-maps---unstructured-data
@@ -157,8 +157,6 @@ func Test_Deserialize_Structured_Data_Pointer(t *testing.T) {
 }
 
 func Test_Decode_To_Map(t *testing.T) {
-	var jsonMap map[string]interface{}
-
 	serializedObj := person{Name: "John", Age: 30}
 	marshal, err := currentSerializer.Marshal(serializedObj)
 	if err != nil {
@@ -167,7 +165,7 @@ func Test_Decode_To_Map(t *testing.T) {
 
 	// https://pkg.go.dev/encoding/json#Unmarshal
 	// To unmarshal a JSON object into a map, Unmarshal first establishes a map to use. If the map is nil, Unmarshal allocates a new map. Otherwise Unmarshal reuses the existing map, keeping existing entries. Unmarshal then stores key-value pairs from the JSON object into the map.
-	err = currentSerializer.UnmarshalToMap(marshal, &jsonMap)
+	jsonMap, err := currentSerializer.UnmarshalToMap(marshal)
 	if err != nil {
 		panic(err)
 	}

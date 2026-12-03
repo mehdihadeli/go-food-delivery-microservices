@@ -12,8 +12,13 @@ import (
 
 // ref: https://github.com/ulule/limiter-examples/blob/master/echo/main.go
 
+const (
+	successKey = "success"
+	messageKey = "message"
+)
+
 func IPRateLimit(opts ...Option) echo.MiddlewareFunc {
-	config := defualtConfig
+	config := defaultConfig()
 
 	for _, opt := range opts {
 		opt.apply(&config)
@@ -36,6 +41,7 @@ func IPRateLimit(opts ...Option) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) (err error) {
 			ip := c.RealIP()
+
 			limiterCtx, err := ipRateLimiter.Get(c.Request().Context(), ip)
 			if err != nil {
 				log.Printf(
@@ -46,8 +52,8 @@ func IPRateLimit(opts ...Option) echo.MiddlewareFunc {
 				)
 
 				return c.JSON(http.StatusInternalServerError, echo.Map{
-					"success": false,
-					"message": err,
+					successKey: false,
+					messageKey: err,
 				})
 			}
 
@@ -67,12 +73,11 @@ func IPRateLimit(opts ...Option) echo.MiddlewareFunc {
 				)
 
 				return c.JSON(http.StatusTooManyRequests, echo.Map{
-					"success": false,
-					"message": "Too Many Requests on " + c.Request().URL.String(),
+					successKey: false,
+					messageKey: "Too Many Requests on " + c.Request().URL.String(),
 				})
 			}
 
-			// log.Printf("%s request continue", c.RealIP())
 			return next(c)
 		}
 	}

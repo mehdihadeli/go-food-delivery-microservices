@@ -16,13 +16,13 @@ import (
 // HTTPMetrics is a middleware for adding  otel metrics for a given request
 // If recorder config is nil, the middleware will use a recorder with default configuration.
 func HTTPMetrics(opts ...Option) echo.MiddlewareFunc {
-	config := defualtConfig
+	config := defaultConfig()
 
 	for _, opt := range opts {
 		opt.apply(&config)
 	}
 
-	httpMetricsRecorder := NewHTTPMetricsRecorder(config)
+	httpMetricsRecorder := NewHTTPMetricsRecorder(&config)
 
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) (err error) {

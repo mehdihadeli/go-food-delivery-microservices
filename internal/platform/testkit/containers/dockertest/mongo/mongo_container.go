@@ -9,9 +9,13 @@ import (
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/mongodb"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/containers/contracts"
-
 	"github.com/ory/dockertest/v3"
 	"github.com/ory/dockertest/v3/docker"
+)
+
+const (
+	mongoDockerTestCredential = "dockertest"
+	mongoExpireSeconds        = 120
 )
 
 type mongoDockerTest struct {
@@ -25,8 +29,8 @@ func NewMongoDockerTest() contracts.MongoContainer {
 			Database:  "test_db",
 			Port:      "27017",
 			Host:      "localhost",
-			UserName:  "dockertest",
-			Password:  "dockertest",
+			UserName:  mongoDockerTestCredential,
+			Password:  mongoDockerTestCredential,
 			Tag:       "latest",
 			ImageName: "mongo",
 			Name:      "mongo-dockertest",
@@ -38,7 +42,9 @@ func (g *mongoDockerTest) PopulateContainerOptions(
 	ctx context.Context,
 	t *testing.T,
 	options ...*contracts.MongoContainerOptions,
-) (*mongodb.MongoDbOptions, error) {
+) (*mongodb.MongoOptions, error) {
+	t.Helper()
+
 	pool, err := dockertest.NewPool("")
 	if err != nil {
 		log.Fatalf("Could not connect to docker: %s", err)
@@ -61,29 +67,31 @@ func (g *mongoDockerTest) PopulateContainerOptions(
 		log.Fatalf("Could not start resource (Mongo Container): %s", err)
 	}
 
-	resource.Expire(
-		120,
-	) // Tell docker to hard kill the container in 120 seconds exponential backoff-retry, because the application_exceptions in the container might not be ready to accept connections yet
-
 	g.resource = resource
-	port, _ := strconv.Atoi(
-		resource.GetPort(fmt.Sprintf("%s/tcp", g.defaultOptions.Port)),
-	)
-	g.defaultOptions.HostPort = port
 
 	t.Cleanup(func() { _ = resource.Close() })
 
+	// Tell docker to hard kill the container in 120 seconds exponential backoff-retry, because the application_exceptions in the container might not be ready to accept connections yet
+	if err := resource.Expire(mongoExpireSeconds); err != nil {
+		return nil, err
+	}
+
+	port, err := strconv.Atoi(
+		resource.GetPort(fmt.Sprintf("%s/tcp", g.defaultOptions.Port)),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	g.defaultOptions.HostPort = port
+
 	go func() {
-		for {
-			select {
-			case <-ctx.Done():
-				_ = resource.Close()
-				return
-			}
-		}
+		<-ctx.Done()
+
+		_ = resource.Close()
 	}()
 
-	mongoOptions := &mongodb.MongoDbOptions{
+	mongoOptions := &mongodb.MongoOptions{
 		User:     g.defaultOptions.UserName,
 		Password: g.defaultOptions.Password,
 		UseAuth:  false,
@@ -95,33 +103,41 @@ func (g *mongoDockerTest) PopulateContainerOptions(
 	return mongoOptions, nil
 }
 
-func (g *mongoDockerTest) Cleanup(ctx context.Context) error {
+func (g *mongoDockerTest) Cleanup(_ context.Context) error {
 	return g.resource.Close()
+}
+
+func (g *mongoDockerTest) applyOptionOverrides(option *contracts.MongoContainerOptions) {
+	if option.ImageName != "" {
+		g.defaultOptions.ImageName = option.ImageName
+	}
+
+	if option.Host != "" {
+		g.defaultOptions.Host = option.Host
+	}
+
+	if option.Port != "" {
+		g.defaultOptions.Port = option.Port
+	}
+
+	if option.UserName != "" {
+		g.defaultOptions.UserName = option.UserName
+	}
+
+	if option.Password != "" {
+		g.defaultOptions.Password = option.Password
+	}
+
+	if option.Tag != "" {
+		g.defaultOptions.Tag = option.Tag
+	}
 }
 
 func (g *mongoDockerTest) getRunOptions(
 	opts ...*contracts.MongoContainerOptions,
 ) *dockertest.RunOptions {
 	if len(opts) > 0 && opts[0] != nil {
-		option := opts[0]
-		if option.ImageName != "" {
-			g.defaultOptions.ImageName = option.ImageName
-		}
-		if option.Host != "" {
-			g.defaultOptions.Host = option.Host
-		}
-		if option.Port != "" {
-			g.defaultOptions.Port = option.Port
-		}
-		if option.UserName != "" {
-			g.defaultOptions.UserName = option.UserName
-		}
-		if option.Password != "" {
-			g.defaultOptions.Password = option.Password
-		}
-		if option.Tag != "" {
-			g.defaultOptions.Tag = option.Tag
-		}
+		g.applyOptionOverrides(opts[0])
 	}
 
 	runOptions := &dockertest.RunOptions{

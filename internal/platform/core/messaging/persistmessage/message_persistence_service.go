@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
-
 	uuid "github.com/satori/go.uuid"
 )
 
@@ -21,21 +20,21 @@ type MessagePersistenceService interface {
 		ctx context.Context,
 		predicate func(*StoreMessage) bool,
 	) ([]*StoreMessage, error)
-	GetById(ctx context.Context, id uuid.UUID) (*StoreMessage, error)
+	GetByID(ctx context.Context, id uuid.UUID) (*StoreMessage, error)
 	Remove(ctx context.Context, storeMessage *StoreMessage) (bool, error)
 	CleanupMessages(ctx context.Context) error
-	Process(messageID string, ctx context.Context) error
+	Process(ctx context.Context, messageID string) error
 	ProcessAll(ctx context.Context) error
 	AddPublishMessage(
-		messageEnvelope types.MessageEnvelope,
 		ctx context.Context,
+		messageEnvelope types.MessageEnvelope,
 	) error
 	AddReceivedMessage(
-		messageEnvelope types.MessageEnvelope,
 		ctx context.Context,
+		messageEnvelope types.MessageEnvelope,
 	) error
-	//AddInternalMessage(
+	// AddInternalMessage(
 	//	internalCommand InternalMessage,
 	//	ctx context.Context,
-	//) error
+	// ) error
 }

@@ -7,8 +7,8 @@ import (
 )
 
 type MessageConsumeContext interface {
-	MessageId() string
-	CorrelationId() string
+	MessageID() string
+	CorrelationID() string
 	MessageType() string
 	Created() time.Time
 	ContentType() string
@@ -21,10 +21,10 @@ type messageConsumeContext struct {
 	metadata      metadata.Metadata
 	contentType   string
 	messageType   string
-	messageId     string
+	messageID     string
 	created       time.Time
 	tag           uint64
-	correlationId string
+	correlationID string
 	message       IMessage
 }
 
@@ -35,18 +35,18 @@ func NewMessageConsumeContext(
 	messageType string,
 	created time.Time,
 	deliveryTag uint64,
-	messageId string,
-	correlationId string,
+	messageID string,
+	correlationID string,
 ) MessageConsumeContext {
 	return &messageConsumeContext{
 		message:       message,
 		metadata:      meta,
 		contentType:   contentType,
-		messageId:     messageId,
+		messageID:     messageID,
 		tag:           deliveryTag,
 		created:       created,
 		messageType:   messageType,
-		correlationId: correlationId,
+		correlationID: correlationID,
 	}
 }
 
@@ -54,12 +54,12 @@ func (m *messageConsumeContext) Message() IMessage {
 	return m.message
 }
 
-func (m *messageConsumeContext) MessageId() string {
-	return m.messageId
+func (m *messageConsumeContext) MessageID() string {
+	return m.messageID
 }
 
-func (m *messageConsumeContext) CorrelationId() string {
-	return m.correlationId
+func (m *messageConsumeContext) CorrelationID() string {
+	return m.correlationID
 }
 
 func (m *messageConsumeContext) MessageType() string {

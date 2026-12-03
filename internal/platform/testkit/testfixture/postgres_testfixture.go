@@ -2,6 +2,7 @@ package testfixture
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"runtime"
@@ -9,12 +10,17 @@ import (
 	"github.com/go-testfixtures/testfixtures/v3"
 )
 
+var errCallerPathNotFound = errors.New("failed to determine the caller path")
+
 func RunPostgresFixture(db *sql.DB, fixturePaths []string, data map[string]interface{}) error {
 	// determine the project's root path
-	_, callerPath, _, _ := runtime.Caller(1) // nolint:dogsled
+	_, callerPath, _, ok := runtime.Caller(1)
+	if !ok {
+		return errCallerPathNotFound
+	}
 
 	// Root folder of this project
-	rootPath := filepath.Join(filepath.Dir(callerPath), "../../../..")
+	rootPath := filepath.Join(filepath.Dir(callerPath), "..", "..", "..", "..")
 
 	// assemble a list of fixtures paths to be loaded
 	for i := range fixturePaths {

@@ -17,8 +17,8 @@ type ProductRepository interface {
 		searchText string,
 		listQuery *utils.ListQuery,
 	) (*utils.ListResult[*productmodels.Product], error)
-	GetProductById(ctx context.Context, uuid string) (*productmodels.Product, error)
-	GetProductByProductId(ctx context.Context, uuid string) (*productmodels.Product, error)
+	GetProductByID(ctx context.Context, uuid string) (*productmodels.Product, error)
+	GetProductByProductID(ctx context.Context, uuid string) (*productmodels.Product, error)
 	CreateProduct(ctx context.Context, product *productmodels.Product) (*productmodels.Product, error)
 	UpdateProduct(ctx context.Context, product *productmodels.Product) (*productmodels.Product, error)
 	DeleteProductByID(ctx context.Context, uuid string) error

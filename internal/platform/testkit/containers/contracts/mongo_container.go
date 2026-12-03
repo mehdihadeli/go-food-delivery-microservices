@@ -24,6 +24,6 @@ type MongoContainer interface {
 		ctx context.Context,
 		t *testing.T,
 		options ...*MongoContainerOptions,
-	) (*mongodb.MongoDbOptions, error)
+	) (*mongodb.MongoOptions, error)
 	Cleanup(ctx context.Context) error
 }

@@ -5,19 +5,17 @@ package updatingproductevents
 
 import (
 	"context"
-	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	"testing"
 	"time"
 
+	"github.com/brianvoe/gofakeit/v6"
+	"github.com/mehdihadeli/go-food-delivery-microservices/internal/contracts/productsv1"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/core/messaging/types"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/messaging"
 	testUtils "github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/testkit/utils"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/products/productmodels"
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/services/catalogreadservice/internal/shared/testfixtures/integrationfixtures"
-
-	"github.com/brianvoe/gofakeit/v6"
 	uuid "github.com/satori/go.uuid"
-
 	. "github.com/smartystreets/goconvey/convey"
 )
 
@@ -46,7 +44,7 @@ func TestProductUpdatedConsumer(t *testing.T) {
 
 			fakeUpdateProduct := &productsv1.ProductUpdatedV1{
 				Message:     types.NewMessage(uuid.NewV4().String()),
-				ProductId:   integrationTestSharedFixture.Items[0].ProductId,
+				ProductID:   integrationTestSharedFixture.Items[0].ProductID,
 				Name:        gofakeit.Name(),
 				Price:       gofakeit.Price(100, 1000),
 				Description: gofakeit.EmojiDescription(),
@@ -81,7 +79,7 @@ func TestProductUpdatedConsumer(t *testing.T) {
 			func() {
 				fakeUpdateProduct := &productsv1.ProductUpdatedV1{
 					Message:     types.NewMessage(uuid.NewV4().String()),
-					ProductId:   integrationTestSharedFixture.Items[0].ProductId,
+					ProductID:   integrationTestSharedFixture.Items[0].ProductID,
 					Name:        gofakeit.Name(),
 					Price:       gofakeit.Price(100, 1000),
 					Description: gofakeit.EmojiDescription(),
@@ -104,7 +102,7 @@ func TestProductUpdatedConsumer(t *testing.T) {
 								Message: types.NewMessage(
 									uuid.NewV4().String(),
 								),
-								ProductId:   integrationTestSharedFixture.Items[0].ProductId,
+								ProductID:   integrationTestSharedFixture.Items[0].ProductID,
 								Name:        gofakeit.Name(),
 								Description: gofakeit.AdjectiveDescriptive(),
 								Price:       gofakeit.Price(150, 6000),
@@ -121,9 +119,9 @@ func TestProductUpdatedConsumer(t *testing.T) {
 							var product *productmodels.Product
 
 							err = testUtils.WaitUntilConditionMet(func() bool {
-								product, err = integrationTestSharedFixture.ProductRepository.GetProductByProductId(
+								product, err = integrationTestSharedFixture.ProductRepository.GetProductByProductID(
 									ctx,
-									integrationTestSharedFixture.Items[0].ProductId,
+									integrationTestSharedFixture.Items[0].ProductID,
 								)
 
 								return product != nil &&
@@ -133,9 +131,9 @@ func TestProductUpdatedConsumer(t *testing.T) {
 							So(err, ShouldBeNil)
 							So(product, ShouldNotBeNil)
 							So(
-								productUpdated.ProductId,
+								productUpdated.ProductID,
 								ShouldEqual,
-								product.ProductId,
+								product.ProductID,
 							)
 						},
 					)

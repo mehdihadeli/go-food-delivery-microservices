@@ -7,7 +7,7 @@ import (
 	"github.com/mehdihadeli/go-food-delivery-microservices/internal/platform/constants"
 )
 
-func NewValidationProblemDetail(detail string, stackTrace string) ProblemDetailErr {
+func NewValidationProblemDetail(detail, stackTrace string) ProblemDetailErr {
 	validationError := &problemDetail{
 		Title:      constants.ErrBadRequestTitle,
 		Detail:     detail,
@@ -20,7 +20,7 @@ func NewValidationProblemDetail(detail string, stackTrace string) ProblemDetailE
 	return validationError
 }
 
-func NewConflictProblemDetail(detail string, stackTrace string) ProblemDetailErr {
+func NewConflictProblemDetail(detail, stackTrace string) ProblemDetailErr {
 	return &problemDetail{
 		Title:      constants.ErrConflictTitle,
 		Detail:     detail,
@@ -31,7 +31,7 @@ func NewConflictProblemDetail(detail string, stackTrace string) ProblemDetailErr
 	}
 }
 
-func NewBadRequestProblemDetail(detail string, stackTrace string) ProblemDetailErr {
+func NewBadRequestProblemDetail(detail, stackTrace string) ProblemDetailErr {
 	return &problemDetail{
 		Title:      constants.ErrBadRequestTitle,
 		Detail:     detail,
@@ -42,7 +42,7 @@ func NewBadRequestProblemDetail(detail string, stackTrace string) ProblemDetailE
 	}
 }
 
-func NewNotFoundErrorProblemDetail(detail string, stackTrace string) ProblemDetailErr {
+func NewNotFoundErrorProblemDetail(detail, stackTrace string) ProblemDetailErr {
 	return &problemDetail{
 		Title:      constants.ErrNotFoundTitle,
 		Detail:     detail,
@@ -53,7 +53,7 @@ func NewNotFoundErrorProblemDetail(detail string, stackTrace string) ProblemDeta
 	}
 }
 
-func NewUnAuthorizedErrorProblemDetail(detail string, stackTrace string) ProblemDetailErr {
+func NewUnAuthorizedErrorProblemDetail(detail, stackTrace string) ProblemDetailErr {
 	return &problemDetail{
 		Title:      constants.ErrUnauthorizedTitle,
 		Detail:     detail,
@@ -64,7 +64,7 @@ func NewUnAuthorizedErrorProblemDetail(detail string, stackTrace string) Problem
 	}
 }
 
-func NewForbiddenProblemDetail(detail string, stackTrace string) ProblemDetailErr {
+func NewForbiddenProblemDetail(detail, stackTrace string) ProblemDetailErr {
 	return &problemDetail{
 		Title:      constants.ErrForbiddenTitle,
 		Detail:     detail,
@@ -75,7 +75,7 @@ func NewForbiddenProblemDetail(detail string, stackTrace string) ProblemDetailEr
 	}
 }
 
-func NewInternalServerProblemDetail(detail string, stackTrace string) ProblemDetailErr {
+func NewInternalServerProblemDetail(detail, stackTrace string) ProblemDetailErr {
 	return &problemDetail{
 		Title:      constants.ErrInternalServerErrorTitle,
 		Detail:     detail,
@@ -86,7 +86,7 @@ func NewInternalServerProblemDetail(detail string, stackTrace string) ProblemDet
 	}
 }
 
-func NewDomainProblemDetail(status int, detail string, stackTrace string) ProblemDetailErr {
+func NewDomainProblemDetail(status int, detail, stackTrace string) ProblemDetailErr {
 	return &problemDetail{
 		Title:      constants.ErrDomainTitle,
 		Detail:     detail,
@@ -97,7 +97,7 @@ func NewDomainProblemDetail(status int, detail string, stackTrace string) Proble
 	}
 }
 
-func NewApplicationProblemDetail(status int, detail string, stackTrace string) ProblemDetailErr {
+func NewApplicationProblemDetail(status int, detail, stackTrace string) ProblemDetailErr {
 	return &problemDetail{
 		Title:      constants.ErrApplicationTitle,
 		Detail:     detail,
@@ -108,9 +108,9 @@ func NewApplicationProblemDetail(status int, detail string, stackTrace string) P
 	}
 }
 
-func NewApiProblemDetail(status int, detail string, stackTrace string) ProblemDetailErr {
+func NewAPIProblemDetail(status int, detail, stackTrace string) ProblemDetailErr {
 	return &problemDetail{
-		Title:      constants.ErrApiTitle,
+		Title:      constants.ErrAPITitle,
 		Detail:     detail,
 		Status:     status,
 		Type:       getDefaultType(status),
