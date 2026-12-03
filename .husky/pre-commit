@@ -1,5 +1,4 @@
 #!/usr/bin/env sh
 . "$(dirname -- "$0")/_/husky.sh"
 
-mise run format && git add -A .
-#mise run lint && git add -A .
+mise run pre-commit

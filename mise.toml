@@ -281,6 +281,13 @@ for module in $modules; do
 done
 '''
 
+# Run by the git pre-commit hook. It formats the staged Go files, re-stages them,
+# and lints the affected modules against HEAD, so CI's lint job does not see
+# problems a developer could have fixed before committing.
+[tasks."pre-commit"]
+description = "Format and lint the staged Go files (called by .husky/pre-commit)"
+run = "./scripts/pre-commit.sh"
+
 # ---------------------------------------------------------------------------
 # Tests
 #

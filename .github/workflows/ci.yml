@@ -61,6 +61,11 @@ jobs:
     env:
       GOLANGCI_LINT_VERSION: v2.15.0
       ARCH_GO_VERSION: v2.1.2
+      # Same versions as scripts/install-tools.sh, so the format gate and the
+      # pre-commit hook produce identical output.
+      GCI_VERSION: v0.13.6
+      GOFUMPT_VERSION: v0.7.0
+      GOLINES_VERSION: v0.12.2
 
     steps:
       - name: Check out repository
@@ -115,17 +120,21 @@ jobs:
         shell: bash
         run: echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
-      # The same scripts/lint.sh that `mise run lint <target>` uses, so the
-      # pipeline and a developer cannot drift apart. It resolves the module, runs
-      # golangci-lint with the shared root configuration, and forwards the
-      # ratchet flag.
-      # LINT_EXTRA_TOOLS=0 skips the standalone revive/staticcheck/errcheck runs:
-      # they cannot be limited to a diff, so with the existing findings in this
-      # repository they would fail every build.
-      - name: Run lint
+        # The formatters scripts/format.sh runs, pinned to the versions the
+        # pre-commit hook was built with.
+      - name: Install formatters
+        run: |
+          go install github.com/daixiang0/gci@${{ env.GCI_VERSION }}
+          go install mvdan.cc/gofumpt@${{ env.GOFUMPT_VERSION }}
+          go install github.com/segmentio/golines@${{ env.GOLINES_VERSION }}
+
+        # Only the files changed since the base revision are checked, the same
+        # ratchet as the lint step. scripts/format.sh is the script the pre-commit
+        # hook runs, so a file the hook would reformat fails this job.
+      - name: Determine base revision
+        id: base
         shell: bash
         env:
-          LINT_EXTRA_TOOLS: "0"
           BASE_REF: ${{ github.base_ref }}
           EVENT_BEFORE: ${{ github.event.before }}
         run: |
@@ -141,8 +150,51 @@ jobs:
             rev="HEAD~1"
           fi
 
-          echo "Reporting only issues introduced since $rev"
-          ./scripts/lint.sh "${{ matrix.target }}" --new-from-rev="$rev"
+          echo "rev=$rev" >> "$GITHUB_OUTPUT"
+          echo "Checking and reporting only changes since $rev"
+
+      - name: Verify formatting
+        shell: bash
+        env:
+          REV: ${{ steps.base.outputs.rev }}
+        run: |
+          set -euo pipefail
+
+          source ./scripts/modules.sh
+          dir="$(module_path "${{ matrix.target }}")"
+          dir="${dir#./}"
+
+          relative=()
+          while IFS= read -r file; do
+            if [[ "$file" == *.go ]]; then
+              relative+=("${file#"$dir"/}")
+            fi
+          done < <(git diff --name-only --diff-filter=ACMR "$REV" -- "$dir")
+
+          if [ "${#relative[@]}" -gt 0 ]; then
+            ./scripts/format.sh "${{ matrix.target }}" "${relative[@]}"
+          fi
+
+          if ! git diff --exit-code -- "$dir"; then
+            echo "Unformatted files. Run the pre-commit hook, or: mise run format ${{ matrix.target }}" >&2
+            exit 1
+          fi
+
+      # The same scripts/lint.sh that `mise run lint <target>` uses, so the
+      # pipeline and a developer cannot drift apart. It resolves the module, runs
+      # golangci-lint with the shared root configuration, and forwards the
+      # ratchet flag.
+      # LINT_EXTRA_TOOLS=0 skips the standalone revive/staticcheck/errcheck runs:
+      # they cannot be limited to a diff, so with the existing findings in this
+      # repository they would fail every build.
+      - name: Run lint
+        shell: bash
+        env:
+          LINT_EXTRA_TOOLS: "0"
+          REV: ${{ steps.base.outputs.rev }}
+        run: |
+          set -euo pipefail
+          ./scripts/lint.sh "${{ matrix.target }}" --new-from-rev="$REV"
 
   # One matrix entry per module, so a break in one microservice reports as its
   # own red job instead of failing a combined run, and the modules compile in
@@ -239,16 +291,6 @@ jobs:
       - name: Download dependencies
         working-directory: ${{ matrix.module }}
         run: go mod download
-
-        # https://pkg.go.dev/cmd/gofmt
-      - name: Verify formatting
-        working-directory: ${{ matrix.module }}
-        run: |
-          unformatted="$(gofmt -l .)"
-          if [ -n "$unformatted" ]; then
-            printf 'Unformatted files, run `mise run format`:\n%s\n' "$unformatted" >&2
-            exit 1
-          fi
 
       - name: Vet and build
         working-directory: ${{ matrix.module }}

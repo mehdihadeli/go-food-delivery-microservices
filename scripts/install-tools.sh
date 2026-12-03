@@ -13,16 +13,18 @@ go install github.com/samlitowitz/goimportcycle/cmd/goimportcycle@latest
 go install -v github.com/incu6us/goimports-reviser/v3@latest
 
 # https://github.com/daixiang0/gci
-go install github.com/daixiang0/gci@latest
+# https://github.com/mvdan/gofumpt
+# https://github.com/segmentio/golines
+# Pinned to the versions the pre-commit hook and the CI format gate use. Bump
+# them in ci.yml's env block too.
+go install github.com/daixiang0/gci@v0.13.6
 
 # https://pkg.go.dev/golang.org/x/tools/cmd/goimports
 go install golang.org/x/tools/cmd/goimports@latest
 
-# https://github.com/mvdan/gofumpt
-go install mvdan.cc/gofumpt@latest
+go install mvdan.cc/gofumpt@v0.7.0
 
-# https://github.com/segmentio/golines
-go install github.com/segmentio/golines@latest
+go install github.com/segmentio/golines@v0.12.2
 
 # https://golangci-lint.run/docs/welcome/install/local/
 # The /v2 module path is required: the unversioned path still resolves to v1,
